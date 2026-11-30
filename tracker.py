@@ -1251,7 +1251,7 @@ def remove_tracker_entry(entry_id: str) -> bool:
 
 
 def sync_changes_to_github() -> dict[str, Any]:
-    """Commit and push stores.json + alerts.json + docs/ to GitHub origin if configured."""
+    """Commit stores.json + alerts.json, rebase over cloud bot commits, and push cleanly to GitHub."""
     res_remote = subprocess.run(
         ["git", "remote", "get-url", "origin"],
         cwd=BASE_DIR,
@@ -1263,14 +1263,34 @@ def sync_changes_to_github() -> dict[str, Any]:
             "Aún no has vinculado tu repositorio de GitHub. Ejecuta primero subir_a_github.bat una sola vez."
         )
 
-    subprocess.run(["git", "add", "stores.json", "alerts.json", "docs/"], cwd=BASE_DIR, check=False)
+    # Stage only user-edited config files; GitHub Actions regenerates docs/ and data/cloud_state.json in the cloud.
+    subprocess.run(["git", "add", "stores.json", "alerts.json"], cwd=BASE_DIR, check=False)
     diff_res = subprocess.run(["git", "diff", "--cached", "--quiet"], cwd=BASE_DIR)
     if diff_res.returncode != 0:
-        subprocess.run(
+        commit_res = subprocess.run(
             ["git", "commit", "-m", "chore(radar): actualizar enlaces y umbrales desde el panel"],
             cwd=BASE_DIR,
-            check=True,
+            capture_output=True,
+            text=True,
         )
+        if commit_res.returncode != 0:
+            raise RuntimeError(f"Error al guardar commit local: {commit_res.stderr.strip()}")
+
+    # Discard unstaged local changes in auto-generated cloud files so rebase never conflicts with GitHub Actions.
+    subprocess.run(["git", "checkout", "--", "docs", "data/cloud_state.json"], cwd=BASE_DIR, capture_output=True)
+
+    pull_res = subprocess.run(
+        ["git", "pull", "--rebase", "--autostash", "-X", "theirs", "origin", "main"],
+        cwd=BASE_DIR,
+        capture_output=True,
+        text=True,
+    )
+    if pull_res.returncode != 0:
+        subprocess.run(["git", "rebase", "--abort"], cwd=BASE_DIR, capture_output=True)
+        raise RuntimeError(
+            f"Error al sincronizar cambios remotos: {pull_res.stderr.strip() or pull_res.stdout.strip()}"
+        )
+
     push_res = subprocess.run(
         ["git", "push", "origin", "HEAD:main"],
         cwd=BASE_DIR,
