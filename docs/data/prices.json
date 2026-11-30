@@ -263,34 +263,34 @@
     }
   },
   "telegram": {
-    "enabled": false,
-    "configured": false,
+    "enabled": true,
+    "configured": true,
     "masked_token": "",
     "chat_id": "",
-    "chat_label": ""
+    "chat_label": "GitHub Actions 24/7"
   },
   "summary": {
     "best_gpu": {
-      "id": "neo-9070gre-gigabyte",
-      "group_id": "rx-9070-gre-12g",
+      "id": "life-5060ti-asus16",
+      "group_id": "rtx-5060-ti-16g",
       "category": "gpu",
-      "store": "Neobyte",
-      "title": "Gigabyte Radeon RX 9070 GRE Gaming OC 12GB",
+      "store": "LIFE Informàtica",
+      "title": "ASUS GeForce RTX 5060 Ti Dual OC 16GB",
       "condition": "Nueva",
-      "url": "https://www.neobyte.es/gigabyte-amd-radeon-rx-9070-gre-gaming-oc-12gb-gddr6-tarjeta-grafica-37435.html",
-      "accent": "#f43f5e",
+      "url": "https://lifeinformatica.com/tienda/asus-geforce-rtx-5060-ti-dual-oc-16gb-gddr7-dlss4-tarjeta-grafica-nvidia/",
+      "accent": "#f97316",
       "status": "ok",
-      "price": 799.0,
-      "shipping": 5.9,
+      "price": 899.0,
+      "shipping": 6.5,
       "currency": "EUR",
       "availability": "in_stock",
       "source": "live",
       "reason": null,
-      "checked_at": "2026-11-30T21:45:26+00:00",
-      "previous_price": 799.0,
+      "checked_at": "2026-11-30T22:19:18+00:00",
+      "previous_price": 899.0,
       "delta": 0.0,
-      "min_price": 799.0,
-      "max_price": 799.0,
+      "min_price": 899.0,
+      "max_price": 899.0,
       "alert_level": "none"
     },
     "best_psu": {
@@ -309,7 +309,7 @@
       "availability": "in_stock",
       "source": "live",
       "reason": null,
-      "checked_at": "2026-11-30T21:45:28+00:00",
+      "checked_at": "2026-11-30T22:19:20+00:00",
       "previous_price": 71.95,
       "delta": 0.0,
       "min_price": 71.95,
@@ -332,7 +332,7 @@
       "availability": "in_stock",
       "source": "live",
       "reason": null,
-      "checked_at": "2026-11-30T21:45:28+00:00",
+      "checked_at": "2026-11-30T22:19:19+00:00",
       "previous_price": 107.95,
       "delta": 0.0,
       "min_price": 107.95,
@@ -340,11 +340,11 @@
       "alert_level": "none"
     },
     "active_steals": 1,
-    "active_goods": 1,
-    "live_count": 27,
-    "blocked_count": 1,
+    "active_goods": 0,
+    "live_count": 17,
+    "blocked_count": 11,
     "total_count": 28,
-    "last_updated": "2026-11-30T21:45:28+00:00"
+    "last_updated": "2026-11-30T22:19:20+00:00"
   },
   "offers": [
     {
@@ -363,35 +363,12 @@
       "availability": "in_stock",
       "source": "live",
       "reason": null,
-      "checked_at": "2026-11-30T21:45:28+00:00",
+      "checked_at": "2026-11-30T22:19:20+00:00",
       "previous_price": 71.95,
       "delta": 0.0,
       "min_price": 71.95,
       "max_price": 71.95,
       "alert_level": "steal"
-    },
-    {
-      "id": "neo-psu-cm-elite",
-      "group_id": "psu-cm-750-gold",
-      "category": "psu",
-      "store": "Neobyte",
-      "title": "Cooler Master Elite Gold 750W",
-      "condition": "Nueva",
-      "url": "https://www.neobyte.es/cooler-master-elite-gold-750-fuente-de-alimentacion-750w-42395.html",
-      "accent": "#0284c7",
-      "status": "ok",
-      "price": 81.9,
-      "shipping": 5.9,
-      "currency": "EUR",
-      "availability": "in_stock",
-      "source": "live",
-      "reason": null,
-      "checked_at": "2026-11-30T21:45:28+00:00",
-      "previous_price": 81.9,
-      "delta": 0.0,
-      "min_price": 81.9,
-      "max_price": 81.9,
-      "alert_level": "good"
     },
     {
       "id": "ldlc-psu-cm-gx2",
@@ -409,7 +386,7 @@
       "availability": "in_stock",
       "source": "live",
       "reason": null,
-      "checked_at": "2026-11-30T21:45:28+00:00",
+      "checked_at": "2026-11-30T22:19:20+00:00",
       "previous_price": 94.5,
       "delta": 0.0,
       "min_price": 94.5,
@@ -432,7 +409,7 @@
       "availability": "in_stock",
       "source": "live",
       "reason": null,
-      "checked_at": "2026-11-30T21:45:28+00:00",
+      "checked_at": "2026-11-30T22:19:20+00:00",
       "previous_price": 99.9,
       "delta": 0.0,
       "min_price": 99.9,
@@ -455,7 +432,7 @@
       "availability": "in_stock",
       "source": "live",
       "reason": null,
-      "checked_at": "2026-11-30T21:45:28+00:00",
+      "checked_at": "2026-11-30T22:19:19+00:00",
       "previous_price": 107.95,
       "delta": 0.0,
       "min_price": 107.95,
@@ -478,7 +455,7 @@
       "availability": "in_stock",
       "source": "live",
       "reason": null,
-      "checked_at": "2026-11-30T21:45:28+00:00",
+      "checked_at": "2026-11-30T22:19:19+00:00",
       "previous_price": 107.95,
       "delta": 0.0,
       "min_price": 107.95,
@@ -501,7 +478,7 @@
       "availability": "in_stock",
       "source": "live",
       "reason": null,
-      "checked_at": "2026-11-30T21:45:28+00:00",
+      "checked_at": "2026-11-30T22:19:20+00:00",
       "previous_price": 107.95,
       "delta": 0.0,
       "min_price": 107.95,
@@ -524,7 +501,7 @@
       "availability": "in_stock",
       "source": "live",
       "reason": null,
-      "checked_at": "2026-11-30T21:45:28+00:00",
+      "checked_at": "2026-11-30T22:19:20+00:00",
       "previous_price": 107.95,
       "delta": 0.0,
       "min_price": 107.95,
@@ -547,7 +524,7 @@
       "availability": "in_stock",
       "source": "live",
       "reason": null,
-      "checked_at": "2026-11-30T21:45:28+00:00",
+      "checked_at": "2026-11-30T22:19:19+00:00",
       "previous_price": 116.63,
       "delta": 0.0,
       "min_price": 116.63,
@@ -570,80 +547,11 @@
       "availability": "in_stock",
       "source": "live",
       "reason": null,
-      "checked_at": "2026-11-30T21:45:27+00:00",
+      "checked_at": "2026-11-30T22:19:19+00:00",
       "previous_price": 126.72,
       "delta": 0.0,
       "min_price": 126.72,
       "max_price": 126.72,
-      "alert_level": "none"
-    },
-    {
-      "id": "neo-9070gre-gigabyte",
-      "group_id": "rx-9070-gre-12g",
-      "category": "gpu",
-      "store": "Neobyte",
-      "title": "Gigabyte Radeon RX 9070 GRE Gaming OC 12GB",
-      "condition": "Nueva",
-      "url": "https://www.neobyte.es/gigabyte-amd-radeon-rx-9070-gre-gaming-oc-12gb-gddr6-tarjeta-grafica-37435.html",
-      "accent": "#f43f5e",
-      "status": "ok",
-      "price": 799.0,
-      "shipping": 5.9,
-      "currency": "EUR",
-      "availability": "in_stock",
-      "source": "live",
-      "reason": null,
-      "checked_at": "2026-11-30T21:45:26+00:00",
-      "previous_price": 799.0,
-      "delta": 0.0,
-      "min_price": 799.0,
-      "max_price": 799.0,
-      "alert_level": "none"
-    },
-    {
-      "id": "neo-9060xt-hellhound16",
-      "group_id": "rx-9060-xt-16g",
-      "category": "gpu",
-      "store": "Neobyte",
-      "title": "PowerColor Hellhound RX 9060 XT 16GB OC",
-      "condition": "Nueva",
-      "url": "https://www.neobyte.es/powercolor-radeon-hellhound-rx-9060-xt-16gb-gddr6-oc-tarjeta-grafica-44769.html",
-      "accent": "#38bdf8",
-      "status": "ok",
-      "price": 836.9,
-      "shipping": 5.9,
-      "currency": "EUR",
-      "availability": "in_stock",
-      "source": "live",
-      "reason": null,
-      "checked_at": "2026-11-30T21:45:26+00:00",
-      "previous_price": 836.9,
-      "delta": 0.0,
-      "min_price": 836.9,
-      "max_price": 836.9,
-      "alert_level": "none"
-    },
-    {
-      "id": "neo-5060ti-pny16",
-      "group_id": "rtx-5060-ti-16g",
-      "category": "gpu",
-      "store": "Neobyte",
-      "title": "PNY GeForce RTX 5060 Ti Dual Fan 16GB",
-      "condition": "Nueva",
-      "url": "https://www.neobyte.es/pny-geforce-rtx-5060-ti-dual-fan-16gb-gddr7-dlss4-tarjeta-grafica-28570.html",
-      "accent": "#4ade80",
-      "status": "ok",
-      "price": 898.99,
-      "shipping": 5.9,
-      "currency": "EUR",
-      "availability": "in_stock",
-      "source": "live",
-      "reason": null,
-      "checked_at": "2026-11-30T21:45:26+00:00",
-      "previous_price": 898.99,
-      "delta": 0.0,
-      "min_price": 898.99,
-      "max_price": 898.99,
       "alert_level": "none"
     },
     {
@@ -662,7 +570,7 @@
       "availability": "in_stock",
       "source": "live",
       "reason": null,
-      "checked_at": "2026-11-30T21:45:26+00:00",
+      "checked_at": "2026-11-30T22:19:18+00:00",
       "previous_price": 899.0,
       "delta": 0.0,
       "min_price": 899.0,
@@ -685,7 +593,7 @@
       "availability": "in_stock",
       "source": "live",
       "reason": null,
-      "checked_at": "2026-11-30T21:45:26+00:00",
+      "checked_at": "2026-11-30T22:19:18+00:00",
       "previous_price": 930.95,
       "delta": 0.0,
       "min_price": 930.95,
@@ -708,7 +616,7 @@
       "availability": "in_stock",
       "source": "live",
       "reason": null,
-      "checked_at": "2026-11-30T21:45:26+00:00",
+      "checked_at": "2026-11-30T22:19:18+00:00",
       "previous_price": 950.95,
       "delta": 0.0,
       "min_price": 950.95,
@@ -731,7 +639,7 @@
       "availability": "in_stock",
       "source": "live",
       "reason": null,
-      "checked_at": "2026-11-30T21:45:26+00:00",
+      "checked_at": "2026-11-30T22:19:18+00:00",
       "previous_price": 969.95,
       "delta": 0.0,
       "min_price": 969.95,
@@ -754,7 +662,7 @@
       "availability": "in_stock",
       "source": "live",
       "reason": null,
-      "checked_at": "2026-11-30T21:45:26+00:00",
+      "checked_at": "2026-11-30T22:19:18+00:00",
       "previous_price": 1028.95,
       "delta": 0.0,
       "min_price": 1028.95,
@@ -777,34 +685,11 @@
       "availability": "unknown",
       "source": "live",
       "reason": null,
-      "checked_at": "2026-11-30T21:45:27+00:00",
+      "checked_at": "2026-11-30T22:19:19+00:00",
       "previous_price": 1097.95,
       "delta": 0.0,
       "min_price": 1097.95,
       "max_price": 1097.95,
-      "alert_level": "none"
-    },
-    {
-      "id": "neo-5070-zotac12",
-      "group_id": "rtx-5070-12g",
-      "category": "gpu",
-      "store": "Neobyte",
-      "title": "Zotac GeForce RTX 5070 Twin Edge OC 12GB",
-      "condition": "Nueva",
-      "url": "https://www.neobyte.es/zotac-gaming-geforce-rtx-5070-twin-edge-oc-12gb-gddr7-dlss4-tarjeta-grafica-28682.html",
-      "accent": "#10b981",
-      "status": "ok",
-      "price": 1098.99,
-      "shipping": 5.9,
-      "currency": "EUR",
-      "availability": "in_stock",
-      "source": "live",
-      "reason": null,
-      "checked_at": "2026-11-30T21:45:27+00:00",
-      "previous_price": 1098.99,
-      "delta": 0.0,
-      "min_price": 1098.99,
-      "max_price": 1098.99,
       "alert_level": "none"
     },
     {
@@ -823,80 +708,11 @@
       "availability": "in_stock",
       "source": "live",
       "reason": null,
-      "checked_at": "2026-11-30T21:45:27+00:00",
+      "checked_at": "2026-11-30T22:19:18+00:00",
       "previous_price": 1107.95,
       "delta": 0.0,
       "min_price": 1107.95,
       "max_price": 1107.95,
-      "alert_level": "none"
-    },
-    {
-      "id": "neo-psu-rm750e",
-      "group_id": "psu-corsair-rm750e",
-      "category": "psu",
-      "store": "Neobyte",
-      "title": "Corsair RMe RM750e 750W ATX 3.1 PCIe 5.1",
-      "condition": "Nueva",
-      "url": "https://www.neobyte.es/corsair-rme-series-rm750e-atx-31-pcie-51-fuente-de-alimentacion-750w-26188.html",
-      "accent": "#facc15",
-      "status": "ok",
-      "price": 65.9,
-      "shipping": 5.9,
-      "currency": "EUR",
-      "availability": "out_of_stock",
-      "source": "live",
-      "reason": null,
-      "checked_at": "2026-11-30T21:45:27+00:00",
-      "previous_price": 65.9,
-      "delta": 0.0,
-      "min_price": 65.9,
-      "max_price": 65.9,
-      "alert_level": "none"
-    },
-    {
-      "id": "neo-arc-b580",
-      "group_id": "arc-b580-12g",
-      "category": "gpu",
-      "store": "Neobyte",
-      "title": "ASRock Intel Arc B580 Challenger 12GB",
-      "condition": "Nueva",
-      "url": "https://www.neobyte.es/asrock-intel-arc-b580-challenger-12gb-gddr6-tarjeta-grafica-27056.html",
-      "accent": "#06b6d4",
-      "status": "ok",
-      "price": 509.89,
-      "shipping": 5.9,
-      "currency": "EUR",
-      "availability": "out_of_stock",
-      "source": "live",
-      "reason": null,
-      "checked_at": "2026-11-30T21:45:26+00:00",
-      "previous_price": 509.89,
-      "delta": 0.0,
-      "min_price": 509.89,
-      "max_price": 509.89,
-      "alert_level": "none"
-    },
-    {
-      "id": "neo-9060xt-prime16",
-      "group_id": "rx-9060-xt-16g",
-      "category": "gpu",
-      "store": "Neobyte",
-      "title": "ASUS Prime Radeon RX 9060 XT OC 16GB",
-      "condition": "Nueva",
-      "url": "https://www.neobyte.es/asus-prime-radeon-rx-9060-xt-oc-16gb-gddr6-tarjeta-grafica-28984.html",
-      "accent": "#00d4ff",
-      "status": "ok",
-      "price": 767.9,
-      "shipping": 5.9,
-      "currency": "EUR",
-      "availability": "out_of_stock",
-      "source": "live",
-      "reason": null,
-      "checked_at": "2026-11-30T21:45:26+00:00",
-      "previous_price": 767.9,
-      "delta": 0.0,
-      "min_price": 767.9,
-      "max_price": 767.9,
       "alert_level": "none"
     },
     {
@@ -915,11 +731,57 @@
       "availability": "out_of_stock",
       "source": "live",
       "reason": null,
-      "checked_at": "2026-11-30T21:45:26+00:00",
+      "checked_at": "2026-11-30T22:19:18+00:00",
       "previous_price": 772.91,
       "delta": 0.0,
       "min_price": 772.91,
       "max_price": 772.91,
+      "alert_level": "none"
+    },
+    {
+      "id": "neo-9060xt-prime16",
+      "group_id": "rx-9060-xt-16g",
+      "category": "gpu",
+      "store": "Neobyte",
+      "title": "ASUS Prime Radeon RX 9060 XT OC 16GB",
+      "condition": "Nueva",
+      "url": "https://www.neobyte.es/asus-prime-radeon-rx-9060-xt-oc-16gb-gddr6-tarjeta-grafica-28984.html",
+      "accent": "#00d4ff",
+      "status": "blocked",
+      "price": null,
+      "shipping": 5.89,
+      "currency": "EUR",
+      "availability": "unknown",
+      "source": "live",
+      "reason": "Protección web (HTTP 403) — abrir manual",
+      "checked_at": "2026-11-30T22:19:18+00:00",
+      "previous_price": null,
+      "delta": null,
+      "min_price": null,
+      "max_price": null,
+      "alert_level": "none"
+    },
+    {
+      "id": "neo-9060xt-hellhound16",
+      "group_id": "rx-9060-xt-16g",
+      "category": "gpu",
+      "store": "Neobyte",
+      "title": "PowerColor Hellhound RX 9060 XT 16GB OC",
+      "condition": "Nueva",
+      "url": "https://www.neobyte.es/powercolor-radeon-hellhound-rx-9060-xt-16gb-gddr6-oc-tarjeta-grafica-44769.html",
+      "accent": "#38bdf8",
+      "status": "blocked",
+      "price": null,
+      "shipping": 5.89,
+      "currency": "EUR",
+      "availability": "unknown",
+      "source": "live",
+      "reason": "Protección web (HTTP 403) — abrir manual",
+      "checked_at": "2026-11-30T22:19:18+00:00",
+      "previous_price": null,
+      "delta": null,
+      "min_price": null,
+      "max_price": null,
       "alert_level": "none"
     },
     {
@@ -931,18 +793,87 @@
       "condition": "Nueva",
       "url": "https://www.neobyte.es/msi-geforce-rtx-5060-ti-ventus-2x-oc-plus-16gb-gddr7-dlss4-tarjeta-grafica-28512.html",
       "accent": "#22c55e",
-      "status": "ok",
-      "price": 863.9,
-      "shipping": 5.9,
+      "status": "blocked",
+      "price": null,
+      "shipping": 5.89,
       "currency": "EUR",
-      "availability": "out_of_stock",
+      "availability": "unknown",
       "source": "live",
-      "reason": null,
-      "checked_at": "2026-11-30T21:45:26+00:00",
-      "previous_price": 863.9,
-      "delta": 0.0,
-      "min_price": 863.9,
-      "max_price": 863.9,
+      "reason": "Protección web (HTTP 403) — abrir manual",
+      "checked_at": "2026-11-30T22:19:18+00:00",
+      "previous_price": null,
+      "delta": null,
+      "min_price": null,
+      "max_price": null,
+      "alert_level": "none"
+    },
+    {
+      "id": "neo-5060ti-pny16",
+      "group_id": "rtx-5060-ti-16g",
+      "category": "gpu",
+      "store": "Neobyte",
+      "title": "PNY GeForce RTX 5060 Ti Dual Fan 16GB",
+      "condition": "Nueva",
+      "url": "https://www.neobyte.es/pny-geforce-rtx-5060-ti-dual-fan-16gb-gddr7-dlss4-tarjeta-grafica-28570.html",
+      "accent": "#4ade80",
+      "status": "blocked",
+      "price": null,
+      "shipping": 5.89,
+      "currency": "EUR",
+      "availability": "unknown",
+      "source": "live",
+      "reason": "Protección web (HTTP 403) — abrir manual",
+      "checked_at": "2026-11-30T22:19:18+00:00",
+      "previous_price": null,
+      "delta": null,
+      "min_price": null,
+      "max_price": null,
+      "alert_level": "none"
+    },
+    {
+      "id": "neo-arc-b580",
+      "group_id": "arc-b580-12g",
+      "category": "gpu",
+      "store": "Neobyte",
+      "title": "ASRock Intel Arc B580 Challenger 12GB",
+      "condition": "Nueva",
+      "url": "https://www.neobyte.es/asrock-intel-arc-b580-challenger-12gb-gddr6-tarjeta-grafica-27056.html",
+      "accent": "#06b6d4",
+      "status": "blocked",
+      "price": null,
+      "shipping": 5.89,
+      "currency": "EUR",
+      "availability": "unknown",
+      "source": "live",
+      "reason": "Protección web (HTTP 403) — abrir manual",
+      "checked_at": "2026-11-30T22:19:18+00:00",
+      "previous_price": null,
+      "delta": null,
+      "min_price": null,
+      "max_price": null,
+      "alert_level": "none"
+    },
+    {
+      "id": "neo-9070gre-gigabyte",
+      "group_id": "rx-9070-gre-12g",
+      "category": "gpu",
+      "store": "Neobyte",
+      "title": "Gigabyte Radeon RX 9070 GRE Gaming OC 12GB",
+      "condition": "Nueva",
+      "url": "https://www.neobyte.es/gigabyte-amd-radeon-rx-9070-gre-gaming-oc-12gb-gddr6-tarjeta-grafica-37435.html",
+      "accent": "#f43f5e",
+      "status": "blocked",
+      "price": null,
+      "shipping": 5.89,
+      "currency": "EUR",
+      "availability": "unknown",
+      "source": "live",
+      "reason": "Protección web (HTTP 403) — abrir manual",
+      "checked_at": "2026-11-30T22:19:18+00:00",
+      "previous_price": null,
+      "delta": null,
+      "min_price": null,
+      "max_price": null,
       "alert_level": "none"
     },
     {
@@ -954,18 +885,41 @@
       "condition": "Nueva",
       "url": "https://www.neobyte.es/gigabyte-radeon-rx-9070-gaming-16gb-gddr6-tarjeta-grafica-28834.html",
       "accent": "#f87171",
-      "status": "ok",
-      "price": 1065.9,
-      "shipping": 5.9,
+      "status": "blocked",
+      "price": null,
+      "shipping": 5.89,
       "currency": "EUR",
-      "availability": "out_of_stock",
+      "availability": "unknown",
       "source": "live",
-      "reason": null,
-      "checked_at": "2026-11-30T21:45:27+00:00",
-      "previous_price": 1065.9,
-      "delta": 0.0,
-      "min_price": 1065.9,
-      "max_price": 1065.9,
+      "reason": "Protección web (HTTP 403) — abrir manual",
+      "checked_at": "2026-11-30T22:19:18+00:00",
+      "previous_price": null,
+      "delta": null,
+      "min_price": null,
+      "max_price": null,
+      "alert_level": "none"
+    },
+    {
+      "id": "neo-5070-zotac12",
+      "group_id": "rtx-5070-12g",
+      "category": "gpu",
+      "store": "Neobyte",
+      "title": "Zotac GeForce RTX 5070 Twin Edge OC 12GB",
+      "condition": "Nueva",
+      "url": "https://www.neobyte.es/zotac-gaming-geforce-rtx-5070-twin-edge-oc-12gb-gddr7-dlss4-tarjeta-grafica-28682.html",
+      "accent": "#10b981",
+      "status": "blocked",
+      "price": null,
+      "shipping": 5.89,
+      "currency": "EUR",
+      "availability": "unknown",
+      "source": "live",
+      "reason": "Protección web (HTTP 403) — abrir manual",
+      "checked_at": "2026-11-30T22:19:19+00:00",
+      "previous_price": null,
+      "delta": null,
+      "min_price": null,
+      "max_price": null,
       "alert_level": "none"
     },
     {
@@ -984,7 +938,53 @@
       "availability": "unknown",
       "source": "live",
       "reason": "Protección web (HTTP 403) — abrir manual",
-      "checked_at": "2026-11-30T21:45:27+00:00",
+      "checked_at": "2026-11-30T22:19:19+00:00",
+      "previous_price": null,
+      "delta": null,
+      "min_price": null,
+      "max_price": null,
+      "alert_level": "none"
+    },
+    {
+      "id": "neo-psu-rm750e",
+      "group_id": "psu-corsair-rm750e",
+      "category": "psu",
+      "store": "Neobyte",
+      "title": "Corsair RMe RM750e 750W ATX 3.1 PCIe 5.1",
+      "condition": "Nueva",
+      "url": "https://www.neobyte.es/corsair-rme-series-rm750e-atx-31-pcie-51-fuente-de-alimentacion-750w-26188.html",
+      "accent": "#facc15",
+      "status": "blocked",
+      "price": null,
+      "shipping": 5.89,
+      "currency": "EUR",
+      "availability": "unknown",
+      "source": "live",
+      "reason": "Protección web (HTTP 403) — abrir manual",
+      "checked_at": "2026-11-30T22:19:19+00:00",
+      "previous_price": null,
+      "delta": null,
+      "min_price": null,
+      "max_price": null,
+      "alert_level": "none"
+    },
+    {
+      "id": "neo-psu-cm-elite",
+      "group_id": "psu-cm-750-gold",
+      "category": "psu",
+      "store": "Neobyte",
+      "title": "Cooler Master Elite Gold 750W",
+      "condition": "Nueva",
+      "url": "https://www.neobyte.es/cooler-master-elite-gold-750-fuente-de-alimentacion-750w-42395.html",
+      "accent": "#0284c7",
+      "status": "blocked",
+      "price": null,
+      "shipping": 5.89,
+      "currency": "EUR",
+      "availability": "unknown",
+      "source": "live",
+      "reason": "Protección web (HTTP 403) — abrir manual",
+      "checked_at": "2026-11-30T22:19:20+00:00",
       "previous_price": null,
       "delta": null,
       "min_price": null,
@@ -1027,6 +1027,11 @@
         "price": 930.95,
         "source": "live",
         "checked_at": "2026-11-30T21:45:26+00:00"
+      },
+      {
+        "price": 930.95,
+        "source": "live",
+        "checked_at": "2026-11-30T22:19:18+00:00"
       }
     ],
     "ldlc-9060xt-challenger16": [
@@ -1039,6 +1044,11 @@
         "price": 950.95,
         "source": "live",
         "checked_at": "2026-11-30T21:45:26+00:00"
+      },
+      {
+        "price": 950.95,
+        "source": "live",
+        "checked_at": "2026-11-30T22:19:18+00:00"
       }
     ],
     "neo-5060ti-msi16": [
@@ -1075,6 +1085,11 @@
         "price": 899.0,
         "source": "live",
         "checked_at": "2026-11-30T21:45:26+00:00"
+      },
+      {
+        "price": 899.0,
+        "source": "live",
+        "checked_at": "2026-11-30T22:19:18+00:00"
       }
     ],
     "ldlc-5060ti-gainward16": [
@@ -1087,6 +1102,11 @@
         "price": 1028.95,
         "source": "live",
         "checked_at": "2026-11-30T21:45:26+00:00"
+      },
+      {
+        "price": 1028.95,
+        "source": "live",
+        "checked_at": "2026-11-30T22:19:18+00:00"
       }
     ],
     "neo-arc-b580": [
@@ -1123,6 +1143,11 @@
         "price": 969.95,
         "source": "live",
         "checked_at": "2026-11-30T21:45:26+00:00"
+      },
+      {
+        "price": 969.95,
+        "source": "live",
+        "checked_at": "2026-11-30T22:19:18+00:00"
       }
     ],
     "life-9070xt-asrock16": [
@@ -1135,6 +1160,11 @@
         "price": 772.91,
         "source": "live",
         "checked_at": "2026-11-30T21:45:26+00:00"
+      },
+      {
+        "price": 772.91,
+        "source": "live",
+        "checked_at": "2026-11-30T22:19:18+00:00"
       }
     ],
     "neo-9070-gigabyte16": [
@@ -1159,6 +1189,11 @@
         "price": 1107.95,
         "source": "live",
         "checked_at": "2026-11-30T21:45:27+00:00"
+      },
+      {
+        "price": 1107.95,
+        "source": "live",
+        "checked_at": "2026-11-30T22:19:18+00:00"
       }
     ],
     "neo-5070-zotac12": [
@@ -1183,6 +1218,11 @@
         "price": 1097.95,
         "source": "live",
         "checked_at": "2026-11-30T21:45:27+00:00"
+      },
+      {
+        "price": 1097.95,
+        "source": "live",
+        "checked_at": "2026-11-30T22:19:19+00:00"
       }
     ],
     "neo-psu-rm750e": [
@@ -1207,6 +1247,11 @@
         "price": 126.72,
         "source": "live",
         "checked_at": "2026-11-30T21:45:27+00:00"
+      },
+      {
+        "price": 126.72,
+        "source": "live",
+        "checked_at": "2026-11-30T22:19:19+00:00"
       }
     ],
     "ldlc-psu-rm750e": [
@@ -1219,6 +1264,11 @@
         "price": 107.95,
         "source": "live",
         "checked_at": "2026-11-30T21:45:28+00:00"
+      },
+      {
+        "price": 107.95,
+        "source": "live",
+        "checked_at": "2026-11-30T22:19:19+00:00"
       }
     ],
     "ldlc-psu-rm750e-reacond": [
@@ -1231,6 +1281,11 @@
         "price": 107.95,
         "source": "live",
         "checked_at": "2026-11-30T21:45:28+00:00"
+      },
+      {
+        "price": 107.95,
+        "source": "live",
+        "checked_at": "2026-11-30T22:19:19+00:00"
       }
     ],
     "life-psu-a750gl": [
@@ -1243,6 +1298,11 @@
         "price": 116.63,
         "source": "live",
         "checked_at": "2026-11-30T21:45:28+00:00"
+      },
+      {
+        "price": 116.63,
+        "source": "live",
+        "checked_at": "2026-11-30T22:19:19+00:00"
       }
     ],
     "ldlc-psu-a750gls": [
@@ -1255,6 +1315,11 @@
         "price": 99.9,
         "source": "live",
         "checked_at": "2026-11-30T21:45:28+00:00"
+      },
+      {
+        "price": 99.9,
+        "source": "live",
+        "checked_at": "2026-11-30T22:19:20+00:00"
       }
     ],
     "ldlc-psu-a750gl": [
@@ -1267,6 +1332,11 @@
         "price": 107.95,
         "source": "live",
         "checked_at": "2026-11-30T21:45:28+00:00"
+      },
+      {
+        "price": 107.95,
+        "source": "live",
+        "checked_at": "2026-11-30T22:19:20+00:00"
       }
     ],
     "ldlc-psu-bequiet-13m": [
@@ -1279,6 +1349,11 @@
         "price": 107.95,
         "source": "live",
         "checked_at": "2026-11-30T21:45:28+00:00"
+      },
+      {
+        "price": 107.95,
+        "source": "live",
+        "checked_at": "2026-11-30T22:19:20+00:00"
       }
     ],
     "ldlc-psu-cm-v3": [
@@ -1291,6 +1366,11 @@
         "price": 71.95,
         "source": "live",
         "checked_at": "2026-11-30T21:45:28+00:00"
+      },
+      {
+        "price": 71.95,
+        "source": "live",
+        "checked_at": "2026-11-30T22:19:20+00:00"
       }
     ],
     "ldlc-psu-cm-gx2": [
@@ -1303,6 +1383,11 @@
         "price": 94.5,
         "source": "live",
         "checked_at": "2026-11-30T21:45:28+00:00"
+      },
+      {
+        "price": 94.5,
+        "source": "live",
+        "checked_at": "2026-11-30T22:19:20+00:00"
       }
     ],
     "neo-psu-cm-elite": [
