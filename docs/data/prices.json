@@ -1,13 +1,41 @@
 {
   "mode": "cloud",
+  "pc_profile": {
+    "case": "Nox Hummer MC 2.0",
+    "max_gpu_length_mm": 355,
+    "hard_case_limit_mm": 380,
+    "max_gpu_width_mm": 145,
+    "max_psu_rec_watts": 750,
+    "motherboard": "ASUS TUF Gaming B550M-Plus (mATX · PCIe 4.0 x16)",
+    "cpu": "AMD Ryzen 7 5700X",
+    "cooler": "Thermalright Phantom Spirit 120 EVO",
+    "blocked_keywords": [
+      "waterforce",
+      "waterblock",
+      "liquid",
+      "hydro copper",
+      "frostbite",
+      "bloque de agua",
+      "egpu",
+      "externa",
+      "external",
+      "mxm",
+      "rtx 4090",
+      "rtx 5090",
+      "rtx 5080",
+      "rx 7900 xtx"
+    ]
+  },
   "groups": [
     {
       "id": "rx-9060-xt-16g",
       "category": "gpu",
       "name": "AMD Radeon RX 9060 XT 16GB",
       "short_name": "RX 9060 XT 16GB",
-      "specs": "16 GB GDDR6 · RDNA 4 · FSR 4 · Ideal 1080p Ultra / 1440p + salto AM5",
-      "tier": "Objetivo #1 Calidad/Precio",
+      "specs": "16 GB GDDR6 · RDNA 4 · FSR 4 · +115% vs tu GTX 1660S · Cabe en tus 380 mm",
+      "perf_gain": "+115% FPS vs GTX 1660S",
+      "msrp_ref": 389.0,
+      "tier": "Objetivo #1 Calidad/Precio 16GB",
       "good_below": 429.0,
       "steal_below": 369.0,
       "match_all": [
@@ -29,7 +57,9 @@
       "category": "gpu",
       "name": "NVIDIA GeForce RTX 5060 Ti 16GB",
       "short_name": "RTX 5060 Ti 16GB",
-      "specs": "16 GB GDDR7 · Blackwell · DLSS 4 · Ray Tracing + salto AM5",
+      "specs": "16 GB GDDR7 · Blackwell · DLSS 4 · +130% vs tu GTX 1660S · Cabe en tus 380 mm",
+      "perf_gain": "+130% FPS vs GTX 1660S",
+      "msrp_ref": 449.0,
       "tier": "Objetivo #1 NVIDIA 16GB",
       "good_below": 469.0,
       "steal_below": 399.0,
@@ -52,7 +82,9 @@
       "category": "gpu",
       "name": "Intel Arc B580 12GB",
       "short_name": "Intel Arc B580 12GB",
-      "specs": "12 GB GDDR6 · Battlemage · XeSS 2 · Opción económica inteligente",
+      "specs": "12 GB GDDR6 · Battlemage · XeSS 2 · +75% vs tu GTX 1660S · Opción estudiante",
+      "perf_gain": "+75% FPS vs GTX 1660S",
+      "msrp_ref": 289.0,
       "tier": "Alternativa Económica 12GB",
       "good_below": 299.0,
       "steal_below": 249.0,
@@ -70,10 +102,12 @@
     {
       "id": "rx-9070-gre-12g",
       "category": "gpu",
-      "name": "AMD Radeon RX 9070 GRE / RX 7800 XT",
+      "name": "AMD RX 9070 GRE 12GB / RX 7800 XT 16GB",
       "short_name": "RX 9070 GRE / 7800 XT",
-      "specs": "12–16 GB GDDR6 · Gama Media-Alta 1440p · Caza de bajada / reacond.",
-      "tier": "Gama Superior · Caza ≤ 489€",
+      "specs": "12–16 GB GDDR6 · +155% vs tu GTX 1660S · 1440p Ultra · Caza bajada o reacond.",
+      "perf_gain": "+155% FPS vs GTX 1660S",
+      "msrp_ref": 499.0,
+      "tier": "Gama Superior · Caza ≤ 485€",
       "good_below": 485.0,
       "steal_below": 419.0,
       "match_any_sets": [
@@ -96,18 +130,27 @@
     {
       "id": "rx-9070-16g",
       "category": "gpu",
-      "name": "AMD Radeon RX 9070 / 9070 XT 16GB",
-      "short_name": "RX 9070 / 9070 XT 16GB",
-      "specs": "16 GB GDDR6 · RDNA 4 Gama Alta · Solo si cae chollazo o reacondicionado",
-      "tier": "Gama Alta · Caza Ganga ≤ 500€",
+      "name": "AMD RX 9070 / 9070 XT / 7900 XT (16–20GB)",
+      "short_name": "RX 9070 / XT / 7900XT",
+      "specs": "16–20 GB GDDR6 · +190% vs tu GTX 1660S · Caza de reacondicionado / liquidación",
+      "perf_gain": "+190% FPS vs GTX 1660S",
+      "msrp_ref": 629.0,
+      "tier": "Gama Alta · Ganga Reacond. ≤ 500€",
       "good_below": 499.0,
       "steal_below": 449.0,
-      "match_all": [
-        "9070",
-        "16"
+      "match_any_sets": [
+        [
+          "9070",
+          "16"
+        ],
+        [
+          "7900",
+          "xt"
+        ]
       ],
       "match_exclude": [
         "gre",
+        "xtx",
         "pc ",
         "ordenador",
         "portatil",
@@ -117,12 +160,14 @@
     {
       "id": "rtx-5070-12g",
       "category": "gpu",
-      "name": "NVIDIA RTX 5070 / 4070 Super 12GB",
-      "short_name": "RTX 5070 / 4070S 12GB",
-      "specs": "12 GB GDDR7/GDDR6X · Gama Alta NVIDIA · Caza de reacondicionado / liquidación",
-      "tier": "Gama Alta · Caza Ganga ≤ 500€",
+      "name": "NVIDIA RTX 5070 / RTX 4070 / 4070 Super 12GB",
+      "short_name": "RTX 5070 / 4070(S) 12GB",
+      "specs": "12 GB GDDR7/GDDR6X · +175% vs tu GTX 1660S · Caza de reacondicionado oficial",
+      "perf_gain": "+175% FPS vs GTX 1660S",
+      "msrp_ref": 599.0,
+      "tier": "Gama Alta · Ganga Reacond. ≤ 500€",
       "good_below": 499.0,
-      "steal_below": 449.0,
+      "steal_below": 439.0,
       "match_any_sets": [
         [
           "5070",
@@ -130,11 +175,12 @@
         ],
         [
           "4070",
-          "super"
+          "12"
         ]
       ],
       "match_exclude": [
-        "ti",
+        "5070 ti",
+        "4070 ti",
         "pc ",
         "ordenador",
         "portatil",
@@ -147,6 +193,8 @@
       "name": "Corsair RM750e 750W 80+ Gold ATX 3.1",
       "short_name": "Corsair RM750e 750W",
       "specs": "750W · Cybenetics/80+ Gold · Full Modular · ATX 3.1 PCIe 5.1 (140mm)",
+      "perf_gain": "7 años garantía · Modular",
+      "msrp_ref": 109.0,
       "tier": "Reyes #1 Calidad/Precio",
       "good_below": 99.0,
       "steal_below": 85.0,
@@ -164,7 +212,9 @@
       "category": "psu",
       "name": "MSI MAG A750GL / A750GLS PCIE5 750W Gold",
       "short_name": "MSI MAG A750GL 750W",
-      "specs": "750W · 80+ Gold · Full Modular · Conector 12V-2x6 nativo",
+      "specs": "750W · 80+ Gold · Full Modular · Conector 12V-2x6 nativo seguro",
+      "perf_gain": "7 años garantía · Modular",
+      "msrp_ref": 109.0,
       "tier": "Reyes · Conector Seguro",
       "good_below": 96.0,
       "steal_below": 82.0,
@@ -184,9 +234,11 @@
     {
       "id": "psu-bequiet-750",
       "category": "psu",
-      "name": "be quiet! Pure Power 12 M / 13 M 750W Gold",
+      "name": "be quiet! Pure Power 12 / 13 M 750W Gold",
       "short_name": "be quiet! Pure Power 750W",
-      "specs": "750W · 80+ Gold · ATX 3.1 PCIe 5.1 · Ultra silenciosa · 10 años garantía",
+      "specs": "750W · 80+ Gold · ATX 3.1 PCIe 5.1 · Ultra silenciosa · hasta 10 años garantía",
+      "perf_gain": "10 años garantía · Silenciosa",
+      "msrp_ref": 119.0,
       "tier": "Reyes · Ultra Silenciosa",
       "good_below": 105.0,
       "steal_below": 92.0,
@@ -205,6 +257,8 @@
       "name": "Cooler Master MWE Gold 750 V3 / GX II ATX 3.1",
       "short_name": "Cooler Master 750W Gold",
       "specs": "750W · 80+ Gold · ATX 3.1 PCIe 5.1 · Alternativa económica fiable",
+      "perf_gain": "ATX 3.1 · Económica",
+      "msrp_ref": 95.0,
       "tier": "Reyes · Opción Económica",
       "good_below": 89.0,
       "steal_below": 75.0,
@@ -218,6 +272,275 @@
         "pc ",
         "ordenador"
       ]
+    }
+  ],
+  "feeds": [
+    {
+      "id": "feed-pccomp-reacond-gpu",
+      "store": "PcComponentes Replay",
+      "title": "PcComponentes Reacondicionados GPUs",
+      "kind": "auto",
+      "condition": "Reacondicionada",
+      "target_group": "auto",
+      "keyword_filter": "",
+      "url": "https://www.pccomponentes.com/categorias/componentes/reacondicionado?categoryId[]=tarjetas-graficas",
+      "shipping_default": 0.0,
+      "accent": "#fb923c"
+    },
+    {
+      "id": "feed-coolmod-reacond-gpu",
+      "store": "Coolmod Reacond.",
+      "kind": "auto",
+      "condition": "Reacondicionada",
+      "target_group": "auto",
+      "keyword_filter": "",
+      "url": "https://www.coolmod.com/tarjetas-graficas/estado-reacondicionado/",
+      "shipping_default": 3.94,
+      "accent": "#a855f7"
+    },
+    {
+      "id": "feed-ldlc-geforce-2m",
+      "store": "LDLC Ocasión",
+      "kind": "auto",
+      "condition": "Reacondicionada",
+      "target_group": "auto",
+      "keyword_filter": "",
+      "url": "https://www.ldlc.com/es-es/buscar/GeForce%20Segunda%20mano/",
+      "shipping_default": 0.0,
+      "accent": "#f472b6"
+    },
+    {
+      "id": "feed-ldlc-radeon-2m",
+      "store": "LDLC Ocasión",
+      "kind": "auto",
+      "condition": "Reacondicionada",
+      "target_group": "auto",
+      "keyword_filter": "",
+      "url": "https://www.ldlc.com/es-es/buscar/Radeon%20Segunda%20mano/",
+      "shipping_default": 0.0,
+      "accent": "#e879f9"
+    },
+    {
+      "id": "feed-neobyte-reacond",
+      "store": "Neobyte Reacond.",
+      "kind": "auto",
+      "condition": "Reacondicionada",
+      "target_group": "auto",
+      "keyword_filter": "",
+      "url": "https://www.neobyte.es/busqueda?controller=search&s=reacondicionado",
+      "shipping_default": 5.89,
+      "accent": "#c084fc"
+    },
+    {
+      "id": "feed-life-reacond",
+      "store": "LIFE Reacond.",
+      "kind": "auto",
+      "condition": "Reacondicionada",
+      "target_group": "auto",
+      "keyword_filter": "",
+      "url": "https://lifeinformatica.com/productos-reacondicionados/",
+      "shipping_default": 6.5,
+      "accent": "#fb923c"
+    }
+  ],
+  "trusted_stores": [
+    {
+      "domain": "neobyte.es",
+      "name": "Neobyte",
+      "trust_tier": "direct",
+      "type_label": "🟢 Tienda Oficial · 100% Venta Directa",
+      "shipping_default": 5.89,
+      "accent": "#00d4ff",
+      "new_warranty": "3 años legales en España tramitados directo con Neobyte (tienda física en Barcelona).",
+      "refurb_note": "Sus reacondicionados son unidades revisadas por ellos mismos con garantía oficial.",
+      "warning": "Ninguno: NO tiene marketplace de vendedores externos. Todo lo vende y envía Neobyte."
+    },
+    {
+      "domain": "coolmod.com",
+      "name": "Coolmod",
+      "trust_tier": "direct",
+      "type_label": "🟢 Tienda Oficial · 100% Venta Directa",
+      "shipping_default": 3.94,
+      "accent": "#a855f7",
+      "new_warranty": "3 años legales en España gestionados directamente con Coolmod (Castellón).",
+      "refurb_note": "Sección muy potente de GPUs reacondicionadas (devoluciones/exposición testadas con garantía).",
+      "warning": "Ninguno: NO tiene marketplace externo. Solo vigila la fecha estimada de entrega de cada artículo."
+    },
+    {
+      "domain": "lifeinformatica.com",
+      "name": "LIFE Informàtica",
+      "trust_tier": "direct",
+      "type_label": "🟢 Tienda Oficial · 100% Venta Directa",
+      "shipping_default": 6.5,
+      "accent": "#f97316",
+      "new_warranty": "3 años legales en España (tienda histórica en C/ Sepúlveda, Barcelona).",
+      "refurb_note": "Venden unidades únicas reacondicionadas revisadas por su SAT propio.",
+      "warning": "Sin marketplace externo. Evita pagar con PayPal allí porque aplica recargo (~3%); usa tarjeta o Bizum."
+    },
+    {
+      "domain": "ldlc.com",
+      "name": "LDLC España",
+      "trust_tier": "direct",
+      "type_label": "🟢 Tienda Oficial · 100% Venta Directa",
+      "shipping_default": 0.0,
+      "accent": "#60a5fa",
+      "new_warranty": "3 años de garantía (gigante francés muy fiable con web española y envío gratis ≥50€).",
+      "refurb_note": "Su 'Rincón de oportunidades / Segunda mano' da 2 años de garantía revisada por sus técnicos.",
+      "warning": "Asegúrate de comprar a LDLC directo (envío desde Francia en 48/72h por SEUR/Chronopost)."
+    },
+    {
+      "domain": "pcbox.com",
+      "name": "PCBox",
+      "trust_tier": "direct",
+      "type_label": "🟢 Tienda Oficial · Venta Directa + Tiendas en Madrid",
+      "shipping_default": 0.0,
+      "accent": "#22c55e",
+      "new_warranty": "3 años legales en España y 4 tiendas físicas en Madrid capital para recoger o tramitar garantía.",
+      "refurb_note": "Pocas unidades reacondicionadas, pero venta directa de SISTAC ILS S.L.",
+      "warning": "NO tiene marketplace externo. Envío gratis a partir de 50 €."
+    },
+    {
+      "domain": "aussar.es",
+      "name": "Aussar",
+      "trust_tier": "direct",
+      "type_label": "🟢 Tienda Oficial · 100% Venta Directa",
+      "shipping_default": 5.95,
+      "accent": "#14b8a6",
+      "new_warranty": "3 años legales en España. Famosa por su excelente embalaje y atención postventa.",
+      "refurb_note": "Ocasionalmente liquidan componentes testados en taller propio.",
+      "warning": "Ninguno: venta 100% directa sin terceros."
+    },
+    {
+      "domain": "izarmicro.net",
+      "name": "IzarMicro",
+      "trust_tier": "direct",
+      "type_label": "🟢 Tienda Oficial · 100% Venta Directa",
+      "shipping_default": 6.9,
+      "accent": "#38bdf8",
+      "new_warranty": "3 años legales en España. Tienda veterana de máxima reputación en trato postventa.",
+      "refurb_note": "Catálogo pequeño pero trato muy serio.",
+      "warning": "Ninguno: venta 100% propia."
+    },
+    {
+      "domain": "dynos.es",
+      "name": "Dynos",
+      "trust_tier": "direct",
+      "type_label": "🟢 Tienda Oficial · 100% Venta Directa",
+      "shipping_default": 0.0,
+      "accent": "#eab308",
+      "new_warranty": "3 años legales en España y envío gratis desde 50 € en Península.",
+      "refurb_note": "Su sección Outlet indica explícitamente cuándo un producto es abierto/reacondicionado.",
+      "warning": "Sin vendedores externos."
+    },
+    {
+      "domain": "caseking.es",
+      "name": "Caseking / Iberia",
+      "trust_tier": "direct",
+      "type_label": "🟢 Distribuidor Oficial Europeo · Venta Directa",
+      "shipping_default": 5.99,
+      "accent": "#ec4899",
+      "new_warranty": "Distribuidor oficial europeo de marcas top (Sapphire, Lian Li, Thermalright, Phanteks).",
+      "refurb_note": "Unidades B-Stock revisadas oficialmente.",
+      "warning": "Sin marketplace externo."
+    },
+    {
+      "domain": "pccomponentes.com",
+      "name": "PcComponentes",
+      "trust_tier": "hybrid",
+      "type_label": "🟡 Tienda Híbrida · TIENE MARKETPLACE (Revisar vendedor)",
+      "shipping_default": 0.0,
+      "accent": "#fb923c",
+      "new_warranty": "Excelente (3 años + devolución fácil y tienda en C/ Cavanilles, Madrid) SOLO si vende PcComponentes.",
+      "refurb_note": "Muy recomendables en grado 'Como nuevo' (3 años garantía) o 'Seminuevo' (2 años) SI vende PcComponentes.",
+      "warning": "¡OJO! Exige siempre que ponga 'Vendido y enviado por PcComponentes'. Descarta vendedores externos del Marketplace."
+    },
+    {
+      "domain": "amazon.es",
+      "name": "Amazon España",
+      "trust_tier": "hybrid",
+      "type_label": "🟡 Tienda Híbrida · TIENE MARKETPLACE (Revisar vendedor)",
+      "shipping_default": 0.0,
+      "accent": "#facc15",
+      "new_warranty": "La mejor postventa de España (3 años) SOLO cuando pone 'Vendido y enviado por Amazon'.",
+      "refurb_note": "'Amazon Segunda Mano' (vendido por Amazon) es chollo frecuente, pero graba vídeo al abrir y pasa GPU-Z (anti-cambiazo).",
+      "warning": "¡MUCHO CUIDADO! Descarta 'Amazon US', 'Amazon UK' y vendedores terceros (estafas/importación sin garantía española)."
+    },
+    {
+      "domain": "mediamarkt.es",
+      "name": "MediaMarkt",
+      "trust_tier": "hybrid",
+      "type_label": "🟡 Tienda Híbrida · TIENE MARKETPLACE (Muchos terceros)",
+      "shipping_default": 0.0,
+      "accent": "#ef4444",
+      "new_warranty": "Fiable únicamente cuando pone 'Vendido y enviado por MediaMarkt'.",
+      "refurb_note": "Aceptable solo en venta directa de MediaMarkt con recogida en tienda.",
+      "warning": "El 90% de componentes de PC sueltos en su web son de vendedores externos del Marketplace (descartar)."
+    },
+    {
+      "domain": "elcorteingles.es",
+      "name": "El Corte Inglés",
+      "trust_tier": "hybrid",
+      "type_label": "🟡 Tienda Híbrida · Tiene vendedores externos (Plus)",
+      "shipping_default": 5.9,
+      "accent": "#10b981",
+      "new_warranty": "Máxima garantía si pone 'Vendido por El Corte Inglés'.",
+      "refurb_note": "Reacondicionados propios con garantía oficial.",
+      "warning": "Revisa siempre que no ponga 'Vendido por [tercero]' debajo del botón de compra."
+    },
+    {
+      "domain": "carrefour.es",
+      "name": "Carrefour Online",
+      "trust_tier": "hybrid",
+      "type_label": "🟡 Tienda Híbrida · Mayoría Marketplace en hardware",
+      "shipping_default": 3.95,
+      "accent": "#3b82f6",
+      "new_warranty": "Solo comprar si indica explícitamente 'Vendido por Carrefour'.",
+      "refurb_note": "Evitar reacondicionados de terceros en Carrefour.",
+      "warning": "Casi todas las GPUs listadas en Carrefour.es son de tiendas externas de dudosa postventa."
+    },
+    {
+      "domain": "miravia.es",
+      "name": "Miravia",
+      "trust_tier": "avoid",
+      "type_label": "🔴 Marketplace Puro · Alto Riesgo en GPUs",
+      "shipping_default": 0.0,
+      "accent": "#ef4444",
+      "new_warranty": "Dependes de cada vendedor externo para tramitar los 3 años.",
+      "refurb_note": "No comprar GPUs reacondicionadas aquí.",
+      "warning": "Es un marketplace puro de terceros. Mucho riesgo de problemas de garantía en gráficas de 400 €."
+    },
+    {
+      "domain": "aliexpress.com",
+      "name": "AliExpress",
+      "trust_tier": "avoid",
+      "type_label": "🔴 Marketplace Internacional · Evitar para GPUs",
+      "shipping_default": 0.0,
+      "accent": "#ef4444",
+      "new_warranty": "Sin garantía real española de 3 años; alto riesgo de chips minados repintados.",
+      "refurb_note": "Peligro extremo de gráficas recicladas de minería vendidas como nuevas.",
+      "warning": "Descartar por completo para tarjetas gráficas y fuentes de alimentación."
+    },
+    {
+      "domain": "pixmania.com",
+      "name": "Pixmania",
+      "trust_tier": "avoid",
+      "type_label": "🔴 Marketplace de Terceros (hoy ya no es tienda directa)",
+      "shipping_default": 0.0,
+      "accent": "#ef4444",
+      "new_warranty": "Operado por vendedores externos europeos con postventa difícil.",
+      "refurb_note": "Evitar.",
+      "warning": "Aparece barato en Idealo, pero casi todo lo venden terceros extranjeros."
+    },
+    {
+      "domain": "wallapop.com",
+      "name": "Wallapop / Segunda mano particular",
+      "trust_tier": "avoid",
+      "type_label": "🔴 Particulares · Sin Garantía Legal de 3 Años",
+      "shipping_default": 5.0,
+      "accent": "#ef4444",
+      "new_warranty": "0 años de garantía de tienda (solo 48h de comprobación de Wallapop).",
+      "refurb_note": "Con presupuesto limitado de estudiante, si una GPU de 350 € muere a los 3 meses pierdes todo el dinero.",
+      "warning": "Mucho más seguro comprar un Reacondicionado Oficial en Coolmod/PcComponentes/LDLC con 2-3 años de garantía."
     }
   ],
   "alerts": {
@@ -271,34 +594,42 @@
   },
   "summary": {
     "best_gpu": {
-      "id": "life-5060ti-asus16",
-      "group_id": "rtx-5060-ti-16g",
+      "id": "dyn-42a0a07b",
+      "group_id": "rtx-5070-12g",
       "category": "gpu",
-      "store": "LIFE Informàtica",
-      "title": "ASUS GeForce RTX 5060 Ti Dual OC 16GB",
-      "condition": "Nueva",
-      "url": "https://lifeinformatica.com/tienda/asus-geforce-rtx-5060-ti-dual-oc-16gb-gddr7-dlss4-tarjeta-grafica-nvidia/",
-      "accent": "#f97316",
+      "store": "Coolmod Reacond.",
+      "title": "INNO3D GeForce RTX 5070 TWIN X2 OC 12GB GDDR7 DLSS4 -",
+      "condition": "Reacondicionada",
+      "url": "https://www.coolmod.com/inno3d-geforce-rtx-5070-twin-x2-oc-12gb-gddr7-dlss4-1791447960/",
+      "accent": "#a855f7",
       "status": "ok",
-      "price": 899.0,
-      "shipping": 6.5,
+      "price": 621.95,
+      "shipping": 3.94,
       "currency": "EUR",
       "availability": "in_stock",
-      "source": "live",
+      "source": "refurb_scan",
       "reason": null,
-      "checked_at": "2026-11-30T22:19:18+00:00",
-      "previous_price": 899.0,
+      "checked_at": "2026-11-30T23:34:56+00:00",
+      "previous_price": 621.95,
       "delta": 0.0,
-      "min_price": 899.0,
-      "max_price": 899.0,
-      "alert_level": "none"
+      "min_price": 621.95,
+      "max_price": 621.95,
+      "alert_level": "none",
+      "trust_tier": "direct",
+      "trust_note": "🟢 Tienda Oficial · 100% Venta Directa",
+      "custom": false,
+      "gpu_length_mm": 250,
+      "gpu_width_mm": 116,
+      "gpu_psu_w": null,
+      "compat_ok": true,
+      "compat_reason": ""
     },
     "best_psu": {
       "id": "ldlc-psu-cm-v3",
       "group_id": "psu-cm-750-gold",
       "category": "psu",
       "store": "LDLC España",
-      "title": "Cooler Master MWE Gold 750 V3 ATX 3.1",
+      "title": "Cooler Master MWE Gold 750 V3 ATX 3.1 (No modular)",
       "condition": "Nueva",
       "url": "https://www.ldlc.com/es-es/ficha/PB00711727.html",
       "accent": "#38bdf8",
@@ -309,12 +640,20 @@
       "availability": "in_stock",
       "source": "live",
       "reason": null,
-      "checked_at": "2026-11-30T22:19:20+00:00",
+      "checked_at": "2026-11-30T23:34:53+00:00",
       "previous_price": 71.95,
       "delta": 0.0,
       "min_price": 71.95,
       "max_price": 71.95,
-      "alert_level": "steal"
+      "alert_level": "steal",
+      "trust_tier": "direct",
+      "trust_note": "🟢 Tienda Oficial · 100% Venta Directa",
+      "custom": false,
+      "gpu_length_mm": null,
+      "gpu_width_mm": null,
+      "gpu_psu_w": null,
+      "compat_ok": true,
+      "compat_reason": ""
     },
     "best_reacond": {
       "id": "ldlc-psu-rm750e-reacond",
@@ -332,19 +671,41 @@
       "availability": "in_stock",
       "source": "live",
       "reason": null,
-      "checked_at": "2026-11-30T22:19:19+00:00",
+      "checked_at": "2026-11-30T23:34:53+00:00",
       "previous_price": 107.95,
       "delta": 0.0,
       "min_price": 107.95,
       "max_price": 107.95,
-      "alert_level": "none"
+      "alert_level": "none",
+      "trust_tier": "direct",
+      "trust_note": "🟢 Tienda Oficial · 100% Venta Directa",
+      "custom": false,
+      "gpu_length_mm": null,
+      "gpu_width_mm": null,
+      "gpu_psu_w": null,
+      "compat_ok": true,
+      "compat_reason": ""
     },
     "active_steals": 1,
-    "active_goods": 0,
-    "live_count": 17,
-    "blocked_count": 11,
-    "total_count": 28,
-    "last_updated": "2026-11-30T22:19:20+00:00"
+    "active_goods": 1,
+    "live_count": 46,
+    "blocked_count": 0,
+    "total_count": 46,
+    "filtered_incompatible_count": 2,
+    "filtered_incompatible": [
+      {
+        "store": "Coolmod Reacond.",
+        "title": "ASRock AMD Radeon RX 9070 XT Steel Legend Dark 16GB GDDR6 -",
+        "reason": "Requiere fuente recomendada de 800W (supera tu objetivo de 750W)"
+      },
+      {
+        "store": "Coolmod Reacond.",
+        "title": "Asus TUF Gaming Radeon RX 7900 XT OC 20GB GDDR6 -",
+        "reason": "Demasiado ancha (158 mm > 145 mm; chocaría el cable con el panel lateral)"
+      }
+    ],
+    "last_updated": "2026-11-30T23:34:56+00:00",
+    "git_remote_ready": false
   },
   "offers": [
     {
@@ -352,7 +713,7 @@
       "group_id": "psu-cm-750-gold",
       "category": "psu",
       "store": "LDLC España",
-      "title": "Cooler Master MWE Gold 750 V3 ATX 3.1",
+      "title": "Cooler Master MWE Gold 750 V3 ATX 3.1 (No modular)",
       "condition": "Nueva",
       "url": "https://www.ldlc.com/es-es/ficha/PB00711727.html",
       "accent": "#38bdf8",
@@ -363,12 +724,51 @@
       "availability": "in_stock",
       "source": "live",
       "reason": null,
-      "checked_at": "2026-11-30T22:19:20+00:00",
+      "checked_at": "2026-11-30T23:34:53+00:00",
       "previous_price": 71.95,
       "delta": 0.0,
       "min_price": 71.95,
       "max_price": 71.95,
-      "alert_level": "steal"
+      "alert_level": "steal",
+      "trust_tier": "direct",
+      "trust_note": "🟢 Tienda Oficial · 100% Venta Directa",
+      "custom": false,
+      "gpu_length_mm": null,
+      "gpu_width_mm": null,
+      "gpu_psu_w": null,
+      "compat_ok": true,
+      "compat_reason": ""
+    },
+    {
+      "id": "neo-psu-cm-elite",
+      "group_id": "psu-cm-750-gold",
+      "category": "psu",
+      "store": "Neobyte",
+      "title": "Cooler Master Elite Gold 750W",
+      "condition": "Nueva",
+      "url": "https://www.neobyte.es/cooler-master-elite-gold-750-fuente-de-alimentacion-750w-42395.html",
+      "accent": "#0284c7",
+      "status": "ok",
+      "price": 81.9,
+      "shipping": 5.9,
+      "currency": "EUR",
+      "availability": "in_stock",
+      "source": "live",
+      "reason": null,
+      "checked_at": "2026-11-30T23:34:53+00:00",
+      "previous_price": 81.9,
+      "delta": 0.0,
+      "min_price": 81.9,
+      "max_price": 81.9,
+      "alert_level": "good",
+      "trust_tier": "direct",
+      "trust_note": "🟢 Tienda Oficial · 100% Venta Directa",
+      "custom": false,
+      "gpu_length_mm": null,
+      "gpu_width_mm": null,
+      "gpu_psu_w": null,
+      "compat_ok": true,
+      "compat_reason": ""
     },
     {
       "id": "ldlc-psu-cm-gx2",
@@ -386,35 +786,20 @@
       "availability": "in_stock",
       "source": "live",
       "reason": null,
-      "checked_at": "2026-11-30T22:19:20+00:00",
+      "checked_at": "2026-11-30T23:34:53+00:00",
       "previous_price": 94.5,
       "delta": 0.0,
       "min_price": 94.5,
       "max_price": 94.5,
-      "alert_level": "none"
-    },
-    {
-      "id": "ldlc-psu-a750gls",
-      "group_id": "psu-msi-a750gl",
-      "category": "psu",
-      "store": "LDLC España",
-      "title": "MSI MAG A750GLS PCIE5 750W 80+ Gold",
-      "condition": "Nueva",
-      "url": "https://www.ldlc.com/es-es/ficha/PB00690251.html",
-      "accent": "#c084fc",
-      "status": "ok",
-      "price": 99.9,
-      "shipping": 0.0,
-      "currency": "EUR",
-      "availability": "in_stock",
-      "source": "live",
-      "reason": null,
-      "checked_at": "2026-11-30T22:19:20+00:00",
-      "previous_price": 99.9,
-      "delta": 0.0,
-      "min_price": 99.9,
-      "max_price": 99.9,
-      "alert_level": "none"
+      "alert_level": "none",
+      "trust_tier": "direct",
+      "trust_note": "🟢 Tienda Oficial · 100% Venta Directa",
+      "custom": false,
+      "gpu_length_mm": null,
+      "gpu_width_mm": null,
+      "gpu_psu_w": null,
+      "compat_ok": true,
+      "compat_reason": ""
     },
     {
       "id": "ldlc-psu-rm750e",
@@ -432,12 +817,20 @@
       "availability": "in_stock",
       "source": "live",
       "reason": null,
-      "checked_at": "2026-11-30T22:19:19+00:00",
+      "checked_at": "2026-11-30T23:34:53+00:00",
       "previous_price": 107.95,
       "delta": 0.0,
       "min_price": 107.95,
       "max_price": 107.95,
-      "alert_level": "none"
+      "alert_level": "none",
+      "trust_tier": "direct",
+      "trust_note": "🟢 Tienda Oficial · 100% Venta Directa",
+      "custom": false,
+      "gpu_length_mm": null,
+      "gpu_width_mm": null,
+      "gpu_psu_w": null,
+      "compat_ok": true,
+      "compat_reason": ""
     },
     {
       "id": "ldlc-psu-rm750e-reacond",
@@ -455,12 +848,20 @@
       "availability": "in_stock",
       "source": "live",
       "reason": null,
-      "checked_at": "2026-11-30T22:19:19+00:00",
+      "checked_at": "2026-11-30T23:34:53+00:00",
       "previous_price": 107.95,
       "delta": 0.0,
       "min_price": 107.95,
       "max_price": 107.95,
-      "alert_level": "none"
+      "alert_level": "none",
+      "trust_tier": "direct",
+      "trust_note": "🟢 Tienda Oficial · 100% Venta Directa",
+      "custom": false,
+      "gpu_length_mm": null,
+      "gpu_width_mm": null,
+      "gpu_psu_w": null,
+      "compat_ok": true,
+      "compat_reason": ""
     },
     {
       "id": "ldlc-psu-a750gl",
@@ -478,12 +879,20 @@
       "availability": "in_stock",
       "source": "live",
       "reason": null,
-      "checked_at": "2026-11-30T22:19:20+00:00",
+      "checked_at": "2026-11-30T23:34:53+00:00",
       "previous_price": 107.95,
       "delta": 0.0,
       "min_price": 107.95,
       "max_price": 107.95,
-      "alert_level": "none"
+      "alert_level": "none",
+      "trust_tier": "direct",
+      "trust_note": "🟢 Tienda Oficial · 100% Venta Directa",
+      "custom": false,
+      "gpu_length_mm": null,
+      "gpu_width_mm": null,
+      "gpu_psu_w": null,
+      "compat_ok": true,
+      "compat_reason": ""
     },
     {
       "id": "ldlc-psu-bequiet-13m",
@@ -501,12 +910,51 @@
       "availability": "in_stock",
       "source": "live",
       "reason": null,
-      "checked_at": "2026-11-30T22:19:20+00:00",
+      "checked_at": "2026-11-30T23:34:53+00:00",
       "previous_price": 107.95,
       "delta": 0.0,
       "min_price": 107.95,
       "max_price": 107.95,
-      "alert_level": "none"
+      "alert_level": "none",
+      "trust_tier": "direct",
+      "trust_note": "🟢 Tienda Oficial · 100% Venta Directa",
+      "custom": false,
+      "gpu_length_mm": null,
+      "gpu_width_mm": null,
+      "gpu_psu_w": null,
+      "compat_ok": true,
+      "compat_reason": ""
+    },
+    {
+      "id": "pcbox-psu-bequiet-12",
+      "group_id": "psu-bequiet-750",
+      "category": "psu",
+      "store": "PCBox",
+      "title": "be quiet! Pure Power 12 750W 80+ Gold ATX 3.1",
+      "condition": "Nueva",
+      "url": "https://www.pcbox.com/product/bp003eu-fuente-alimentacion-750w-be-quiet--pure-power-12-750w-80-plus-gold-non",
+      "accent": "#22c55e",
+      "status": "ok",
+      "price": 114.24,
+      "shipping": 0.0,
+      "currency": "EUR",
+      "availability": "in_stock",
+      "source": "live",
+      "reason": null,
+      "checked_at": "2026-11-30T23:34:53+00:00",
+      "previous_price": 114.24,
+      "delta": 0.0,
+      "min_price": 114.24,
+      "max_price": 114.24,
+      "alert_level": "none",
+      "trust_tier": "direct",
+      "trust_note": "🟢 Tienda Oficial · Venta Directa + Tiendas en Madrid",
+      "custom": false,
+      "gpu_length_mm": null,
+      "gpu_width_mm": null,
+      "gpu_psu_w": null,
+      "compat_ok": true,
+      "compat_reason": ""
     },
     {
       "id": "life-psu-a750gl",
@@ -524,12 +972,51 @@
       "availability": "in_stock",
       "source": "live",
       "reason": null,
-      "checked_at": "2026-11-30T22:19:19+00:00",
+      "checked_at": "2026-11-30T23:34:53+00:00",
       "previous_price": 116.63,
       "delta": 0.0,
       "min_price": 116.63,
       "max_price": 116.63,
-      "alert_level": "none"
+      "alert_level": "none",
+      "trust_tier": "direct",
+      "trust_note": "🟢 Tienda Oficial · 100% Venta Directa",
+      "custom": false,
+      "gpu_length_mm": null,
+      "gpu_width_mm": null,
+      "gpu_psu_w": null,
+      "compat_ok": true,
+      "compat_reason": ""
+    },
+    {
+      "id": "ldlc-psu-a750gls",
+      "group_id": "psu-msi-a750gl",
+      "category": "psu",
+      "store": "LDLC España",
+      "title": "MSI MAG A750GLS PCIE5 750W 80+ Gold",
+      "condition": "Nueva",
+      "url": "https://www.ldlc.com/es-es/ficha/PB00690251.html",
+      "accent": "#c084fc",
+      "status": "ok",
+      "price": 116.95,
+      "shipping": 0.0,
+      "currency": "EUR",
+      "availability": "in_stock",
+      "source": "live",
+      "reason": null,
+      "checked_at": "2026-11-30T23:34:53+00:00",
+      "previous_price": 99.9,
+      "delta": 17.05,
+      "min_price": 99.9,
+      "max_price": 116.95,
+      "alert_level": "none",
+      "trust_tier": "direct",
+      "trust_note": "🟢 Tienda Oficial · 100% Venta Directa",
+      "custom": false,
+      "gpu_length_mm": null,
+      "gpu_width_mm": null,
+      "gpu_psu_w": null,
+      "compat_ok": true,
+      "compat_reason": ""
     },
     {
       "id": "life-psu-rm750e",
@@ -547,12 +1034,423 @@
       "availability": "in_stock",
       "source": "live",
       "reason": null,
-      "checked_at": "2026-11-30T22:19:19+00:00",
+      "checked_at": "2026-11-30T23:34:52+00:00",
       "previous_price": 126.72,
       "delta": 0.0,
       "min_price": 126.72,
       "max_price": 126.72,
-      "alert_level": "none"
+      "alert_level": "none",
+      "trust_tier": "direct",
+      "trust_note": "🟢 Tienda Oficial · 100% Venta Directa",
+      "custom": false,
+      "gpu_length_mm": null,
+      "gpu_width_mm": null,
+      "gpu_psu_w": null,
+      "compat_ok": true,
+      "compat_reason": ""
+    },
+    {
+      "id": "cool-psu-rm750e",
+      "group_id": "psu-corsair-rm750e",
+      "category": "psu",
+      "store": "Coolmod",
+      "title": "Corsair RM750e (2025) 750W 80+ Gold ATX 3.1 Modular",
+      "condition": "Nueva",
+      "url": "https://www.coolmod.com/corsair-rm750e-2025-80-plus-gold-750w-atx-3-0-pcie-5-0-modular/",
+      "accent": "#a855f7",
+      "status": "ok",
+      "price": 159.95,
+      "shipping": 3.94,
+      "currency": "EUR",
+      "availability": "in_stock",
+      "source": "live",
+      "reason": null,
+      "checked_at": "2026-11-30T23:34:52+00:00",
+      "previous_price": 84.95,
+      "delta": 75.0,
+      "min_price": 84.95,
+      "max_price": 159.95,
+      "alert_level": "none",
+      "trust_tier": "direct",
+      "trust_note": "🟢 Tienda Oficial · 100% Venta Directa",
+      "custom": false,
+      "gpu_length_mm": null,
+      "gpu_width_mm": null,
+      "gpu_psu_w": null,
+      "compat_ok": true,
+      "compat_reason": ""
+    },
+    {
+      "id": "dyn-42a0a07b",
+      "group_id": "rtx-5070-12g",
+      "category": "gpu",
+      "store": "Coolmod Reacond.",
+      "title": "INNO3D GeForce RTX 5070 TWIN X2 OC 12GB GDDR7 DLSS4 -",
+      "condition": "Reacondicionada",
+      "url": "https://www.coolmod.com/inno3d-geforce-rtx-5070-twin-x2-oc-12gb-gddr7-dlss4-1791447960/",
+      "accent": "#a855f7",
+      "status": "ok",
+      "price": 621.95,
+      "shipping": 3.94,
+      "currency": "EUR",
+      "availability": "in_stock",
+      "source": "refurb_scan",
+      "reason": null,
+      "checked_at": "2026-11-30T23:34:56+00:00",
+      "previous_price": 621.95,
+      "delta": 0.0,
+      "min_price": 621.95,
+      "max_price": 621.95,
+      "alert_level": "none",
+      "trust_tier": "direct",
+      "trust_note": "🟢 Tienda Oficial · 100% Venta Directa",
+      "custom": false,
+      "gpu_length_mm": 250,
+      "gpu_width_mm": 116,
+      "gpu_psu_w": null,
+      "compat_ok": true,
+      "compat_reason": ""
+    },
+    {
+      "id": "dyn-9dfa7933",
+      "group_id": "rtx-5070-12g",
+      "category": "gpu",
+      "store": "Coolmod Reacond.",
+      "title": "Asus Dual GeForce RTX 4070 Gaming OC White 12GB GDDR6X DLSS3 -",
+      "condition": "Reacondicionada",
+      "url": "https://www.coolmod.com/asus-dual-geforce-rtx-4070-gaming-oc-white-12gb-gddr6x-dlss3/",
+      "accent": "#a855f7",
+      "status": "ok",
+      "price": 652.95,
+      "shipping": 3.94,
+      "currency": "EUR",
+      "availability": "in_stock",
+      "source": "refurb_scan",
+      "reason": null,
+      "checked_at": "2026-11-30T23:34:55+00:00",
+      "previous_price": 652.95,
+      "delta": 0.0,
+      "min_price": 652.95,
+      "max_price": 652.95,
+      "alert_level": "none",
+      "trust_tier": "direct",
+      "trust_note": "🟢 Tienda Oficial · 100% Venta Directa",
+      "custom": false,
+      "gpu_length_mm": null,
+      "gpu_width_mm": 134,
+      "gpu_psu_w": null,
+      "compat_ok": true,
+      "compat_reason": ""
+    },
+    {
+      "id": "dyn-4e5aea79",
+      "group_id": "rtx-5070-12g",
+      "category": "gpu",
+      "store": "Coolmod Reacond.",
+      "title": "MSI GeForce RTX 4070 SUPER VENTUS 2X OC 12GB GDDR6X DLSS3 -",
+      "condition": "Reacondicionada",
+      "url": "https://www.coolmod.com/msi-geforce-rtx-4070-super-ventus-2x-oc-12gb-gddr6x-dlss3-1789978599/",
+      "accent": "#a855f7",
+      "status": "ok",
+      "price": 678.96,
+      "shipping": 3.94,
+      "currency": "EUR",
+      "availability": "in_stock",
+      "source": "refurb_scan",
+      "reason": null,
+      "checked_at": "2026-11-30T23:34:56+00:00",
+      "previous_price": 678.96,
+      "delta": 0.0,
+      "min_price": 678.96,
+      "max_price": 678.96,
+      "alert_level": "none",
+      "trust_tier": "direct",
+      "trust_note": "🟢 Tienda Oficial · 100% Venta Directa",
+      "custom": false,
+      "gpu_length_mm": null,
+      "gpu_width_mm": null,
+      "gpu_psu_w": null,
+      "compat_ok": true,
+      "compat_reason": ""
+    },
+    {
+      "id": "dyn-2fe9bf18",
+      "group_id": "rx-9070-16g",
+      "category": "gpu",
+      "store": "Coolmod Reacond.",
+      "title": "Sapphire Pulse AMD Radeon RX 9070 XT 16GB GDDR6 -",
+      "condition": "Reacondicionada",
+      "url": "https://www.coolmod.com/sapphire-pulse-amd-radeon-rx-9070-xt-16gb-gddr6-1790678451/",
+      "accent": "#a855f7",
+      "status": "ok",
+      "price": 717.95,
+      "shipping": 3.94,
+      "currency": "EUR",
+      "availability": "in_stock",
+      "source": "refurb_scan",
+      "reason": null,
+      "checked_at": "2026-11-30T23:34:55+00:00",
+      "previous_price": 717.95,
+      "delta": 0.0,
+      "min_price": 717.95,
+      "max_price": 717.95,
+      "alert_level": "none",
+      "trust_tier": "direct",
+      "trust_note": "🟢 Tienda Oficial · 100% Venta Directa",
+      "custom": false,
+      "gpu_length_mm": null,
+      "gpu_width_mm": null,
+      "gpu_psu_w": null,
+      "compat_ok": true,
+      "compat_reason": ""
+    },
+    {
+      "id": "cool-9070gre-reaper",
+      "group_id": "rx-9070-gre-12g",
+      "category": "gpu",
+      "store": "Coolmod",
+      "title": "PowerColor Reaper Radeon RX 9070 GRE 12GB",
+      "condition": "Nueva",
+      "url": "https://www.coolmod.com/powercolor-reaper-amd-radeon-rx-9070-gre-12gb-gddr6/",
+      "accent": "#a855f7",
+      "status": "ok",
+      "price": 749.95,
+      "shipping": 3.94,
+      "currency": "EUR",
+      "availability": "in_stock",
+      "source": "live",
+      "reason": null,
+      "checked_at": "2026-11-30T23:34:51+00:00",
+      "previous_price": 749.95,
+      "delta": 0.0,
+      "min_price": 749.95,
+      "max_price": 749.95,
+      "alert_level": "none",
+      "trust_tier": "direct",
+      "trust_note": "🟢 Tienda Oficial · 100% Venta Directa",
+      "custom": false,
+      "gpu_length_mm": 289,
+      "gpu_width_mm": 111,
+      "gpu_psu_w": 650,
+      "compat_ok": true,
+      "compat_reason": ""
+    },
+    {
+      "id": "pccomp-9060xt-reaper16",
+      "group_id": "rx-9060-xt-16g",
+      "category": "gpu",
+      "store": "PcComponentes",
+      "title": "PowerColor Reaper RX 9060 XT 16GB (Revisar vendedor PcComp)",
+      "condition": "Nueva",
+      "url": "https://www.pccomponentes.com/tarjeta-grafica-powercolor-reaper-amd-radeon-rx-9060-xt-16gb-gddr6-fsr-4",
+      "accent": "#fb923c",
+      "status": "ok",
+      "price": 749.99,
+      "shipping": 0.0,
+      "currency": "EUR",
+      "availability": "in_stock",
+      "source": "live",
+      "reason": null,
+      "checked_at": "2026-11-30T23:34:51+00:00",
+      "previous_price": 749.99,
+      "delta": 0.0,
+      "min_price": 749.99,
+      "max_price": 749.99,
+      "alert_level": "none",
+      "trust_tier": "hybrid",
+      "trust_note": "🟡 Tienda Híbrida · TIENE MARKETPLACE (Revisar vendedor)",
+      "custom": false,
+      "gpu_length_mm": 220,
+      "gpu_width_mm": 120,
+      "gpu_psu_w": null,
+      "compat_ok": true,
+      "compat_reason": ""
+    },
+    {
+      "id": "pccomp-9060xt-pulse16",
+      "group_id": "rx-9060-xt-16g",
+      "category": "gpu",
+      "store": "PcComponentes",
+      "title": "Sapphire PULSE RX 9060 XT 16GB (Revisar vendedor PcComp)",
+      "condition": "Nueva",
+      "url": "https://www.pccomponentes.com/tarjeta-grafica-sapphire-pulse-amd-radeon-rx-9060-xt-16gb-gddr6-fsr-4",
+      "accent": "#fb923c",
+      "status": "ok",
+      "price": 795.95,
+      "shipping": 0.0,
+      "currency": "EUR",
+      "availability": "in_stock",
+      "source": "live",
+      "reason": null,
+      "checked_at": "2026-11-30T23:34:52+00:00",
+      "previous_price": 795.95,
+      "delta": 0.0,
+      "min_price": 795.95,
+      "max_price": 795.95,
+      "alert_level": "none",
+      "trust_tier": "hybrid",
+      "trust_note": "🟡 Tienda Híbrida · TIENE MARKETPLACE (Revisar vendedor)",
+      "custom": false,
+      "gpu_length_mm": 240,
+      "gpu_width_mm": 124,
+      "gpu_psu_w": null,
+      "compat_ok": true,
+      "compat_reason": ""
+    },
+    {
+      "id": "neo-9070gre-gigabyte",
+      "group_id": "rx-9070-gre-12g",
+      "category": "gpu",
+      "store": "Neobyte",
+      "title": "Gigabyte Radeon RX 9070 GRE Gaming OC 12GB",
+      "condition": "Nueva",
+      "url": "https://www.neobyte.es/gigabyte-amd-radeon-rx-9070-gre-gaming-oc-12gb-gddr6-tarjeta-grafica-37435.html",
+      "accent": "#f43f5e",
+      "status": "ok",
+      "price": 799.0,
+      "shipping": 5.9,
+      "currency": "EUR",
+      "availability": "in_stock",
+      "source": "live",
+      "reason": null,
+      "checked_at": "2026-11-30T23:34:52+00:00",
+      "previous_price": 799.0,
+      "delta": 0.0,
+      "min_price": 799.0,
+      "max_price": 799.0,
+      "alert_level": "none",
+      "trust_tier": "direct",
+      "trust_note": "🟢 Tienda Oficial · 100% Venta Directa",
+      "custom": false,
+      "gpu_length_mm": 288,
+      "gpu_width_mm": 132,
+      "gpu_psu_w": 750,
+      "compat_ok": true,
+      "compat_reason": ""
+    },
+    {
+      "id": "cool-9060xt-asus16",
+      "group_id": "rx-9060-xt-16g",
+      "category": "gpu",
+      "store": "Coolmod",
+      "title": "ASUS Dual Radeon RX 9060 XT 16GB GDDR6",
+      "condition": "Nueva",
+      "url": "https://www.coolmod.com/asus-dual-radeon-rx-9060-xt-16gb-gddr6/",
+      "accent": "#a855f7",
+      "status": "ok",
+      "price": 799.95,
+      "shipping": 3.94,
+      "currency": "EUR",
+      "availability": "in_stock",
+      "source": "live",
+      "reason": null,
+      "checked_at": "2026-11-30T23:34:51+00:00",
+      "previous_price": 799.95,
+      "delta": 0.0,
+      "min_price": 799.95,
+      "max_price": 799.95,
+      "alert_level": "none",
+      "trust_tier": "direct",
+      "trust_note": "🟢 Tienda Oficial · 100% Venta Directa",
+      "custom": false,
+      "gpu_length_mm": null,
+      "gpu_width_mm": null,
+      "gpu_psu_w": null,
+      "compat_ok": true,
+      "compat_reason": ""
+    },
+    {
+      "id": "neo-9060xt-hellhound16",
+      "group_id": "rx-9060-xt-16g",
+      "category": "gpu",
+      "store": "Neobyte",
+      "title": "PowerColor Hellhound RX 9060 XT 16GB OC",
+      "condition": "Nueva",
+      "url": "https://www.neobyte.es/powercolor-radeon-hellhound-rx-9060-xt-16gb-gddr6-oc-tarjeta-grafica-44769.html",
+      "accent": "#38bdf8",
+      "status": "ok",
+      "price": 836.9,
+      "shipping": 5.9,
+      "currency": "EUR",
+      "availability": "in_stock",
+      "source": "live",
+      "reason": null,
+      "checked_at": "2026-11-30T23:34:51+00:00",
+      "previous_price": 836.9,
+      "delta": 0.0,
+      "min_price": 836.9,
+      "max_price": 836.9,
+      "alert_level": "none",
+      "trust_tier": "direct",
+      "trust_note": "🟢 Tienda Oficial · 100% Venta Directa",
+      "custom": false,
+      "gpu_length_mm": 310,
+      "gpu_width_mm": 100,
+      "gpu_psu_w": 550,
+      "compat_ok": true,
+      "compat_reason": ""
+    },
+    {
+      "id": "pccomp-5060ti-pny16",
+      "group_id": "rtx-5060-ti-16g",
+      "category": "gpu",
+      "store": "PcComponentes",
+      "title": "PNY GeForce RTX 5060 Ti OC Dual Fan 16GB (Revisar vendedor)",
+      "condition": "Nueva",
+      "url": "https://www.pccomponentes.com/tarjeta-grafica-pny-geforce-rtx-5060-ti-overclocked-dual-fan-16gb-gddr7-reflex-2-rtx-ai-dlss4",
+      "accent": "#fb923c",
+      "status": "ok",
+      "price": 859.99,
+      "shipping": 0.0,
+      "currency": "EUR",
+      "availability": "in_stock",
+      "source": "live",
+      "reason": null,
+      "checked_at": "2026-11-30T23:34:51+00:00",
+      "previous_price": 859.99,
+      "delta": 0.0,
+      "min_price": 859.99,
+      "max_price": 859.99,
+      "alert_level": "none",
+      "trust_tier": "hybrid",
+      "trust_note": "🟡 Tienda Híbrida · TIENE MARKETPLACE (Revisar vendedor)",
+      "custom": false,
+      "gpu_length_mm": null,
+      "gpu_width_mm": null,
+      "gpu_psu_w": null,
+      "compat_ok": true,
+      "compat_reason": ""
+    },
+    {
+      "id": "neo-5060ti-pny16",
+      "group_id": "rtx-5060-ti-16g",
+      "category": "gpu",
+      "store": "Neobyte",
+      "title": "PNY GeForce RTX 5060 Ti Dual Fan 16GB",
+      "condition": "Nueva",
+      "url": "https://www.neobyte.es/pny-geforce-rtx-5060-ti-dual-fan-16gb-gddr7-dlss4-tarjeta-grafica-28570.html",
+      "accent": "#4ade80",
+      "status": "ok",
+      "price": 898.99,
+      "shipping": 5.9,
+      "currency": "EUR",
+      "availability": "in_stock",
+      "source": "live",
+      "reason": null,
+      "checked_at": "2026-11-30T23:34:51+00:00",
+      "previous_price": 898.99,
+      "delta": 0.0,
+      "min_price": 898.99,
+      "max_price": 898.99,
+      "alert_level": "none",
+      "trust_tier": "direct",
+      "trust_note": "🟢 Tienda Oficial · 100% Venta Directa",
+      "custom": false,
+      "gpu_length_mm": 245,
+      "gpu_width_mm": 120,
+      "gpu_psu_w": 600,
+      "compat_ok": true,
+      "compat_reason": ""
     },
     {
       "id": "life-5060ti-asus16",
@@ -570,12 +1468,82 @@
       "availability": "in_stock",
       "source": "live",
       "reason": null,
-      "checked_at": "2026-11-30T22:19:18+00:00",
+      "checked_at": "2026-11-30T23:34:51+00:00",
       "previous_price": 899.0,
       "delta": 0.0,
       "min_price": 899.0,
       "max_price": 899.0,
-      "alert_level": "none"
+      "alert_level": "none",
+      "trust_tier": "direct",
+      "trust_note": "🟢 Tienda Oficial · 100% Venta Directa",
+      "custom": false,
+      "gpu_length_mm": null,
+      "gpu_width_mm": null,
+      "gpu_psu_w": null,
+      "compat_ok": true,
+      "compat_reason": ""
+    },
+    {
+      "id": "cool-5060ti-asus16",
+      "group_id": "rtx-5060-ti-16g",
+      "category": "gpu",
+      "store": "Coolmod",
+      "title": "ASUS Dual GeForce RTX 5060 Ti OC 16GB GDDR7",
+      "condition": "Nueva",
+      "url": "https://www.coolmod.com/asus-dual-geforce-rtx-5060-ti-oc-16gb-gddr7-dlss4/",
+      "accent": "#a855f7",
+      "status": "ok",
+      "price": 899.95,
+      "shipping": 3.94,
+      "currency": "EUR",
+      "availability": "in_stock",
+      "source": "live",
+      "reason": null,
+      "checked_at": "2026-11-30T23:34:51+00:00",
+      "previous_price": 899.95,
+      "delta": 0.0,
+      "min_price": 899.95,
+      "max_price": 899.95,
+      "alert_level": "none",
+      "trust_tier": "direct",
+      "trust_note": "🟢 Tienda Oficial · 100% Venta Directa",
+      "custom": false,
+      "gpu_length_mm": 229,
+      "gpu_width_mm": 120,
+      "gpu_psu_w": 550,
+      "compat_ok": true,
+      "compat_reason": ""
+    },
+    {
+      "id": "pcbox-9060xt-gigabyte16",
+      "group_id": "rx-9060-xt-16g",
+      "category": "gpu",
+      "store": "PCBox",
+      "title": "Gigabyte Radeon RX 9060 XT Gaming OC 16GB",
+      "condition": "Nueva",
+      "url": "https://www.pcbox.com/product/gv-r9060xtgaming-oc-16gd-tarjeta-grafica-gigabyte-rx-9060-xt-oc-gaming-16gb",
+      "accent": "#22c55e",
+      "status": "ok",
+      "price": 923.98,
+      "shipping": 0.0,
+      "currency": "EUR",
+      "availability": "in_stock",
+      "source": "live",
+      "reason": null,
+      "checked_at": "2026-11-30T23:34:51+00:00",
+      "previous_price": 923.98,
+      "delta": 0.0,
+      "min_price": 923.98,
+      "max_price": 923.98,
+      "alert_level": "none",
+      "trust_tier": "direct",
+      "trust_note": "🟢 Tienda Oficial · Venta Directa + Tiendas en Madrid",
+      "custom": false,
+      "gpu_length_mm": 281,
+      "gpu_width_mm": null,
+      "gpu_psu_w": null,
+      "compat_ok": true,
+      "compat_reason": ""
     },
     {
       "id": "ldlc-9060xt-reaper16",
@@ -593,12 +1561,51 @@
       "availability": "in_stock",
       "source": "live",
       "reason": null,
-      "checked_at": "2026-11-30T22:19:18+00:00",
+      "checked_at": "2026-11-30T23:34:51+00:00",
       "previous_price": 930.95,
       "delta": 0.0,
       "min_price": 930.95,
       "max_price": 930.95,
-      "alert_level": "none"
+      "alert_level": "none",
+      "trust_tier": "direct",
+      "trust_note": "🟢 Tienda Oficial · 100% Venta Directa",
+      "custom": false,
+      "gpu_length_mm": 220,
+      "gpu_width_mm": 120,
+      "gpu_psu_w": null,
+      "compat_ok": true,
+      "compat_reason": ""
+    },
+    {
+      "id": "pcbox-5060ti-asus16",
+      "group_id": "rtx-5060-ti-16g",
+      "category": "gpu",
+      "store": "PCBox",
+      "title": "ASUS GeForce RTX 5060 Ti OC 16GB",
+      "condition": "Nueva",
+      "url": "https://www.pcbox.com/product/90yv0mh0-m0na00-tarjeta-grafica-asus-rtx-5060-ti-oc-16gb",
+      "accent": "#16a34a",
+      "status": "ok",
+      "price": 935.43,
+      "shipping": 0.0,
+      "currency": "EUR",
+      "availability": "in_stock",
+      "source": "live",
+      "reason": null,
+      "checked_at": "2026-11-30T23:34:51+00:00",
+      "previous_price": 935.43,
+      "delta": 0.0,
+      "min_price": 935.43,
+      "max_price": 935.43,
+      "alert_level": "none",
+      "trust_tier": "direct",
+      "trust_note": "🟢 Tienda Oficial · Venta Directa + Tiendas en Madrid",
+      "custom": false,
+      "gpu_length_mm": null,
+      "gpu_width_mm": null,
+      "gpu_psu_w": null,
+      "compat_ok": true,
+      "compat_reason": ""
     },
     {
       "id": "ldlc-9060xt-challenger16",
@@ -616,12 +1623,51 @@
       "availability": "in_stock",
       "source": "live",
       "reason": null,
-      "checked_at": "2026-11-30T22:19:18+00:00",
+      "checked_at": "2026-11-30T23:34:51+00:00",
       "previous_price": 950.95,
       "delta": 0.0,
       "min_price": 950.95,
       "max_price": 950.95,
-      "alert_level": "none"
+      "alert_level": "none",
+      "trust_tier": "direct",
+      "trust_note": "🟢 Tienda Oficial · 100% Venta Directa",
+      "custom": false,
+      "gpu_length_mm": 249,
+      "gpu_width_mm": 132,
+      "gpu_psu_w": null,
+      "compat_ok": true,
+      "compat_reason": ""
+    },
+    {
+      "id": "dynos-5060ti-gigabyte16",
+      "group_id": "rtx-5060-ti-16g",
+      "category": "gpu",
+      "store": "Dynos",
+      "title": "Gigabyte GeForce RTX 5060 Ti Eagle Max OC 16GB",
+      "condition": "Nueva",
+      "url": "https://www.dynos.es/tarjeta-grafica-gigabyte-rtx-5060-ti-eagle-max-oc-16gb-gddr7-3x-dp-1x-hdmi-pci-express-50__DYN0000006837",
+      "accent": "#eab308",
+      "status": "ok",
+      "price": 954.74,
+      "shipping": 3.9,
+      "currency": "EUR",
+      "availability": "in_stock",
+      "source": "live",
+      "reason": null,
+      "checked_at": "2026-11-30T23:34:51+00:00",
+      "previous_price": 954.74,
+      "delta": 0.0,
+      "min_price": 954.74,
+      "max_price": 954.74,
+      "alert_level": "none",
+      "trust_tier": "direct",
+      "trust_note": "🟢 Tienda Oficial · 100% Venta Directa",
+      "custom": false,
+      "gpu_length_mm": 281,
+      "gpu_width_mm": 115,
+      "gpu_psu_w": null,
+      "compat_ok": true,
+      "compat_reason": ""
     },
     {
       "id": "ldlc-9070gre-asrock",
@@ -639,12 +1685,82 @@
       "availability": "in_stock",
       "source": "live",
       "reason": null,
-      "checked_at": "2026-11-30T22:19:18+00:00",
+      "checked_at": "2026-11-30T23:34:52+00:00",
       "previous_price": 969.95,
       "delta": 0.0,
       "min_price": 969.95,
       "max_price": 969.95,
-      "alert_level": "none"
+      "alert_level": "none",
+      "trust_tier": "direct",
+      "trust_note": "🟢 Tienda Oficial · 100% Venta Directa",
+      "custom": false,
+      "gpu_length_mm": 290,
+      "gpu_width_mm": 123,
+      "gpu_psu_w": null,
+      "compat_ok": true,
+      "compat_reason": ""
+    },
+    {
+      "id": "pcbox-5060ti-zotac16",
+      "group_id": "rtx-5060-ti-16g",
+      "category": "gpu",
+      "store": "PCBox",
+      "title": "Zotac GeForce RTX 5060 Ti Twin Edge OC 16GB",
+      "condition": "Nueva",
+      "url": "https://www.pcbox.com/product/zt-b50620h-10m-tarjeta-grafica-zotac-nvidia-geforce-rtx-5060-ti-gddr7-16gb-hdmi",
+      "accent": "#22c55e",
+      "status": "ok",
+      "price": 980.89,
+      "shipping": 0.0,
+      "currency": "EUR",
+      "availability": "in_stock",
+      "source": "live",
+      "reason": null,
+      "checked_at": "2026-11-30T23:34:52+00:00",
+      "previous_price": 980.89,
+      "delta": 0.0,
+      "min_price": 980.89,
+      "max_price": 980.89,
+      "alert_level": "none",
+      "trust_tier": "direct",
+      "trust_note": "🟢 Tienda Oficial · Venta Directa + Tiendas en Madrid",
+      "custom": false,
+      "gpu_length_mm": null,
+      "gpu_width_mm": null,
+      "gpu_psu_w": null,
+      "compat_ok": true,
+      "compat_reason": ""
+    },
+    {
+      "id": "dyn-6c161dbc",
+      "group_id": "rtx-5070-12g",
+      "category": "gpu",
+      "store": "PcComponentes Replay",
+      "title": "Gainward GeForce RTX 5070 Python III 12GB GDDR7 Reflex 2 RTX AI DLSS4",
+      "condition": "Reacondicionada",
+      "url": "https://www.pccomponentes.com/tarjeta-grafica-gainward-geforce-rtx-5070-python-iii-12gb-gddr7-reflex-2-rtx-ai-dlss4?refurbished=like-new",
+      "accent": "#fb923c",
+      "status": "ok",
+      "price": 1009.0,
+      "shipping": 0.0,
+      "currency": "EUR",
+      "availability": "in_stock",
+      "source": "refurb_scan",
+      "reason": null,
+      "checked_at": "2026-11-30T23:34:55+00:00",
+      "previous_price": 1009.0,
+      "delta": 0.0,
+      "min_price": 1009.0,
+      "max_price": 1009.0,
+      "alert_level": "none",
+      "trust_tier": "hybrid",
+      "trust_note": "🟡 Tienda Híbrida · TIENE MARKETPLACE (Revisar vendedor)",
+      "custom": false,
+      "gpu_length_mm": null,
+      "gpu_width_mm": null,
+      "gpu_psu_w": null,
+      "compat_ok": true,
+      "compat_reason": ""
     },
     {
       "id": "ldlc-5060ti-gainward16",
@@ -662,12 +1778,20 @@
       "availability": "in_stock",
       "source": "live",
       "reason": null,
-      "checked_at": "2026-11-30T22:19:18+00:00",
+      "checked_at": "2026-11-30T23:34:51+00:00",
       "previous_price": 1028.95,
       "delta": 0.0,
       "min_price": 1028.95,
       "max_price": 1028.95,
-      "alert_level": "none"
+      "alert_level": "none",
+      "trust_tier": "direct",
+      "trust_note": "🟢 Tienda Oficial · 100% Venta Directa",
+      "custom": false,
+      "gpu_length_mm": 292,
+      "gpu_width_mm": 116,
+      "gpu_psu_w": null,
+      "compat_ok": true,
+      "compat_reason": ""
     },
     {
       "id": "ldlc-5070-gigabyte12",
@@ -685,12 +1809,51 @@
       "availability": "unknown",
       "source": "live",
       "reason": null,
-      "checked_at": "2026-11-30T22:19:19+00:00",
+      "checked_at": "2026-11-30T23:34:52+00:00",
       "previous_price": 1097.95,
       "delta": 0.0,
       "min_price": 1097.95,
       "max_price": 1097.95,
-      "alert_level": "none"
+      "alert_level": "none",
+      "trust_tier": "direct",
+      "trust_note": "🟢 Tienda Oficial · 100% Venta Directa",
+      "custom": false,
+      "gpu_length_mm": 282,
+      "gpu_width_mm": 110,
+      "gpu_psu_w": null,
+      "compat_ok": true,
+      "compat_reason": ""
+    },
+    {
+      "id": "neo-5070-zotac12",
+      "group_id": "rtx-5070-12g",
+      "category": "gpu",
+      "store": "Neobyte",
+      "title": "Zotac GeForce RTX 5070 Twin Edge OC 12GB",
+      "condition": "Nueva",
+      "url": "https://www.neobyte.es/zotac-gaming-geforce-rtx-5070-twin-edge-oc-12gb-gddr7-dlss4-tarjeta-grafica-28682.html",
+      "accent": "#10b981",
+      "status": "ok",
+      "price": 1098.99,
+      "shipping": 5.9,
+      "currency": "EUR",
+      "availability": "in_stock",
+      "source": "live",
+      "reason": null,
+      "checked_at": "2026-11-30T23:34:52+00:00",
+      "previous_price": 1098.99,
+      "delta": 0.0,
+      "min_price": 1098.99,
+      "max_price": 1098.99,
+      "alert_level": "none",
+      "trust_tier": "direct",
+      "trust_note": "🟢 Tienda Oficial · 100% Venta Directa",
+      "custom": false,
+      "gpu_length_mm": 242,
+      "gpu_width_mm": 120,
+      "gpu_psu_w": 650,
+      "compat_ok": true,
+      "compat_reason": ""
     },
     {
       "id": "ldlc-9070-asrock16",
@@ -708,12 +1871,175 @@
       "availability": "in_stock",
       "source": "live",
       "reason": null,
-      "checked_at": "2026-11-30T22:19:18+00:00",
+      "checked_at": "2026-11-30T23:34:52+00:00",
       "previous_price": 1107.95,
       "delta": 0.0,
       "min_price": 1107.95,
       "max_price": 1107.95,
-      "alert_level": "none"
+      "alert_level": "none",
+      "trust_tier": "direct",
+      "trust_note": "🟢 Tienda Oficial · 100% Venta Directa",
+      "custom": false,
+      "gpu_length_mm": 290,
+      "gpu_width_mm": 123,
+      "gpu_psu_w": null,
+      "compat_ok": true,
+      "compat_reason": ""
+    },
+    {
+      "id": "dyn-c2ac62f4",
+      "group_id": "rtx-5060-ti-16g",
+      "category": "gpu",
+      "store": "PcComponentes Replay",
+      "title": "Tarjeta Gráfica ASUS GeForce RTX 5060 Ti Dual OC 16GB GDDR7 Reflex 2 RTX",
+      "condition": "Reacondicionada",
+      "url": "https://www.pccomponentes.com/tarjeta-grafica-asus-geforce-rtx-5060-ti-dual-oc-16gb-gddr7-reflex-2-rtx-ai-dlss4?refurbished=like-new",
+      "accent": "#fb923c",
+      "status": "ok",
+      "price": 9999.0,
+      "shipping": 0.0,
+      "currency": "EUR",
+      "availability": "in_stock",
+      "source": "refurb_scan",
+      "reason": null,
+      "checked_at": "2026-11-30T23:34:55+00:00",
+      "previous_price": 9999.0,
+      "delta": 0.0,
+      "min_price": 9999.0,
+      "max_price": 9999.0,
+      "alert_level": "none",
+      "trust_tier": "hybrid",
+      "trust_note": "🟡 Tienda Híbrida · TIENE MARKETPLACE (Revisar vendedor)",
+      "custom": false,
+      "gpu_length_mm": null,
+      "gpu_width_mm": null,
+      "gpu_psu_w": null,
+      "compat_ok": true,
+      "compat_reason": ""
+    },
+    {
+      "id": "dyn-13e48947",
+      "group_id": "rtx-5070-12g",
+      "category": "gpu",
+      "store": "PcComponentes Replay",
+      "title": "Tarjeta Gráfica MSI RTX 5070 12G SHADOW 2X OC 12GB GDDR6 doble disipador",
+      "condition": "Reacondicionada",
+      "url": "https://www.pccomponentes.com/tarjeta-grafica-msi-rtx-5070-12g-shadow-2x-oc-12gb-gddr6-doble-disipador-ray-tracing-dlss?refurbished=like-new",
+      "accent": "#fb923c",
+      "status": "ok",
+      "price": 9999.0,
+      "shipping": 0.0,
+      "currency": "EUR",
+      "availability": "in_stock",
+      "source": "refurb_scan",
+      "reason": null,
+      "checked_at": "2026-11-30T23:34:55+00:00",
+      "previous_price": 9999.0,
+      "delta": 0.0,
+      "min_price": 9999.0,
+      "max_price": 9999.0,
+      "alert_level": "none",
+      "trust_tier": "hybrid",
+      "trust_note": "🟡 Tienda Híbrida · TIENE MARKETPLACE (Revisar vendedor)",
+      "custom": false,
+      "gpu_length_mm": null,
+      "gpu_width_mm": null,
+      "gpu_psu_w": null,
+      "compat_ok": true,
+      "compat_reason": ""
+    },
+    {
+      "id": "neo-psu-rm750e",
+      "group_id": "psu-corsair-rm750e",
+      "category": "psu",
+      "store": "Neobyte",
+      "title": "Corsair RMe RM750e 750W ATX 3.1 PCIe 5.1",
+      "condition": "Nueva",
+      "url": "https://www.neobyte.es/corsair-rme-series-rm750e-atx-31-pcie-51-fuente-de-alimentacion-750w-26188.html",
+      "accent": "#facc15",
+      "status": "ok",
+      "price": 124.9,
+      "shipping": 5.9,
+      "currency": "EUR",
+      "availability": "out_of_stock",
+      "source": "live",
+      "reason": null,
+      "checked_at": "2026-11-30T23:34:52+00:00",
+      "previous_price": 65.9,
+      "delta": 59.0,
+      "min_price": 65.9,
+      "max_price": 124.9,
+      "alert_level": "none",
+      "trust_tier": "direct",
+      "trust_note": "🟢 Tienda Oficial · 100% Venta Directa",
+      "custom": false,
+      "gpu_length_mm": null,
+      "gpu_width_mm": null,
+      "gpu_psu_w": null,
+      "compat_ok": true,
+      "compat_reason": ""
+    },
+    {
+      "id": "neo-arc-b580",
+      "group_id": "arc-b580-12g",
+      "category": "gpu",
+      "store": "Neobyte",
+      "title": "ASRock Intel Arc B580 Challenger 12GB",
+      "condition": "Nueva",
+      "url": "https://www.neobyte.es/asrock-intel-arc-b580-challenger-12gb-gddr6-tarjeta-grafica-27056.html",
+      "accent": "#06b6d4",
+      "status": "ok",
+      "price": 509.89,
+      "shipping": 5.9,
+      "currency": "EUR",
+      "availability": "out_of_stock",
+      "source": "live",
+      "reason": null,
+      "checked_at": "2026-11-30T23:34:51+00:00",
+      "previous_price": 509.89,
+      "delta": 0.0,
+      "min_price": 509.89,
+      "max_price": 509.89,
+      "alert_level": "none",
+      "trust_tier": "direct",
+      "trust_note": "🟢 Tienda Oficial · 100% Venta Directa",
+      "custom": false,
+      "gpu_length_mm": null,
+      "gpu_width_mm": null,
+      "gpu_psu_w": null,
+      "compat_ok": true,
+      "compat_reason": ""
+    },
+    {
+      "id": "neo-9060xt-prime16",
+      "group_id": "rx-9060-xt-16g",
+      "category": "gpu",
+      "store": "Neobyte",
+      "title": "ASUS Prime Radeon RX 9060 XT OC 16GB",
+      "condition": "Nueva",
+      "url": "https://www.neobyte.es/asus-prime-radeon-rx-9060-xt-oc-16gb-gddr6-tarjeta-grafica-28984.html",
+      "accent": "#00d4ff",
+      "status": "ok",
+      "price": 767.9,
+      "shipping": 5.9,
+      "currency": "EUR",
+      "availability": "out_of_stock",
+      "source": "live",
+      "reason": null,
+      "checked_at": "2026-11-30T23:34:51+00:00",
+      "previous_price": 767.9,
+      "delta": 0.0,
+      "min_price": 767.9,
+      "max_price": 767.9,
+      "alert_level": "none",
+      "trust_tier": "direct",
+      "trust_note": "🟢 Tienda Oficial · 100% Venta Directa",
+      "custom": false,
+      "gpu_length_mm": 304,
+      "gpu_width_mm": 126,
+      "gpu_psu_w": 550,
+      "compat_ok": true,
+      "compat_reason": ""
     },
     {
       "id": "life-9070xt-asrock16",
@@ -731,58 +2057,20 @@
       "availability": "out_of_stock",
       "source": "live",
       "reason": null,
-      "checked_at": "2026-11-30T22:19:18+00:00",
+      "checked_at": "2026-11-30T23:34:52+00:00",
       "previous_price": 772.91,
       "delta": 0.0,
       "min_price": 772.91,
       "max_price": 772.91,
-      "alert_level": "none"
-    },
-    {
-      "id": "neo-9060xt-prime16",
-      "group_id": "rx-9060-xt-16g",
-      "category": "gpu",
-      "store": "Neobyte",
-      "title": "ASUS Prime Radeon RX 9060 XT OC 16GB",
-      "condition": "Nueva",
-      "url": "https://www.neobyte.es/asus-prime-radeon-rx-9060-xt-oc-16gb-gddr6-tarjeta-grafica-28984.html",
-      "accent": "#00d4ff",
-      "status": "blocked",
-      "price": null,
-      "shipping": 5.89,
-      "currency": "EUR",
-      "availability": "unknown",
-      "source": "live",
-      "reason": "Protección web (HTTP 403) — abrir manual",
-      "checked_at": "2026-11-30T22:19:18+00:00",
-      "previous_price": null,
-      "delta": null,
-      "min_price": null,
-      "max_price": null,
-      "alert_level": "none"
-    },
-    {
-      "id": "neo-9060xt-hellhound16",
-      "group_id": "rx-9060-xt-16g",
-      "category": "gpu",
-      "store": "Neobyte",
-      "title": "PowerColor Hellhound RX 9060 XT 16GB OC",
-      "condition": "Nueva",
-      "url": "https://www.neobyte.es/powercolor-radeon-hellhound-rx-9060-xt-16gb-gddr6-oc-tarjeta-grafica-44769.html",
-      "accent": "#38bdf8",
-      "status": "blocked",
-      "price": null,
-      "shipping": 5.89,
-      "currency": "EUR",
-      "availability": "unknown",
-      "source": "live",
-      "reason": "Protección web (HTTP 403) — abrir manual",
-      "checked_at": "2026-11-30T22:19:18+00:00",
-      "previous_price": null,
-      "delta": null,
-      "min_price": null,
-      "max_price": null,
-      "alert_level": "none"
+      "alert_level": "none",
+      "trust_tier": "direct",
+      "trust_note": "🟢 Tienda Oficial · 100% Venta Directa",
+      "custom": false,
+      "gpu_length_mm": null,
+      "gpu_width_mm": null,
+      "gpu_psu_w": null,
+      "compat_ok": true,
+      "compat_reason": ""
     },
     {
       "id": "neo-5060ti-msi16",
@@ -793,88 +2081,27 @@
       "condition": "Nueva",
       "url": "https://www.neobyte.es/msi-geforce-rtx-5060-ti-ventus-2x-oc-plus-16gb-gddr7-dlss4-tarjeta-grafica-28512.html",
       "accent": "#22c55e",
-      "status": "blocked",
-      "price": null,
-      "shipping": 5.89,
+      "status": "ok",
+      "price": 863.9,
+      "shipping": 5.9,
       "currency": "EUR",
-      "availability": "unknown",
+      "availability": "out_of_stock",
       "source": "live",
-      "reason": "Protección web (HTTP 403) — abrir manual",
-      "checked_at": "2026-11-30T22:19:18+00:00",
-      "previous_price": null,
-      "delta": null,
-      "min_price": null,
-      "max_price": null,
-      "alert_level": "none"
-    },
-    {
-      "id": "neo-5060ti-pny16",
-      "group_id": "rtx-5060-ti-16g",
-      "category": "gpu",
-      "store": "Neobyte",
-      "title": "PNY GeForce RTX 5060 Ti Dual Fan 16GB",
-      "condition": "Nueva",
-      "url": "https://www.neobyte.es/pny-geforce-rtx-5060-ti-dual-fan-16gb-gddr7-dlss4-tarjeta-grafica-28570.html",
-      "accent": "#4ade80",
-      "status": "blocked",
-      "price": null,
-      "shipping": 5.89,
-      "currency": "EUR",
-      "availability": "unknown",
-      "source": "live",
-      "reason": "Protección web (HTTP 403) — abrir manual",
-      "checked_at": "2026-11-30T22:19:18+00:00",
-      "previous_price": null,
-      "delta": null,
-      "min_price": null,
-      "max_price": null,
-      "alert_level": "none"
-    },
-    {
-      "id": "neo-arc-b580",
-      "group_id": "arc-b580-12g",
-      "category": "gpu",
-      "store": "Neobyte",
-      "title": "ASRock Intel Arc B580 Challenger 12GB",
-      "condition": "Nueva",
-      "url": "https://www.neobyte.es/asrock-intel-arc-b580-challenger-12gb-gddr6-tarjeta-grafica-27056.html",
-      "accent": "#06b6d4",
-      "status": "blocked",
-      "price": null,
-      "shipping": 5.89,
-      "currency": "EUR",
-      "availability": "unknown",
-      "source": "live",
-      "reason": "Protección web (HTTP 403) — abrir manual",
-      "checked_at": "2026-11-30T22:19:18+00:00",
-      "previous_price": null,
-      "delta": null,
-      "min_price": null,
-      "max_price": null,
-      "alert_level": "none"
-    },
-    {
-      "id": "neo-9070gre-gigabyte",
-      "group_id": "rx-9070-gre-12g",
-      "category": "gpu",
-      "store": "Neobyte",
-      "title": "Gigabyte Radeon RX 9070 GRE Gaming OC 12GB",
-      "condition": "Nueva",
-      "url": "https://www.neobyte.es/gigabyte-amd-radeon-rx-9070-gre-gaming-oc-12gb-gddr6-tarjeta-grafica-37435.html",
-      "accent": "#f43f5e",
-      "status": "blocked",
-      "price": null,
-      "shipping": 5.89,
-      "currency": "EUR",
-      "availability": "unknown",
-      "source": "live",
-      "reason": "Protección web (HTTP 403) — abrir manual",
-      "checked_at": "2026-11-30T22:19:18+00:00",
-      "previous_price": null,
-      "delta": null,
-      "min_price": null,
-      "max_price": null,
-      "alert_level": "none"
+      "reason": null,
+      "checked_at": "2026-11-30T23:34:51+00:00",
+      "previous_price": 863.9,
+      "delta": 0.0,
+      "min_price": 863.9,
+      "max_price": 863.9,
+      "alert_level": "none",
+      "trust_tier": "direct",
+      "trust_note": "🟢 Tienda Oficial · 100% Venta Directa",
+      "custom": false,
+      "gpu_length_mm": 227,
+      "gpu_width_mm": 127,
+      "gpu_psu_w": null,
+      "compat_ok": true,
+      "compat_reason": ""
     },
     {
       "id": "neo-9070-gigabyte16",
@@ -885,111 +2112,27 @@
       "condition": "Nueva",
       "url": "https://www.neobyte.es/gigabyte-radeon-rx-9070-gaming-16gb-gddr6-tarjeta-grafica-28834.html",
       "accent": "#f87171",
-      "status": "blocked",
-      "price": null,
-      "shipping": 5.89,
+      "status": "ok",
+      "price": 1065.9,
+      "shipping": 5.9,
       "currency": "EUR",
-      "availability": "unknown",
+      "availability": "out_of_stock",
       "source": "live",
-      "reason": "Protección web (HTTP 403) — abrir manual",
-      "checked_at": "2026-11-30T22:19:18+00:00",
-      "previous_price": null,
-      "delta": null,
-      "min_price": null,
-      "max_price": null,
-      "alert_level": "none"
-    },
-    {
-      "id": "neo-5070-zotac12",
-      "group_id": "rtx-5070-12g",
-      "category": "gpu",
-      "store": "Neobyte",
-      "title": "Zotac GeForce RTX 5070 Twin Edge OC 12GB",
-      "condition": "Nueva",
-      "url": "https://www.neobyte.es/zotac-gaming-geforce-rtx-5070-twin-edge-oc-12gb-gddr7-dlss4-tarjeta-grafica-28682.html",
-      "accent": "#10b981",
-      "status": "blocked",
-      "price": null,
-      "shipping": 5.89,
-      "currency": "EUR",
-      "availability": "unknown",
-      "source": "live",
-      "reason": "Protección web (HTTP 403) — abrir manual",
-      "checked_at": "2026-11-30T22:19:19+00:00",
-      "previous_price": null,
-      "delta": null,
-      "min_price": null,
-      "max_price": null,
-      "alert_level": "none"
-    },
-    {
-      "id": "pccomp-reacond-gpus",
-      "group_id": "rx-9060-xt-16g",
-      "category": "gpu",
-      "store": "PcComponentes",
-      "title": "Sección Gráficas Reacondicionadas Oficiales",
-      "condition": "Reacondicionada",
-      "url": "https://www.pccomponentes.com/reacondicionados/tarjetas-graficas",
-      "accent": "#fb923c",
-      "status": "blocked",
-      "price": null,
-      "shipping": 0.0,
-      "currency": "EUR",
-      "availability": "unknown",
-      "source": "live",
-      "reason": "Protección web (HTTP 403) — abrir manual",
-      "checked_at": "2026-11-30T22:19:19+00:00",
-      "previous_price": null,
-      "delta": null,
-      "min_price": null,
-      "max_price": null,
-      "alert_level": "none"
-    },
-    {
-      "id": "neo-psu-rm750e",
-      "group_id": "psu-corsair-rm750e",
-      "category": "psu",
-      "store": "Neobyte",
-      "title": "Corsair RMe RM750e 750W ATX 3.1 PCIe 5.1",
-      "condition": "Nueva",
-      "url": "https://www.neobyte.es/corsair-rme-series-rm750e-atx-31-pcie-51-fuente-de-alimentacion-750w-26188.html",
-      "accent": "#facc15",
-      "status": "blocked",
-      "price": null,
-      "shipping": 5.89,
-      "currency": "EUR",
-      "availability": "unknown",
-      "source": "live",
-      "reason": "Protección web (HTTP 403) — abrir manual",
-      "checked_at": "2026-11-30T22:19:19+00:00",
-      "previous_price": null,
-      "delta": null,
-      "min_price": null,
-      "max_price": null,
-      "alert_level": "none"
-    },
-    {
-      "id": "neo-psu-cm-elite",
-      "group_id": "psu-cm-750-gold",
-      "category": "psu",
-      "store": "Neobyte",
-      "title": "Cooler Master Elite Gold 750W",
-      "condition": "Nueva",
-      "url": "https://www.neobyte.es/cooler-master-elite-gold-750-fuente-de-alimentacion-750w-42395.html",
-      "accent": "#0284c7",
-      "status": "blocked",
-      "price": null,
-      "shipping": 5.89,
-      "currency": "EUR",
-      "availability": "unknown",
-      "source": "live",
-      "reason": "Protección web (HTTP 403) — abrir manual",
-      "checked_at": "2026-11-30T22:19:20+00:00",
-      "previous_price": null,
-      "delta": null,
-      "min_price": null,
-      "max_price": null,
-      "alert_level": "none"
+      "reason": null,
+      "checked_at": "2026-11-30T23:34:52+00:00",
+      "previous_price": 1065.9,
+      "delta": 0.0,
+      "min_price": 1065.9,
+      "max_price": 1065.9,
+      "alert_level": "none",
+      "trust_tier": "direct",
+      "trust_note": "🟢 Tienda Oficial · 100% Venta Directa",
+      "custom": false,
+      "gpu_length_mm": 288,
+      "gpu_width_mm": 132,
+      "gpu_psu_w": 750,
+      "compat_ok": true,
+      "compat_reason": ""
     }
   ],
   "history": {
@@ -1002,7 +2145,17 @@
       {
         "price": 767.9,
         "source": "live",
-        "checked_at": "2026-11-30T21:45:26+00:00"
+        "checked_at": "2026-11-30T21:59:49+00:00"
+      },
+      {
+        "price": 767.9,
+        "source": "live",
+        "checked_at": "2026-11-30T22:01:28+00:00"
+      },
+      {
+        "price": 767.9,
+        "source": "live",
+        "checked_at": "2026-11-30T23:34:51+00:00"
       }
     ],
     "neo-9060xt-hellhound16": [
@@ -1014,7 +2167,17 @@
       {
         "price": 836.9,
         "source": "live",
-        "checked_at": "2026-11-30T21:45:26+00:00"
+        "checked_at": "2026-11-30T21:59:49+00:00"
+      },
+      {
+        "price": 836.9,
+        "source": "live",
+        "checked_at": "2026-11-30T22:01:28+00:00"
+      },
+      {
+        "price": 836.9,
+        "source": "live",
+        "checked_at": "2026-11-30T23:34:51+00:00"
       }
     ],
     "ldlc-9060xt-reaper16": [
@@ -1026,12 +2189,17 @@
       {
         "price": 930.95,
         "source": "live",
-        "checked_at": "2026-11-30T21:45:26+00:00"
+        "checked_at": "2026-11-30T21:59:49+00:00"
       },
       {
         "price": 930.95,
         "source": "live",
-        "checked_at": "2026-11-30T22:19:18+00:00"
+        "checked_at": "2026-11-30T22:01:28+00:00"
+      },
+      {
+        "price": 930.95,
+        "source": "live",
+        "checked_at": "2026-11-30T23:34:51+00:00"
       }
     ],
     "ldlc-9060xt-challenger16": [
@@ -1043,12 +2211,17 @@
       {
         "price": 950.95,
         "source": "live",
-        "checked_at": "2026-11-30T21:45:26+00:00"
+        "checked_at": "2026-11-30T21:59:49+00:00"
       },
       {
         "price": 950.95,
         "source": "live",
-        "checked_at": "2026-11-30T22:19:18+00:00"
+        "checked_at": "2026-11-30T22:01:28+00:00"
+      },
+      {
+        "price": 950.95,
+        "source": "live",
+        "checked_at": "2026-11-30T23:34:51+00:00"
       }
     ],
     "neo-5060ti-msi16": [
@@ -1060,7 +2233,17 @@
       {
         "price": 863.9,
         "source": "live",
-        "checked_at": "2026-11-30T21:45:26+00:00"
+        "checked_at": "2026-11-30T21:59:49+00:00"
+      },
+      {
+        "price": 863.9,
+        "source": "live",
+        "checked_at": "2026-11-30T22:01:28+00:00"
+      },
+      {
+        "price": 863.9,
+        "source": "live",
+        "checked_at": "2026-11-30T23:34:51+00:00"
       }
     ],
     "neo-5060ti-pny16": [
@@ -1072,7 +2255,17 @@
       {
         "price": 898.99,
         "source": "live",
-        "checked_at": "2026-11-30T21:45:26+00:00"
+        "checked_at": "2026-11-30T21:59:49+00:00"
+      },
+      {
+        "price": 898.99,
+        "source": "live",
+        "checked_at": "2026-11-30T22:01:28+00:00"
+      },
+      {
+        "price": 898.99,
+        "source": "live",
+        "checked_at": "2026-11-30T23:34:51+00:00"
       }
     ],
     "life-5060ti-asus16": [
@@ -1084,12 +2277,17 @@
       {
         "price": 899.0,
         "source": "live",
-        "checked_at": "2026-11-30T21:45:26+00:00"
+        "checked_at": "2026-11-30T21:59:49+00:00"
       },
       {
         "price": 899.0,
         "source": "live",
-        "checked_at": "2026-11-30T22:19:18+00:00"
+        "checked_at": "2026-11-30T22:01:28+00:00"
+      },
+      {
+        "price": 899.0,
+        "source": "live",
+        "checked_at": "2026-11-30T23:34:51+00:00"
       }
     ],
     "ldlc-5060ti-gainward16": [
@@ -1101,12 +2299,17 @@
       {
         "price": 1028.95,
         "source": "live",
-        "checked_at": "2026-11-30T21:45:26+00:00"
+        "checked_at": "2026-11-30T21:59:49+00:00"
       },
       {
         "price": 1028.95,
         "source": "live",
-        "checked_at": "2026-11-30T22:19:18+00:00"
+        "checked_at": "2026-11-30T22:01:28+00:00"
+      },
+      {
+        "price": 1028.95,
+        "source": "live",
+        "checked_at": "2026-11-30T23:34:51+00:00"
       }
     ],
     "neo-arc-b580": [
@@ -1118,7 +2321,17 @@
       {
         "price": 509.89,
         "source": "live",
-        "checked_at": "2026-11-30T21:45:26+00:00"
+        "checked_at": "2026-11-30T21:59:50+00:00"
+      },
+      {
+        "price": 509.89,
+        "source": "live",
+        "checked_at": "2026-11-30T22:01:28+00:00"
+      },
+      {
+        "price": 509.89,
+        "source": "live",
+        "checked_at": "2026-11-30T23:34:51+00:00"
       }
     ],
     "neo-9070gre-gigabyte": [
@@ -1130,7 +2343,17 @@
       {
         "price": 799.0,
         "source": "live",
-        "checked_at": "2026-11-30T21:45:26+00:00"
+        "checked_at": "2026-11-30T21:59:50+00:00"
+      },
+      {
+        "price": 799.0,
+        "source": "live",
+        "checked_at": "2026-11-30T22:01:29+00:00"
+      },
+      {
+        "price": 799.0,
+        "source": "live",
+        "checked_at": "2026-11-30T23:34:52+00:00"
       }
     ],
     "ldlc-9070gre-asrock": [
@@ -1142,12 +2365,17 @@
       {
         "price": 969.95,
         "source": "live",
-        "checked_at": "2026-11-30T21:45:26+00:00"
+        "checked_at": "2026-11-30T21:59:50+00:00"
       },
       {
         "price": 969.95,
         "source": "live",
-        "checked_at": "2026-11-30T22:19:18+00:00"
+        "checked_at": "2026-11-30T22:01:29+00:00"
+      },
+      {
+        "price": 969.95,
+        "source": "live",
+        "checked_at": "2026-11-30T23:34:52+00:00"
       }
     ],
     "life-9070xt-asrock16": [
@@ -1159,12 +2387,17 @@
       {
         "price": 772.91,
         "source": "live",
-        "checked_at": "2026-11-30T21:45:26+00:00"
+        "checked_at": "2026-11-30T21:59:50+00:00"
       },
       {
         "price": 772.91,
         "source": "live",
-        "checked_at": "2026-11-30T22:19:18+00:00"
+        "checked_at": "2026-11-30T22:01:29+00:00"
+      },
+      {
+        "price": 772.91,
+        "source": "live",
+        "checked_at": "2026-11-30T23:34:52+00:00"
       }
     ],
     "neo-9070-gigabyte16": [
@@ -1176,7 +2409,17 @@
       {
         "price": 1065.9,
         "source": "live",
-        "checked_at": "2026-11-30T21:45:27+00:00"
+        "checked_at": "2026-11-30T21:59:50+00:00"
+      },
+      {
+        "price": 1065.9,
+        "source": "live",
+        "checked_at": "2026-11-30T22:01:29+00:00"
+      },
+      {
+        "price": 1065.9,
+        "source": "live",
+        "checked_at": "2026-11-30T23:34:52+00:00"
       }
     ],
     "ldlc-9070-asrock16": [
@@ -1188,12 +2431,17 @@
       {
         "price": 1107.95,
         "source": "live",
-        "checked_at": "2026-11-30T21:45:27+00:00"
+        "checked_at": "2026-11-30T21:59:50+00:00"
       },
       {
         "price": 1107.95,
         "source": "live",
-        "checked_at": "2026-11-30T22:19:18+00:00"
+        "checked_at": "2026-11-30T22:01:29+00:00"
+      },
+      {
+        "price": 1107.95,
+        "source": "live",
+        "checked_at": "2026-11-30T23:34:52+00:00"
       }
     ],
     "neo-5070-zotac12": [
@@ -1205,7 +2453,17 @@
       {
         "price": 1098.99,
         "source": "live",
-        "checked_at": "2026-11-30T21:45:27+00:00"
+        "checked_at": "2026-11-30T21:59:50+00:00"
+      },
+      {
+        "price": 1098.99,
+        "source": "live",
+        "checked_at": "2026-11-30T22:01:29+00:00"
+      },
+      {
+        "price": 1098.99,
+        "source": "live",
+        "checked_at": "2026-11-30T23:34:52+00:00"
       }
     ],
     "ldlc-5070-gigabyte12": [
@@ -1217,12 +2475,17 @@
       {
         "price": 1097.95,
         "source": "live",
-        "checked_at": "2026-11-30T21:45:27+00:00"
+        "checked_at": "2026-11-30T21:59:50+00:00"
       },
       {
         "price": 1097.95,
         "source": "live",
-        "checked_at": "2026-11-30T22:19:19+00:00"
+        "checked_at": "2026-11-30T22:01:29+00:00"
+      },
+      {
+        "price": 1097.95,
+        "source": "live",
+        "checked_at": "2026-11-30T23:34:52+00:00"
       }
     ],
     "neo-psu-rm750e": [
@@ -1234,7 +2497,17 @@
       {
         "price": 65.9,
         "source": "live",
-        "checked_at": "2026-11-30T21:45:27+00:00"
+        "checked_at": "2026-11-30T21:59:51+00:00"
+      },
+      {
+        "price": 65.9,
+        "source": "live",
+        "checked_at": "2026-11-30T22:01:29+00:00"
+      },
+      {
+        "price": 124.9,
+        "source": "live",
+        "checked_at": "2026-11-30T23:34:52+00:00"
       }
     ],
     "life-psu-rm750e": [
@@ -1246,12 +2519,17 @@
       {
         "price": 126.72,
         "source": "live",
-        "checked_at": "2026-11-30T21:45:27+00:00"
+        "checked_at": "2026-11-30T21:59:51+00:00"
       },
       {
         "price": 126.72,
         "source": "live",
-        "checked_at": "2026-11-30T22:19:19+00:00"
+        "checked_at": "2026-11-30T22:01:29+00:00"
+      },
+      {
+        "price": 126.72,
+        "source": "live",
+        "checked_at": "2026-11-30T23:34:52+00:00"
       }
     ],
     "ldlc-psu-rm750e": [
@@ -1263,12 +2541,17 @@
       {
         "price": 107.95,
         "source": "live",
-        "checked_at": "2026-11-30T21:45:28+00:00"
+        "checked_at": "2026-11-30T21:59:51+00:00"
       },
       {
         "price": 107.95,
         "source": "live",
-        "checked_at": "2026-11-30T22:19:19+00:00"
+        "checked_at": "2026-11-30T22:01:29+00:00"
+      },
+      {
+        "price": 107.95,
+        "source": "live",
+        "checked_at": "2026-11-30T23:34:53+00:00"
       }
     ],
     "ldlc-psu-rm750e-reacond": [
@@ -1280,12 +2563,17 @@
       {
         "price": 107.95,
         "source": "live",
-        "checked_at": "2026-11-30T21:45:28+00:00"
+        "checked_at": "2026-11-30T21:59:51+00:00"
       },
       {
         "price": 107.95,
         "source": "live",
-        "checked_at": "2026-11-30T22:19:19+00:00"
+        "checked_at": "2026-11-30T22:01:30+00:00"
+      },
+      {
+        "price": 107.95,
+        "source": "live",
+        "checked_at": "2026-11-30T23:34:53+00:00"
       }
     ],
     "life-psu-a750gl": [
@@ -1297,12 +2585,17 @@
       {
         "price": 116.63,
         "source": "live",
-        "checked_at": "2026-11-30T21:45:28+00:00"
+        "checked_at": "2026-11-30T21:59:51+00:00"
       },
       {
         "price": 116.63,
         "source": "live",
-        "checked_at": "2026-11-30T22:19:19+00:00"
+        "checked_at": "2026-11-30T22:01:30+00:00"
+      },
+      {
+        "price": 116.63,
+        "source": "live",
+        "checked_at": "2026-11-30T23:34:53+00:00"
       }
     ],
     "ldlc-psu-a750gls": [
@@ -1314,12 +2607,17 @@
       {
         "price": 99.9,
         "source": "live",
-        "checked_at": "2026-11-30T21:45:28+00:00"
+        "checked_at": "2026-11-30T21:59:51+00:00"
       },
       {
         "price": 99.9,
         "source": "live",
-        "checked_at": "2026-11-30T22:19:20+00:00"
+        "checked_at": "2026-11-30T22:01:30+00:00"
+      },
+      {
+        "price": 116.95,
+        "source": "live",
+        "checked_at": "2026-11-30T23:34:53+00:00"
       }
     ],
     "ldlc-psu-a750gl": [
@@ -1331,12 +2629,17 @@
       {
         "price": 107.95,
         "source": "live",
-        "checked_at": "2026-11-30T21:45:28+00:00"
+        "checked_at": "2026-11-30T21:59:51+00:00"
       },
       {
         "price": 107.95,
         "source": "live",
-        "checked_at": "2026-11-30T22:19:20+00:00"
+        "checked_at": "2026-11-30T22:01:30+00:00"
+      },
+      {
+        "price": 107.95,
+        "source": "live",
+        "checked_at": "2026-11-30T23:34:53+00:00"
       }
     ],
     "ldlc-psu-bequiet-13m": [
@@ -1348,12 +2651,17 @@
       {
         "price": 107.95,
         "source": "live",
-        "checked_at": "2026-11-30T21:45:28+00:00"
+        "checked_at": "2026-11-30T21:59:51+00:00"
       },
       {
         "price": 107.95,
         "source": "live",
-        "checked_at": "2026-11-30T22:19:20+00:00"
+        "checked_at": "2026-11-30T22:01:30+00:00"
+      },
+      {
+        "price": 107.95,
+        "source": "live",
+        "checked_at": "2026-11-30T23:34:53+00:00"
       }
     ],
     "ldlc-psu-cm-v3": [
@@ -1365,12 +2673,17 @@
       {
         "price": 71.95,
         "source": "live",
-        "checked_at": "2026-11-30T21:45:28+00:00"
+        "checked_at": "2026-11-30T21:59:51+00:00"
       },
       {
         "price": 71.95,
         "source": "live",
-        "checked_at": "2026-11-30T22:19:20+00:00"
+        "checked_at": "2026-11-30T22:01:30+00:00"
+      },
+      {
+        "price": 71.95,
+        "source": "live",
+        "checked_at": "2026-11-30T23:34:53+00:00"
       }
     ],
     "ldlc-psu-cm-gx2": [
@@ -1382,12 +2695,17 @@
       {
         "price": 94.5,
         "source": "live",
-        "checked_at": "2026-11-30T21:45:28+00:00"
+        "checked_at": "2026-11-30T21:59:51+00:00"
       },
       {
         "price": 94.5,
         "source": "live",
-        "checked_at": "2026-11-30T22:19:20+00:00"
+        "checked_at": "2026-11-30T22:01:30+00:00"
+      },
+      {
+        "price": 94.5,
+        "source": "live",
+        "checked_at": "2026-11-30T23:34:53+00:00"
       }
     ],
     "neo-psu-cm-elite": [
@@ -1399,7 +2717,346 @@
       {
         "price": 81.9,
         "source": "live",
-        "checked_at": "2026-11-30T21:45:28+00:00"
+        "checked_at": "2026-11-30T21:59:51+00:00"
+      },
+      {
+        "price": 81.9,
+        "source": "live",
+        "checked_at": "2026-11-30T22:01:30+00:00"
+      },
+      {
+        "price": 81.9,
+        "source": "live",
+        "checked_at": "2026-11-30T23:34:53+00:00"
+      }
+    ],
+    "cool-9060xt-asus16": [
+      {
+        "price": 799.95,
+        "source": "live",
+        "checked_at": "2026-11-30T21:59:49+00:00"
+      },
+      {
+        "price": 799.95,
+        "source": "live",
+        "checked_at": "2026-11-30T22:01:28+00:00"
+      },
+      {
+        "price": 799.95,
+        "source": "live",
+        "checked_at": "2026-11-30T23:34:51+00:00"
+      }
+    ],
+    "pcbox-9060xt-gigabyte16": [
+      {
+        "price": 923.98,
+        "source": "live",
+        "checked_at": "2026-11-30T21:59:49+00:00"
+      },
+      {
+        "price": 923.98,
+        "source": "live",
+        "checked_at": "2026-11-30T22:01:28+00:00"
+      },
+      {
+        "price": 923.98,
+        "source": "live",
+        "checked_at": "2026-11-30T23:34:51+00:00"
+      }
+    ],
+    "pccomp-9060xt-reaper16": [
+      {
+        "price": 749.99,
+        "source": "live",
+        "checked_at": "2026-11-30T21:59:49+00:00"
+      },
+      {
+        "price": 749.99,
+        "source": "live",
+        "checked_at": "2026-11-30T22:01:28+00:00"
+      },
+      {
+        "price": 749.99,
+        "source": "live",
+        "checked_at": "2026-11-30T23:34:51+00:00"
+      }
+    ],
+    "cool-5060ti-asus16": [
+      {
+        "price": 899.95,
+        "source": "live",
+        "checked_at": "2026-11-30T21:59:49+00:00"
+      },
+      {
+        "price": 899.95,
+        "source": "live",
+        "checked_at": "2026-11-30T22:01:28+00:00"
+      },
+      {
+        "price": 899.95,
+        "source": "live",
+        "checked_at": "2026-11-30T23:34:51+00:00"
+      }
+    ],
+    "pcbox-5060ti-asus16": [
+      {
+        "price": 935.43,
+        "source": "live",
+        "checked_at": "2026-11-30T21:59:49+00:00"
+      },
+      {
+        "price": 935.43,
+        "source": "live",
+        "checked_at": "2026-11-30T22:01:28+00:00"
+      },
+      {
+        "price": 935.43,
+        "source": "live",
+        "checked_at": "2026-11-30T23:34:51+00:00"
+      }
+    ],
+    "dynos-5060ti-gigabyte16": [
+      {
+        "price": 954.74,
+        "source": "live",
+        "checked_at": "2026-11-30T21:59:49+00:00"
+      },
+      {
+        "price": 954.74,
+        "source": "live",
+        "checked_at": "2026-11-30T22:01:28+00:00"
+      },
+      {
+        "price": 954.74,
+        "source": "live",
+        "checked_at": "2026-11-30T23:34:51+00:00"
+      }
+    ],
+    "pccomp-5060ti-pny16": [
+      {
+        "price": 859.99,
+        "source": "live",
+        "checked_at": "2026-11-30T21:59:49+00:00"
+      },
+      {
+        "price": 859.99,
+        "source": "live",
+        "checked_at": "2026-11-30T22:01:28+00:00"
+      },
+      {
+        "price": 859.99,
+        "source": "live",
+        "checked_at": "2026-11-30T23:34:51+00:00"
+      }
+    ],
+    "cool-9070gre-reaper": [
+      {
+        "price": 749.95,
+        "source": "live",
+        "checked_at": "2026-11-30T21:59:50+00:00"
+      },
+      {
+        "price": 749.95,
+        "source": "live",
+        "checked_at": "2026-11-30T22:01:28+00:00"
+      },
+      {
+        "price": 749.95,
+        "source": "live",
+        "checked_at": "2026-11-30T23:34:51+00:00"
+      }
+    ],
+    "pccomp-reacond-gpus": [
+      {
+        "price": 1009.0,
+        "source": "live",
+        "checked_at": "2026-11-30T21:59:50+00:00"
+      }
+    ],
+    "cool-psu-rm750e": [
+      {
+        "price": 84.95,
+        "source": "live",
+        "checked_at": "2026-11-30T21:59:50+00:00"
+      },
+      {
+        "price": 84.95,
+        "source": "live",
+        "checked_at": "2026-11-30T22:01:29+00:00"
+      },
+      {
+        "price": 159.95,
+        "source": "live",
+        "checked_at": "2026-11-30T23:34:52+00:00"
+      }
+    ],
+    "pcbox-psu-bequiet-12": [
+      {
+        "price": 114.24,
+        "source": "live",
+        "checked_at": "2026-11-30T21:59:51+00:00"
+      },
+      {
+        "price": 114.24,
+        "source": "live",
+        "checked_at": "2026-11-30T22:01:30+00:00"
+      },
+      {
+        "price": 114.24,
+        "source": "live",
+        "checked_at": "2026-11-30T23:34:53+00:00"
+      }
+    ],
+    "dyn-9dfa7933": [
+      {
+        "price": 652.95,
+        "source": "refurb_scan",
+        "checked_at": "2026-11-30T21:59:53+00:00"
+      },
+      {
+        "price": 652.95,
+        "source": "refurb_scan",
+        "checked_at": "2026-11-30T22:01:35+00:00"
+      },
+      {
+        "price": 652.95,
+        "source": "refurb_scan",
+        "checked_at": "2026-11-30T23:34:55+00:00"
+      }
+    ],
+    "dyn-60bd6da6": [
+      {
+        "price": 865.95,
+        "source": "refurb_scan",
+        "checked_at": "2026-11-30T21:59:53+00:00"
+      },
+      {
+        "price": 865.95,
+        "source": "refurb_scan",
+        "checked_at": "2026-11-30T22:01:35+00:00"
+      }
+    ],
+    "dyn-3e411fd9": [
+      {
+        "price": 776.95,
+        "source": "refurb_scan",
+        "checked_at": "2026-11-30T21:59:53+00:00"
+      },
+      {
+        "price": 776.95,
+        "source": "refurb_scan",
+        "checked_at": "2026-11-30T22:01:35+00:00"
+      }
+    ],
+    "dyn-2fe9bf18": [
+      {
+        "price": 717.95,
+        "source": "refurb_scan",
+        "checked_at": "2026-11-30T21:59:53+00:00"
+      },
+      {
+        "price": 717.95,
+        "source": "refurb_scan",
+        "checked_at": "2026-11-30T22:01:35+00:00"
+      },
+      {
+        "price": 717.95,
+        "source": "refurb_scan",
+        "checked_at": "2026-11-30T23:34:55+00:00"
+      }
+    ],
+    "dyn-42a0a07b": [
+      {
+        "price": 621.95,
+        "source": "refurb_scan",
+        "checked_at": "2026-11-30T21:59:54+00:00"
+      },
+      {
+        "price": 621.95,
+        "source": "refurb_scan",
+        "checked_at": "2026-11-30T22:01:36+00:00"
+      },
+      {
+        "price": 621.95,
+        "source": "refurb_scan",
+        "checked_at": "2026-11-30T23:34:56+00:00"
+      }
+    ],
+    "dyn-4e5aea79": [
+      {
+        "price": 678.96,
+        "source": "refurb_scan",
+        "checked_at": "2026-11-30T21:59:54+00:00"
+      },
+      {
+        "price": 678.96,
+        "source": "refurb_scan",
+        "checked_at": "2026-11-30T22:01:36+00:00"
+      },
+      {
+        "price": 678.96,
+        "source": "refurb_scan",
+        "checked_at": "2026-11-30T23:34:56+00:00"
+      }
+    ],
+    "pccomp-9060xt-pulse16": [
+      {
+        "price": 795.95,
+        "source": "live",
+        "checked_at": "2026-11-30T22:01:29+00:00"
+      },
+      {
+        "price": 795.95,
+        "source": "live",
+        "checked_at": "2026-11-30T23:34:52+00:00"
+      }
+    ],
+    "pcbox-5060ti-zotac16": [
+      {
+        "price": 980.89,
+        "source": "live",
+        "checked_at": "2026-11-30T22:01:29+00:00"
+      },
+      {
+        "price": 980.89,
+        "source": "live",
+        "checked_at": "2026-11-30T23:34:52+00:00"
+      }
+    ],
+    "dyn-6c161dbc": [
+      {
+        "price": 1009.0,
+        "source": "refurb_scan",
+        "checked_at": "2026-11-30T22:01:34+00:00"
+      },
+      {
+        "price": 1009.0,
+        "source": "refurb_scan",
+        "checked_at": "2026-11-30T23:34:55+00:00"
+      }
+    ],
+    "dyn-c2ac62f4": [
+      {
+        "price": 9999.0,
+        "source": "refurb_scan",
+        "checked_at": "2026-11-30T22:01:34+00:00"
+      },
+      {
+        "price": 9999.0,
+        "source": "refurb_scan",
+        "checked_at": "2026-11-30T23:34:55+00:00"
+      }
+    ],
+    "dyn-13e48947": [
+      {
+        "price": 9999.0,
+        "source": "refurb_scan",
+        "checked_at": "2026-11-30T22:01:34+00:00"
+      },
+      {
+        "price": 9999.0,
+        "source": "refurb_scan",
+        "checked_at": "2026-11-30T23:34:55+00:00"
       }
     ]
   }

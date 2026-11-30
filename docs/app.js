@@ -1,9 +1,9 @@
 const state = {
   data: null,
   isCloudStatic: false,
-  category: "gpu", // "gpu" | "psu"
+  category: "gpu", // "gpu" | "psu" | "trust"
   groupFilter: "all",
-  condFilter: "all", // "all" | "Nueva" | "Reacondicionada"
+  condFilter: "all",
   includeShipping: true,
   intervalSec: 900,
   remainingSec: 900,
@@ -16,14 +16,19 @@ const state = {
 const els = {
   runtimeModeLabel: document.getElementById("runtime-mode-label"),
   tgTopPill: document.getElementById("tg-top-pill"),
+  pcCompatPill: document.getElementById("pc-compat-pill"),
   heroTitle: document.getElementById("hero-title"),
   heroSubtitle: document.getElementById("hero-subtitle"),
   lastUpdated: document.getElementById("last-updated"),
   autoRefreshBox: document.getElementById("auto-refresh-box"),
+  openAddModalBtn: document.getElementById("open-add-modal-btn"),
+  cloudPushBtn: document.getElementById("cloud-push-btn"),
   refreshBtn: document.getElementById("refresh-btn"),
   refreshBtnLabel: document.getElementById("refresh-btn-label"),
   intervalSelect: document.getElementById("interval-select"),
   countdown: document.getElementById("countdown-label"),
+  trackerView: document.getElementById("tracker-view"),
+  trustView: document.getElementById("trust-view"),
   shippingToggle: document.getElementById("shipping-toggle"),
   modelChips: document.getElementById("model-chips"),
   offersHeading: document.getElementById("offers-heading"),
@@ -56,6 +61,29 @@ const els = {
   tgTestBtn: document.getElementById("tg-test-btn"),
   tgEnableWrap: document.getElementById("tg-enable-wrap"),
   tgEnableToggle: document.getElementById("tg-enable-toggle"),
+  // Trust View
+  trustCheckInput: document.getElementById("trust-check-input"),
+  trustCheckBtn: document.getElementById("trust-check-btn"),
+  trustCheckResult: document.getElementById("trust-check-result"),
+  trustListDirect: document.getElementById("trust-list-direct"),
+  trustListHybrid: document.getElementById("trust-list-hybrid"),
+  trustListAvoid: document.getElementById("trust-list-avoid"),
+  // Add / Manage Modal
+  addModal: document.getElementById("add-modal"),
+  closeAddModalBtn: document.getElementById("close-add-modal-btn"),
+  modalCloudWarning: document.getElementById("modal-cloud-warning"),
+  addLinkForm: document.getElementById("add-link-form"),
+  addEntryType: document.getElementById("add-entry-type"),
+  addCondition: document.getElementById("add-condition"),
+  addUrlInput: document.getElementById("add-url-input"),
+  addUrlTrustPreview: document.getElementById("add-url-trust-preview"),
+  addGroupSelect: document.getElementById("add-group-select"),
+  addTitleWrap: document.getElementById("add-title-wrap"),
+  addTitleInput: document.getElementById("add-title-input"),
+  addKeywordWrap: document.getElementById("add-keyword-wrap"),
+  addKeywordInput: document.getElementById("add-keyword-input"),
+  addSubmitBtn: document.getElementById("add-submit-btn"),
+  manageLinksList: document.getElementById("manage-links-list"),
 };
 
 function fmtEur(value) {
@@ -100,46 +128,146 @@ function getOfferAlertLevel(offer) {
   return "none";
 }
 
+function classifyUrlClientSide(rawInput) {
+  const raw = (rawInput || "").trim().toLowerCase();
+  if (!raw) return null;
+  let host = raw;
+  try {
+    host = raw.includes("://") ? new URL(raw).hostname.toLowerCase() : raw.split("/")[0].toLowerCase();
+  } catch {
+    host = raw.split("/")[0].toLowerCase();
+  }
+  host = host.replace(/^www\./, "");
+
+  if (host === "amazon.com" || host === "amazon.co.uk") {
+    return {
+      domain: host,
+      name: `Amazon Extranjero (${host})`,
+      trust_tier: "avoid",
+      type_label: "🔴 Importación Fuera de la UE · Evitar",
+      new_warranty: "Sin los 3 años de garantía legal española y posibles cargos de aduana.",
+      refurb_note: "Evitar.",
+      warning: "Compra solo en Amazon.es verificando 'Vendido y enviado por Amazon'.",
+    };
+  }
+
+  const db = state.data?.trusted_stores || [];
+  for (const item of db) {
+    if (host === item.domain || host.endsWith("." + item.domain)) return item;
+    if (item.domain.startsWith("pixmania") && host.includes("pixmania")) return item;
+  }
+
+  return {
+    domain: host,
+    name: host || "Web no registrada",
+    trust_tier: "unknown",
+    type_label: "⚪ Web No Registrada en Lista Blanca · Precaución",
+    new_warranty: "Comprueba en su Aviso Legal que tenga CIF español (S.L. / S.A.) y dirección física real.",
+    refurb_note: "No compres GPUs reacondicionadas en tiendas sin reputación contrastada.",
+    warning: "Desconfía si solo acepta transferencia/Bizum manual o si es >80 € más barata que Neobyte/Coolmod/PcComponentes.",
+  };
+}
+
 function showToast(msg) {
   els.toast.textContent = msg;
   els.toast.hidden = false;
   clearTimeout(showToast._timer);
   showToast._timer = setTimeout(() => {
     els.toast.hidden = true;
-  }, 3400);
+  }, 3600);
 }
 
 function renderHeader() {
   if (state.category === "gpu") {
     els.heroTitle.textContent = "Radar Sniper · Tarjetas Gráficas (Nuevas & Reacond.)";
     els.heroSubtitle.textContent =
-      "Objetivo 1080p Ultra / 1440p + salto futuro a AM5 · Techo ≤ 500 € · Alertas doble nivel por modelo";
+      "Objetivo 1080p Ultra / 1440p + salto futuro AM5 · Techo ≤ 500 € · Alertas doble nivel por modelo";
     els.offersHeading.textContent = "Ofertas de Tarjetas Gráficas en Tiempo Real";
-  } else {
+    els.trackerView.hidden = false;
+    els.trustView.hidden = true;
+  } else if (state.category === "psu") {
     els.heroTitle.textContent = "Especial Reyes Magos · Fuentes 750W 80+ Gold ATX 3.1";
     els.heroSubtitle.textContent =
-      "4 modelos modulares de máxima fiabilidad (PCIe 5.1 / 12V-2×6) compatibles con tu caja y futuro AM5";
+      "4 gamas de máxima fiabilidad (PCIe 5.1 / 12V-2×6) compatibles con tu caja y futuro AM5";
     els.offersHeading.textContent = "Ofertas de Fuentes 750W Gold en Tiempo Real";
+    els.trackerView.hidden = false;
+    els.trustView.hidden = true;
+  } else {
+    els.heroTitle.textContent = "🛡️ Guía y Verificador · Tiendas Oficiales vs. Marketplaces";
+    els.heroSubtitle.textContent =
+      "Comprueba al instante si una web es venta directa 100% segura o tiene vendedores externos ocultos";
+    els.trackerView.hidden = true;
+    els.trustView.hidden = false;
   }
 
   if (state.isCloudStatic) {
     els.runtimeModeLabel.textContent = "☁️ NUBE 24/7 · GITHUB PAGES";
-    els.refreshBtnLabel.textContent = "Recargar Datos Nube";
+    els.refreshBtnLabel.textContent = "Recargar Nube";
     els.targetsFooter.hidden = true;
     els.cloudReadonlyNote.hidden = false;
     els.tgForm.hidden = true;
     els.tgCloudInfo.hidden = false;
+    els.cloudPushBtn.hidden = true;
+    els.modalCloudWarning.hidden = false;
+    els.addSubmitBtn.disabled = true;
   } else {
     els.runtimeModeLabel.textContent = "💻 SERVIDOR LOCAL EN VIVO";
-    els.refreshBtnLabel.textContent = "Actualizar Tiendas Ahora";
+    els.refreshBtnLabel.textContent = "Actualizar Precios";
     els.targetsFooter.hidden = false;
     els.cloudReadonlyNote.hidden = true;
     els.tgForm.hidden = false;
     els.tgCloudInfo.hidden = true;
+    els.cloudPushBtn.hidden = false;
+    els.modalCloudWarning.hidden = true;
+    els.addSubmitBtn.disabled = false;
   }
 }
 
+function renderTrustView(data) {
+  const db = data.trusted_stores || [];
+  const renderBucket = (container, tier) => {
+    container.innerHTML = "";
+    db.filter((s) => s.trust_tier === tier).forEach((s) => {
+      const card = document.createElement("article");
+      card.className = `trust-card tier-${tier}`;
+      card.innerHTML = `
+        <div class="trust-card-top">
+          <strong>${s.name}</strong>
+          <span class="trust-domain">${s.domain}</span>
+        </div>
+        <div class="trust-type">${s.type_label}</div>
+        <p class="trust-line"><strong>Nuevas:</strong> ${s.new_warranty}</p>
+        <p class="trust-line"><strong>Reacond.:</strong> ${s.refurb_note}</p>
+        <p class="trust-warn">${s.warning}</p>
+      `;
+      container.appendChild(card);
+    });
+  };
+  renderBucket(els.trustListDirect, "direct");
+  renderBucket(els.trustListHybrid, "hybrid");
+  renderBucket(els.trustListAvoid, "avoid");
+}
+
+function runTrustChecker() {
+  const res = classifyUrlClientSide(els.trustCheckInput.value);
+  if (!res) {
+    els.trustCheckResult.hidden = true;
+    return;
+  }
+  els.trustCheckResult.className = `trust-result-box tier-${res.trust_tier}`;
+  els.trustCheckResult.innerHTML = `
+    <div class="trust-res-title">
+      <strong>${res.name}</strong> (<code>${res.domain}</code>) — <span>${res.type_label}</span>
+    </div>
+    <p><strong>Garantía en Nuevas:</strong> ${res.new_warranty}</p>
+    <p><strong>Reacondicionados:</strong> ${res.refurb_note}</p>
+    <p class="trust-warn"><strong>Regla antes de pagar:</strong> ${res.warning}</p>
+  `;
+  els.trustCheckResult.hidden = false;
+}
+
 function renderModelChips(data) {
+  if (state.category === "trust") return;
   const catGroups = (data.groups || []).filter((g) => g.category === state.category);
   els.modelChips.innerHTML = "";
 
@@ -149,7 +277,7 @@ function renderModelChips(data) {
   allBtn.textContent = state.category === "gpu" ? "Todas las GPUs" : "Todas las Fuentes";
   allBtn.addEventListener("click", () => {
     state.groupFilter = "all";
-    renderAll();
+    renderAll(false);
   });
   els.modelChips.appendChild(allBtn);
 
@@ -162,13 +290,14 @@ function renderModelChips(data) {
     btn.textContent = `${g.short_name}${stealTxt}`;
     btn.addEventListener("click", () => {
       state.groupFilter = g.id;
-      renderAll();
+      renderAll(false);
     });
     els.modelChips.appendChild(btn);
   });
 }
 
 function renderKpis(data) {
+  if (state.category === "trust") return;
   const catOffers = data.offers.filter((o) => o.category === state.category);
   const inStock = catOffers
     .filter((o) => o.price !== null && o.availability !== "out_of_stock")
@@ -182,7 +311,7 @@ function renderKpis(data) {
     state.category === "gpu" ? "Mejor GPU en Stock" : "Mejor Fuente en Stock";
   document.getElementById("kpi-1-price").textContent = best ? fmtEur(effectivePrice(best)) : "€—";
   document.getElementById("kpi-1-badge").textContent = best ? best.condition : "—";
-  document.getElementById("kpi-1-sub").textContent = best ? `${best.store} · ${best.title.slice(0, 26)}…` : "Sin stock";
+  document.getElementById("kpi-1-sub").textContent = best ? `${best.store} · ${best.title.slice(0, 25)}…` : "Sin stock";
   const l1 = document.getElementById("kpi-1-link");
   l1.href = best ? best.url : "#";
   l1.style.visibility = best ? "visible" : "hidden";
@@ -218,11 +347,12 @@ function renderKpis(data) {
   } else {
     document.getElementById("kpi-alerts-active").textContent = "En espera";
     document.getElementById("kpi-alerts-note").textContent =
-      state.category === "gpu" ? "Precios altos hoy · radar vigilando" : "Vigilando bajadas para Reyes";
+      state.category === "gpu" ? "Mercado caro hoy · vigilando bajadas" : "Vigilando ofertas para Reyes";
   }
 }
 
 function renderTargetsEditor(data) {
+  if (state.category === "trust") return;
   const catGroups = (data.groups || []).filter((g) => g.category === state.category);
   els.targetsList.innerHTML = "";
 
@@ -231,10 +361,14 @@ function renderTargetsEditor(data) {
     const row = document.createElement("div");
     row.className = "target-row";
     const disabledAttr = state.isCloudStatic ? "disabled" : "";
+    const perfHtml = g.perf_gain ? `<span class="perf-pill">${g.perf_gain}</span>` : "";
     row.innerHTML = `
       <div class="target-info">
-        <strong>${g.short_name}</strong>
-        <span class="target-tier">${g.tier}</span>
+        <div class="target-name-line">
+          <strong>${g.short_name}</strong>
+          ${perfHtml}
+        </div>
+        <span class="target-tier">${g.tier}${g.msrp_ref ? ` · PVP ref. ~${g.msrp_ref}€` : ""}</span>
       </div>
       <div class="target-inputs">
         <label class="alarm-field good-field" title="Aviso normal: Buen precio">
@@ -262,7 +396,22 @@ function getFilteredOffers(data) {
   });
 }
 
+function trustBadgeHtml(offer) {
+  const tier = offer.trust_tier || classifyUrlClientSide(offer.url)?.trust_tier || "unknown";
+  if (tier === "direct") {
+    return `<span class="trust-pill direct" title="Tienda oficial sin marketplace de terceros">🟢 Venta Directa</span>`;
+  }
+  if (tier === "hybrid") {
+    return `<span class="trust-pill hybrid" title="¡Ojo! Esta web tiene Marketplace: verifica que ponga Vendido y enviado por la propia tienda">🟡 Ojo Marketplace</span>`;
+  }
+  if (tier === "avoid") {
+    return `<span class="trust-pill avoid" title="Marketplace externo o importación de riesgo">🔴 Riesgo Marketplace</span>`;
+  }
+  return `<span class="trust-pill unknown" title="Dominio personalizado no registrado en lista blanca">⚪ Verificar tienda</span>`;
+}
+
 function renderOffers(data) {
+  if (state.category === "trust") return;
   const filtered = getFilteredOffers(data);
 
   const priced = filtered
@@ -317,6 +466,25 @@ function renderOffers(data) {
           ? `<span class="badge badge-target">👀 BUEN PRECIO</span>`
           : "";
 
+    const perfBadge =
+      grp?.perf_gain && state.category === "gpu"
+        ? `<span class="perf-pill">${grp.perf_gain}</span>`
+        : "";
+
+    let dimsText = "";
+    if (offer.category === "gpu" && (offer.gpu_length_mm || offer.gpu_width_mm || offer.gpu_psu_w)) {
+      const parts = [];
+      if (offer.gpu_length_mm && offer.gpu_width_mm) {
+        parts.push(`✅ Cabe (${offer.gpu_length_mm}×${offer.gpu_width_mm} mm)`);
+      } else if (offer.gpu_length_mm) {
+        parts.push(`✅ Cabe (${offer.gpu_length_mm} mm)`);
+      }
+      if (offer.gpu_psu_w) {
+        parts.push(`PSU rec. ${offer.gpu_psu_w}W`);
+      }
+      dimsText = `<span>${parts.join(" · ")}</span>`;
+    }
+
     let deltaHtml = "";
     if (offer.delta !== null && offer.delta !== undefined && offer.delta !== 0) {
       const cls = offer.delta < 0 ? "delta-down" : "delta-up";
@@ -335,20 +503,27 @@ function renderOffers(data) {
       ? `Objetivos: 👀 ≤${Math.round(targets.good_below)}€ · 🚨 ≤${Math.round(targets.steal_below)}€`
       : "";
 
+    const delBtnHtml =
+      offer.custom && !state.isCloudStatic
+        ? `<button class="btn-del-mini" data-del-id="${offer.id}" title="Eliminar este enlace">🗑️</button>`
+        : "";
+
     card.innerHTML = `
       <div>
         <div class="offer-title-row">
           <span class="rank-num">#${idx + 1}</span>
           <span class="store-name">${offer.store}</span>
+          ${trustBadgeHtml(offer)}
           ${grp ? `<span class="badge badge-tray">${grp.short_name}</span>` : ""}
           ${condBadge}
           ${stockBadge}
           ${winnerBadge}
           ${alertBadge}
         </div>
-        <div class="offer-product-name">${offer.title}</div>
+        <div class="offer-product-name">${offer.title} ${perfBadge}</div>
         <div class="offer-meta">
           <span>${shipText}</span>
+          ${dimsText}
           ${targetHint ? `<span>${targetHint}</span>` : ""}
           ${deltaHtml}
           <span>Rev. ${fmtTime(offer.checked_at)}</span>
@@ -360,12 +535,18 @@ function renderOffers(data) {
           <div class="price-sub">${state.includeShipping && offer.shipping ? `Base ${fmtEur(offer.price)}` : "IVA incl."}</div>
         </div>
         <a class="btn-store" href="${offer.url}" target="_blank" rel="noopener noreferrer">Abrir ↗</a>
+        ${delBtnHtml}
       </div>
     `;
+
+    const delBtn = card.querySelector("[data-del-id]");
+    if (delBtn) {
+      delBtn.addEventListener("click", () => handleDeleteEntry(offer.id));
+    }
+
     els.offersList.appendChild(card);
   });
 
-  // Render manual/portal links cleanly
   els.manualList.innerHTML = "";
   els.manualPanel.hidden = blockedOrPortals.length === 0;
 
@@ -376,18 +557,22 @@ function renderOffers(data) {
       ? ""
       : `
       <form class="manual-form" data-store-id="${offer.id}">
-        <input type="number" step="0.01" min="10" max="5000" placeholder="Fijar chollo visto (€) ej. 349.90" required />
+        <input type="number" step="0.01" min="10" max="5000" placeholder="Fijar precio visto (€) ej. 389.90" required />
         <button class="btn-pin" type="submit">Fijar (€)</button>
       </form>`;
 
     item.innerHTML = `
       <div class="manual-top">
         <div>
-          <strong>${offer.store} — ${offer.title}</strong>
-          <span class="badge badge-reacond">${offer.condition}</span>
+          <div class="offer-title-row">
+            <strong>${offer.store}</strong>
+            ${trustBadgeHtml(offer)}
+            <span class="badge badge-reacond">${offer.condition}</span>
+          </div>
+          <div class="offer-product-name">${offer.title}</div>
           <div class="manual-reason">${offer.reason || "Abrir directamente en navegador"}</div>
         </div>
-        <a class="btn-store" href="${offer.url}" target="_blank" rel="noopener noreferrer">Explorar ↗</a>
+        <a class="btn-store" href="${offer.url}" target="_blank" rel="noopener noreferrer">Abrir Web ↗</a>
       </div>
       ${formHtml}
     `;
@@ -420,6 +605,7 @@ function renderOffers(data) {
 }
 
 function renderChart(data) {
+  if (state.category === "trust") return;
   const svg = els.chart;
   const legend = els.chartLegend;
   svg.innerHTML = "";
@@ -522,6 +708,91 @@ function renderChart(data) {
   });
 }
 
+function populateAddModal(data) {
+  const isSearch = els.addEntryType.value === "search";
+  els.addGroupSelect.innerHTML = "";
+  if (isSearch) {
+    const autoOpt = document.createElement("option");
+    autoOpt.value = "auto";
+    autoOpt.textContent = "✨ Autodetectar todas mis gamas de GPUs y Fuentes";
+    els.addGroupSelect.appendChild(autoOpt);
+  }
+  (data.groups || []).forEach((g) => {
+    const opt = document.createElement("option");
+    opt.value = g.id;
+    opt.textContent = `[${g.category.toUpperCase()}] ${g.name}`;
+    els.addGroupSelect.appendChild(opt);
+  });
+
+  els.addTitleWrap.hidden = isSearch;
+  els.addKeywordWrap.hidden = !isSearch;
+
+  // Render manageable feeds + custom product links
+  els.manageLinksList.innerHTML = "";
+  const items = [];
+  (data.feeds || []).forEach((f) => {
+    items.push({
+      id: f.id,
+      badge: "🔎 Búsqueda/Feed",
+      label: `${f.store} — ${f.title || f.url}`,
+      url: f.url,
+      canDelete: !state.isCloudStatic,
+    });
+  });
+  (data.offers || [])
+    .filter((o) => o.custom && o.source !== "refurb_scan")
+    .forEach((o) => {
+      items.push({
+        id: o.id,
+        badge: "📦 Producto",
+        label: `${o.store} — ${o.title}`,
+        url: o.url,
+        canDelete: !state.isCloudStatic,
+      });
+    });
+
+  if (!items.length) {
+    els.manageLinksList.innerHTML = `<p class="panel-sub">No hay búsquedas o enlaces personalizados todavía.</p>`;
+    return;
+  }
+
+  items.forEach((it) => {
+    const row = document.createElement("div");
+    row.className = "manage-link-row";
+    row.innerHTML = `
+      <div class="manage-link-left">
+        <span class="badge badge-neutral">${it.badge}</span>
+        <a href="${it.url}" target="_blank" rel="noopener noreferrer">${it.label}</a>
+      </div>
+      ${it.canDelete ? `<button class="btn-del-mini" type="button" data-id="${it.id}">🗑️ Quitar</button>` : ""}
+    `;
+    const btn = row.querySelector("[data-id]");
+    if (btn) {
+      btn.addEventListener("click", () => handleDeleteEntry(it.id));
+    }
+    els.manageLinksList.appendChild(row);
+  });
+}
+
+async function handleDeleteEntry(entryId) {
+  if (state.isCloudStatic) return;
+  try {
+    const res = await fetch("/api/stores/delete", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: entryId }),
+    });
+    const body = await res.json();
+    if (!res.ok) throw new Error(body.error || "No se pudo eliminar");
+    state.data = body;
+    renderAll(false);
+    populateAddModal(state.data);
+    showToast("Enlace eliminado del radar");
+  } catch (err) {
+    showToast(err.message);
+  }
+}
+
 function playAlarmChime(urgent = false) {
   if (!state.soundEnabled) return;
   const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -551,9 +822,7 @@ function playAlarmChime(urgent = false) {
 function sendDesktopNotification(title, body, url) {
   if (!("Notification" in window) || Notification.permission !== "granted") return;
   const note = new Notification(title, { body });
-  if (url) {
-    note.onclick = () => window.open(url, "_blank", "noopener,noreferrer");
-  }
+  if (url) note.onclick = () => window.open(url, "_blank", "noopener,noreferrer");
 }
 
 function evaluateAlarms(triggerSound = false) {
@@ -581,11 +850,11 @@ function evaluateAlarms(triggerSound = false) {
     els.alertBannerIcon.textContent = isSteal ? "🚨" : "👀";
     els.alertBanner.classList.toggle("is-steal-banner", isSteal);
     els.alertBannerTitle.textContent = isSteal
-      ? `¡CHOLLO DE COMPRA INSTANTÁNEA DETECTADO! (${best.store}: ${fmtEur(effectivePrice(best))})`
+      ? `¡CHOLLO DE COMPRA INSTANTÁNEA! (${best.store} — ${best.title.slice(0, 36)}: ${fmtEur(effectivePrice(best))})`
       : `Buen precio activo (${hits.length} oferta${hits.length > 1 ? "s" : ""} por debajo del objetivo)`;
     els.alertBannerBody.textContent = hits
       .slice(0, 4)
-      .map((h) => `${h.store} — ${h.title.slice(0, 34)}: ${fmtEur(effectivePrice(h))}`)
+      .map((h) => `${h.store} — ${h.title.slice(0, 30)}: ${fmtEur(effectivePrice(h))}`)
       .join(" · ");
     els.alertBannerLink.href = best.url;
     els.alertBannerLink.hidden = false;
@@ -619,7 +888,7 @@ function renderTelegramStatus(data) {
       els.tgEnableToggle.checked = Boolean(tg.enabled);
     }
   } else {
-    els.tgStatusBadge.textContent = state.isCloudStatic ? "Configurar Secrets en GitHub" : "Sin conectar";
+    els.tgStatusBadge.textContent = state.isCloudStatic ? "Secrets en GitHub" : "Sin conectar";
     els.tgStatusBadge.className = "badge badge-neutral";
     els.tgTopPill.textContent = state.isCloudStatic ? "☁️ Nube activa" : "Telegram: Sin conectar";
     els.tgTopPill.className = "badge badge-neutral";
@@ -631,8 +900,21 @@ function renderTelegramStatus(data) {
 function renderAll(triggerAlarm = false) {
   if (!state.data) return;
   renderHeader();
+  if (els.pcCompatPill) {
+    const prof = state.data.pc_profile || { max_gpu_length_mm: 355, max_gpu_width_mm: 145, max_psu_rec_watts: 750 };
+    const rej = state.data.summary?.filtered_incompatible_count || 0;
+    const rejList = (state.data.summary?.filtered_incompatible || [])
+      .map((x) => `${x.title}: ${x.reason}`)
+      .join("\n");
+    els.pcCompatPill.textContent =
+      rej > 0
+        ? `🛡️ Filtro PC (${prof.max_gpu_length_mm}×${prof.max_gpu_width_mm}mm · ≤${prof.max_psu_rec_watts}W) · ${rej} descartada${rej > 1 ? "s" : ""}`
+        : `🛡️ Filtro PC activo: máx. ${prof.max_gpu_length_mm}×${prof.max_gpu_width_mm}mm · ≤${prof.max_psu_rec_watts}W`;
+    els.pcCompatPill.title = rejList || "Descarta automáticamente gráficas que no caben en tu Nox Hummer MC 2.0 o piden >750W";
+  }
   els.lastUpdated.textContent = fmtTime(state.data.summary.last_updated);
   renderTelegramStatus(state.data);
+  renderTrustView(state.data);
   renderModelChips(state.data);
   renderKpis(state.data);
   renderTargetsEditor(state.data);
@@ -659,7 +941,6 @@ async function fetchPrices(isRefresh = false) {
         state.data = await res.json();
         state.isCloudStatic = false;
       } catch {
-        // Fallback seamlessly to static GitHub Pages JSON bundle
         const staticRes = await fetch(`./data/prices.json?t=${Date.now()}`, { cache: "no-store" });
         if (!staticRes.ok) throw new Error(`No se pudo cargar ./data/prices.json (HTTP ${staticRes.status})`);
         state.data = await staticRes.json();
@@ -683,7 +964,7 @@ async function fetchPrices(isRefresh = false) {
   }
 }
 
-// Category tab switching
+// Event Listeners
 document.querySelectorAll(".cat-tab").forEach((tab) => {
   tab.addEventListener("click", () => {
     document.querySelectorAll(".cat-tab").forEach((t) => t.classList.remove("active"));
@@ -694,7 +975,6 @@ document.querySelectorAll(".cat-tab").forEach((tab) => {
   });
 });
 
-// Condition filter switching
 document.querySelectorAll(".seg-btn").forEach((btn) => {
   btn.addEventListener("click", () => {
     document.querySelectorAll(".seg-btn").forEach((b) => b.classList.remove("active"));
@@ -702,6 +982,95 @@ document.querySelectorAll(".seg-btn").forEach((btn) => {
     state.condFilter = btn.dataset.cond;
     renderAll(false);
   });
+});
+
+els.trustCheckBtn.addEventListener("click", runTrustChecker);
+els.trustCheckInput.addEventListener("keydown", (ev) => {
+  if (ev.key === "Enter") {
+    ev.preventDefault();
+    runTrustChecker();
+  }
+});
+els.trustCheckInput.addEventListener("input", () => {
+  if (els.trustCheckInput.value.trim().length > 3) runTrustChecker();
+});
+
+// Modal handlers
+els.openAddModalBtn.addEventListener("click", () => {
+  if (state.data) populateAddModal(state.data);
+  els.addModal.hidden = false;
+});
+els.closeAddModalBtn.addEventListener("click", () => {
+  els.addModal.hidden = true;
+});
+els.addModal.addEventListener("click", (ev) => {
+  if (ev.target === els.addModal) els.addModal.hidden = true;
+});
+
+els.addEntryType.addEventListener("change", () => {
+  if (state.data) populateAddModal(state.data);
+});
+
+els.addUrlInput.addEventListener("input", () => {
+  const info = classifyUrlClientSide(els.addUrlInput.value);
+  if (!info || !els.addUrlInput.value.trim()) {
+    els.addUrlTrustPreview.textContent = "";
+    return;
+  }
+  els.addUrlTrustPreview.textContent = `${info.type_label} — ${info.warning}`;
+});
+
+els.addLinkForm.addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  if (state.isCloudStatic) return;
+  els.addSubmitBtn.disabled = true;
+  els.addSubmitBtn.textContent = "Comprobando enlace en vivo…";
+  try {
+    const res = await fetch("/api/stores/add", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        url: els.addUrlInput.value.trim(),
+        entry_type: els.addEntryType.value,
+        group_id: els.addGroupSelect.value,
+        condition: els.addCondition.value,
+        title: els.addTitleInput.value.trim(),
+        keyword_filter: els.addKeywordInput.value.trim(),
+      }),
+    });
+    const body = await res.json();
+    if (!res.ok) throw new Error(body.error || "No se pudo añadir el enlace");
+    state.data = body;
+    els.addUrlInput.value = "";
+    els.addTitleInput.value = "";
+    els.addKeywordInput.value = "";
+    els.addUrlTrustPreview.textContent = "";
+    renderAll(true);
+    populateAddModal(state.data);
+    showToast("¡Enlace añadido y escaneado en vivo!");
+  } catch (err) {
+    showToast(err.message);
+  } finally {
+    els.addSubmitBtn.disabled = false;
+    els.addSubmitBtn.textContent = "Guardar y Comprobar Precio Ahora";
+  }
+});
+
+els.cloudPushBtn.addEventListener("click", async () => {
+  els.cloudPushBtn.disabled = true;
+  const orig = els.cloudPushBtn.textContent;
+  els.cloudPushBtn.textContent = "☁️ Subiendo…";
+  try {
+    const res = await fetch("/api/cloud/push", { method: "POST" });
+    const body = await res.json();
+    if (!res.ok) throw new Error(body.error || "Error al sincronizar con GitHub");
+    showToast("☁️ ¡Cambios subidos a GitHub! La web en la nube se actualizará en segundos.");
+  } catch (err) {
+    showToast(err.message);
+  } finally {
+    els.cloudPushBtn.disabled = false;
+    els.cloudPushBtn.textContent = orig;
+  }
 });
 
 els.shippingToggle.addEventListener("change", (ev) => {
@@ -777,9 +1146,7 @@ els.notifyPermBtn.addEventListener("click", async () => {
   if (!("Notification" in window)) return;
   await Notification.requestPermission();
   updateNotifyButton();
-  if (Notification.permission === "granted") {
-    showToast("Notificaciones de escritorio activadas");
-  }
+  if (Notification.permission === "granted") showToast("Notificaciones de escritorio activadas");
 });
 
 els.testAlarmBtn.addEventListener("click", () => {
@@ -790,10 +1157,7 @@ els.testAlarmBtn.addEventListener("click", () => {
   els.alertBannerLink.hidden = true;
   els.alertBanner.hidden = false;
   playAlarmChime(true);
-  sendDesktopNotification(
-    "🚨 Prueba Radar de Chollos",
-    "Las alertas de doble nivel están listas y funcionando."
-  );
+  sendDesktopNotification("🚨 Prueba Radar Sniper v3", "Alertas de doble nivel operativas.");
   showToast("Alarma de prueba activada");
 });
 
@@ -869,9 +1233,7 @@ function updateCountdownLabel() {
 setInterval(() => {
   if (state.intervalSec <= 0 || state.refreshing) return;
   state.remainingSec -= 1;
-  if (state.remainingSec <= 0) {
-    fetchPrices(true);
-  }
+  if (state.remainingSec <= 0) fetchPrices(true);
   updateCountdownLabel();
 }, 1000);
 

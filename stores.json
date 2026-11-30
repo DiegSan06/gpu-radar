@@ -5,8 +5,10 @@
       "category": "gpu",
       "name": "AMD Radeon RX 9060 XT 16GB",
       "short_name": "RX 9060 XT 16GB",
-      "specs": "16 GB GDDR6 · RDNA 4 · FSR 4 · Ideal 1080p Ultra / 1440p + salto AM5",
-      "tier": "Objetivo #1 Calidad/Precio",
+      "specs": "16 GB GDDR6 · RDNA 4 · FSR 4 · +115% vs tu GTX 1660S · Cabe en tus 380 mm",
+      "perf_gain": "+115% FPS vs GTX 1660S",
+      "msrp_ref": 389.0,
+      "tier": "Objetivo #1 Calidad/Precio 16GB",
       "good_below": 429.0,
       "steal_below": 369.0,
       "match_all": ["9060", "xt", "16"],
@@ -17,7 +19,9 @@
       "category": "gpu",
       "name": "NVIDIA GeForce RTX 5060 Ti 16GB",
       "short_name": "RTX 5060 Ti 16GB",
-      "specs": "16 GB GDDR7 · Blackwell · DLSS 4 · Ray Tracing + salto AM5",
+      "specs": "16 GB GDDR7 · Blackwell · DLSS 4 · +130% vs tu GTX 1660S · Cabe en tus 380 mm",
+      "perf_gain": "+130% FPS vs GTX 1660S",
+      "msrp_ref": 449.0,
       "tier": "Objetivo #1 NVIDIA 16GB",
       "good_below": 469.0,
       "steal_below": 399.0,
@@ -29,7 +33,9 @@
       "category": "gpu",
       "name": "Intel Arc B580 12GB",
       "short_name": "Intel Arc B580 12GB",
-      "specs": "12 GB GDDR6 · Battlemage · XeSS 2 · Opción económica inteligente",
+      "specs": "12 GB GDDR6 · Battlemage · XeSS 2 · +75% vs tu GTX 1660S · Opción estudiante",
+      "perf_gain": "+75% FPS vs GTX 1660S",
+      "msrp_ref": 289.0,
       "tier": "Alternativa Económica 12GB",
       "good_below": 299.0,
       "steal_below": 249.0,
@@ -39,10 +45,12 @@
     {
       "id": "rx-9070-gre-12g",
       "category": "gpu",
-      "name": "AMD Radeon RX 9070 GRE / RX 7800 XT",
+      "name": "AMD RX 9070 GRE 12GB / RX 7800 XT 16GB",
       "short_name": "RX 9070 GRE / 7800 XT",
-      "specs": "12–16 GB GDDR6 · Gama Media-Alta 1440p · Caza de bajada / reacond.",
-      "tier": "Gama Superior · Caza ≤ 489€",
+      "specs": "12–16 GB GDDR6 · +155% vs tu GTX 1660S · 1440p Ultra · Caza bajada o reacond.",
+      "perf_gain": "+155% FPS vs GTX 1660S",
+      "msrp_ref": 499.0,
+      "tier": "Gama Superior · Caza ≤ 485€",
       "good_below": 485.0,
       "steal_below": 419.0,
       "match_any_sets": [
@@ -54,29 +62,36 @@
     {
       "id": "rx-9070-16g",
       "category": "gpu",
-      "name": "AMD Radeon RX 9070 / 9070 XT 16GB",
-      "short_name": "RX 9070 / 9070 XT 16GB",
-      "specs": "16 GB GDDR6 · RDNA 4 Gama Alta · Solo si cae chollazo o reacondicionado",
-      "tier": "Gama Alta · Caza Ganga ≤ 500€",
+      "name": "AMD RX 9070 / 9070 XT / 7900 XT (16–20GB)",
+      "short_name": "RX 9070 / XT / 7900XT",
+      "specs": "16–20 GB GDDR6 · +190% vs tu GTX 1660S · Caza de reacondicionado / liquidación",
+      "perf_gain": "+190% FPS vs GTX 1660S",
+      "msrp_ref": 629.0,
+      "tier": "Gama Alta · Ganga Reacond. ≤ 500€",
       "good_below": 499.0,
       "steal_below": 449.0,
-      "match_all": ["9070", "16"],
-      "match_exclude": ["gre", "pc ", "ordenador", "portatil", "portátil"]
+      "match_any_sets": [
+        ["9070", "16"],
+        ["7900", "xt"]
+      ],
+      "match_exclude": ["gre", "xtx", "pc ", "ordenador", "portatil", "portátil"]
     },
     {
       "id": "rtx-5070-12g",
       "category": "gpu",
-      "name": "NVIDIA RTX 5070 / 4070 Super 12GB",
-      "short_name": "RTX 5070 / 4070S 12GB",
-      "specs": "12 GB GDDR7/GDDR6X · Gama Alta NVIDIA · Caza de reacondicionado / liquidación",
-      "tier": "Gama Alta · Caza Ganga ≤ 500€",
+      "name": "NVIDIA RTX 5070 / RTX 4070 / 4070 Super 12GB",
+      "short_name": "RTX 5070 / 4070(S) 12GB",
+      "specs": "12 GB GDDR7/GDDR6X · +175% vs tu GTX 1660S · Caza de reacondicionado oficial",
+      "perf_gain": "+175% FPS vs GTX 1660S",
+      "msrp_ref": 599.0,
+      "tier": "Gama Alta · Ganga Reacond. ≤ 500€",
       "good_below": 499.0,
-      "steal_below": 449.0,
+      "steal_below": 439.0,
       "match_any_sets": [
         ["5070", "12"],
-        ["4070", "super"]
+        ["4070", "12"]
       ],
-      "match_exclude": ["ti", "pc ", "ordenador", "portatil", "portátil"]
+      "match_exclude": ["5070 ti", "4070 ti", "pc ", "ordenador", "portatil", "portátil"]
     },
     {
       "id": "psu-corsair-rm750e",
@@ -84,6 +99,8 @@
       "name": "Corsair RM750e 750W 80+ Gold ATX 3.1",
       "short_name": "Corsair RM750e 750W",
       "specs": "750W · Cybenetics/80+ Gold · Full Modular · ATX 3.1 PCIe 5.1 (140mm)",
+      "perf_gain": "7 años garantía · Modular",
+      "msrp_ref": 109.0,
       "tier": "Reyes #1 Calidad/Precio",
       "good_below": 99.0,
       "steal_below": 85.0,
@@ -95,7 +112,9 @@
       "category": "psu",
       "name": "MSI MAG A750GL / A750GLS PCIE5 750W Gold",
       "short_name": "MSI MAG A750GL 750W",
-      "specs": "750W · 80+ Gold · Full Modular · Conector 12V-2x6 nativo",
+      "specs": "750W · 80+ Gold · Full Modular · Conector 12V-2x6 nativo seguro",
+      "perf_gain": "7 años garantía · Modular",
+      "msrp_ref": 109.0,
       "tier": "Reyes · Conector Seguro",
       "good_below": 96.0,
       "steal_below": 82.0,
@@ -108,9 +127,11 @@
     {
       "id": "psu-bequiet-750",
       "category": "psu",
-      "name": "be quiet! Pure Power 12 M / 13 M 750W Gold",
+      "name": "be quiet! Pure Power 12 / 13 M 750W Gold",
       "short_name": "be quiet! Pure Power 750W",
-      "specs": "750W · 80+ Gold · ATX 3.1 PCIe 5.1 · Ultra silenciosa · 10 años garantía",
+      "specs": "750W · 80+ Gold · ATX 3.1 PCIe 5.1 · Ultra silenciosa · hasta 10 años garantía",
+      "perf_gain": "10 años garantía · Silenciosa",
+      "msrp_ref": 119.0,
       "tier": "Reyes · Ultra Silenciosa",
       "good_below": 105.0,
       "steal_below": 92.0,
@@ -123,6 +144,8 @@
       "name": "Cooler Master MWE Gold 750 V3 / GX II ATX 3.1",
       "short_name": "Cooler Master 750W Gold",
       "specs": "750W · 80+ Gold · ATX 3.1 PCIe 5.1 · Alternativa económica fiable",
+      "perf_gain": "ATX 3.1 · Económica",
+      "msrp_ref": 95.0,
       "tier": "Reyes · Opción Económica",
       "good_below": 89.0,
       "steal_below": 75.0,
@@ -131,6 +154,17 @@
     }
   ],
   "stores": [
+    {
+      "id": "cool-9060xt-asus16",
+      "group_id": "rx-9060-xt-16g",
+      "category": "gpu",
+      "store": "Coolmod",
+      "title": "ASUS Dual Radeon RX 9060 XT 16GB GDDR6",
+      "condition": "Nueva",
+      "url": "https://www.coolmod.com/asus-dual-radeon-rx-9060-xt-16gb-gddr6/",
+      "shipping_default": 3.94,
+      "accent": "#a855f7"
+    },
     {
       "id": "neo-9060xt-prime16",
       "group_id": "rx-9060-xt-16g",
@@ -154,6 +188,17 @@
       "accent": "#38bdf8"
     },
     {
+      "id": "pcbox-9060xt-gigabyte16",
+      "group_id": "rx-9060-xt-16g",
+      "category": "gpu",
+      "store": "PCBox",
+      "title": "Gigabyte Radeon RX 9060 XT Gaming OC 16GB",
+      "condition": "Nueva",
+      "url": "https://www.pcbox.com/product/gv-r9060xtgaming-oc-16gd-tarjeta-grafica-gigabyte-rx-9060-xt-oc-gaming-16gb",
+      "shipping_default": 0.0,
+      "accent": "#22c55e"
+    },
+    {
       "id": "ldlc-9060xt-reaper16",
       "group_id": "rx-9060-xt-16g",
       "category": "gpu",
@@ -174,6 +219,28 @@
       "url": "https://www.ldlc.com/es-es/ficha/PB00686694.html",
       "shipping_default": 0.0,
       "accent": "#818cf8"
+    },
+    {
+      "id": "pccomp-9060xt-reaper16",
+      "group_id": "rx-9060-xt-16g",
+      "category": "gpu",
+      "store": "PcComponentes",
+      "title": "PowerColor Reaper RX 9060 XT 16GB (Revisar vendedor PcComp)",
+      "condition": "Nueva",
+      "url": "https://www.pccomponentes.com/tarjeta-grafica-powercolor-reaper-amd-radeon-rx-9060-xt-16gb-gddr6-fsr-4",
+      "shipping_default": 0.0,
+      "accent": "#fb923c"
+    },
+    {
+      "id": "cool-5060ti-asus16",
+      "group_id": "rtx-5060-ti-16g",
+      "category": "gpu",
+      "store": "Coolmod",
+      "title": "ASUS Dual GeForce RTX 5060 Ti OC 16GB GDDR7",
+      "condition": "Nueva",
+      "url": "https://www.coolmod.com/asus-dual-geforce-rtx-5060-ti-oc-16gb-gddr7-dlss4/",
+      "shipping_default": 3.94,
+      "accent": "#a855f7"
     },
     {
       "id": "neo-5060ti-msi16",
@@ -209,6 +276,28 @@
       "accent": "#f97316"
     },
     {
+      "id": "pcbox-5060ti-asus16",
+      "group_id": "rtx-5060-ti-16g",
+      "category": "gpu",
+      "store": "PCBox",
+      "title": "ASUS GeForce RTX 5060 Ti OC 16GB",
+      "condition": "Nueva",
+      "url": "https://www.pcbox.com/product/90yv0mh0-m0na00-tarjeta-grafica-asus-rtx-5060-ti-oc-16gb",
+      "shipping_default": 0.0,
+      "accent": "#16a34a"
+    },
+    {
+      "id": "dynos-5060ti-gigabyte16",
+      "group_id": "rtx-5060-ti-16g",
+      "category": "gpu",
+      "store": "Dynos",
+      "title": "Gigabyte GeForce RTX 5060 Ti Eagle Max OC 16GB",
+      "condition": "Nueva",
+      "url": "https://www.dynos.es/tarjeta-grafica-gigabyte-rtx-5060-ti-eagle-max-oc-16gb-gddr7-3x-dp-1x-hdmi-pci-express-50__DYN0000006837",
+      "shipping_default": 0.0,
+      "accent": "#eab308"
+    },
+    {
       "id": "ldlc-5060ti-gainward16",
       "group_id": "rtx-5060-ti-16g",
       "category": "gpu",
@@ -220,6 +309,17 @@
       "accent": "#34d399"
     },
     {
+      "id": "pccomp-5060ti-pny16",
+      "group_id": "rtx-5060-ti-16g",
+      "category": "gpu",
+      "store": "PcComponentes",
+      "title": "PNY GeForce RTX 5060 Ti OC Dual Fan 16GB (Revisar vendedor)",
+      "condition": "Nueva",
+      "url": "https://www.pccomponentes.com/tarjeta-grafica-pny-geforce-rtx-5060-ti-overclocked-dual-fan-16gb-gddr7-reflex-2-rtx-ai-dlss4",
+      "shipping_default": 0.0,
+      "accent": "#fb923c"
+    },
+    {
       "id": "neo-arc-b580",
       "group_id": "arc-b580-12g",
       "category": "gpu",
@@ -229,6 +329,17 @@
       "url": "https://www.neobyte.es/asrock-intel-arc-b580-challenger-12gb-gddr6-tarjeta-grafica-27056.html",
       "shipping_default": 5.89,
       "accent": "#06b6d4"
+    },
+    {
+      "id": "cool-9070gre-reaper",
+      "group_id": "rx-9070-gre-12g",
+      "category": "gpu",
+      "store": "Coolmod",
+      "title": "PowerColor Reaper Radeon RX 9070 GRE 12GB",
+      "condition": "Nueva",
+      "url": "https://www.coolmod.com/powercolor-reaper-amd-radeon-rx-9070-gre-12gb-gddr6/",
+      "shipping_default": 3.94,
+      "accent": "#a855f7"
     },
     {
       "id": "neo-9070gre-gigabyte",
@@ -308,15 +419,37 @@
       "accent": "#059669"
     },
     {
-      "id": "pccomp-reacond-gpus",
+      "id": "pccomp-9060xt-pulse16",
       "group_id": "rx-9060-xt-16g",
       "category": "gpu",
       "store": "PcComponentes",
-      "title": "Sección Gráficas Reacondicionadas Oficiales",
-      "condition": "Reacondicionada",
-      "url": "https://www.pccomponentes.com/reacondicionados/tarjetas-graficas",
+      "title": "Sapphire PULSE RX 9060 XT 16GB (Revisar vendedor PcComp)",
+      "condition": "Nueva",
+      "url": "https://www.pccomponentes.com/tarjeta-grafica-sapphire-pulse-amd-radeon-rx-9060-xt-16gb-gddr6-fsr-4",
       "shipping_default": 0.0,
       "accent": "#fb923c"
+    },
+    {
+      "id": "pcbox-5060ti-zotac16",
+      "group_id": "rtx-5060-ti-16g",
+      "category": "gpu",
+      "store": "PCBox",
+      "title": "Zotac GeForce RTX 5060 Ti Twin Edge OC 16GB",
+      "condition": "Nueva",
+      "url": "https://www.pcbox.com/product/zt-b50620h-10m-tarjeta-grafica-zotac-nvidia-geforce-rtx-5060-ti-gddr7-16gb-hdmi",
+      "shipping_default": 0.0,
+      "accent": "#22c55e"
+    },
+    {
+      "id": "cool-psu-rm750e",
+      "group_id": "psu-corsair-rm750e",
+      "category": "psu",
+      "store": "Coolmod",
+      "title": "Corsair RM750e (2025) 750W 80+ Gold ATX 3.1 Modular",
+      "condition": "Nueva",
+      "url": "https://www.coolmod.com/corsair-rm750e-2025-80-plus-gold-750w-atx-3-0-pcie-5-0-modular/",
+      "shipping_default": 3.94,
+      "accent": "#a855f7"
     },
     {
       "id": "neo-psu-rm750e",
@@ -407,11 +540,22 @@
       "accent": "#fb923c"
     },
     {
+      "id": "pcbox-psu-bequiet-12",
+      "group_id": "psu-bequiet-750",
+      "category": "psu",
+      "store": "PCBox",
+      "title": "be quiet! Pure Power 12 750W 80+ Gold ATX 3.1",
+      "condition": "Nueva",
+      "url": "https://www.pcbox.com/product/bp003eu-fuente-alimentacion-750w-be-quiet--pure-power-12-750w-80-plus-gold-non",
+      "shipping_default": 0.0,
+      "accent": "#22c55e"
+    },
+    {
       "id": "ldlc-psu-cm-v3",
       "group_id": "psu-cm-750-gold",
       "category": "psu",
       "store": "LDLC España",
-      "title": "Cooler Master MWE Gold 750 V3 ATX 3.1",
+      "title": "Cooler Master MWE Gold 750 V3 ATX 3.1 (No modular)",
       "condition": "Nueva",
       "url": "https://www.ldlc.com/es-es/ficha/PB00711727.html",
       "shipping_default": 0.0,
@@ -442,9 +586,35 @@
   ],
   "refurb_feeds": [
     {
+      "id": "feed-pccomp-reacond-gpu",
+      "store": "PcComponentes Replay",
+      "title": "PcComponentes Reacondicionados GPUs",
+      "kind": "auto",
+      "condition": "Reacondicionada",
+      "target_group": "auto",
+      "keyword_filter": "",
+      "url": "https://www.pccomponentes.com/categorias/componentes/reacondicionado?categoryId[]=tarjetas-graficas",
+      "shipping_default": 0.0,
+      "accent": "#fb923c"
+    },
+    {
+      "id": "feed-coolmod-reacond-gpu",
+      "store": "Coolmod Reacond.",
+      "kind": "auto",
+      "condition": "Reacondicionada",
+      "target_group": "auto",
+      "keyword_filter": "",
+      "url": "https://www.coolmod.com/tarjetas-graficas/estado-reacondicionado/",
+      "shipping_default": 3.94,
+      "accent": "#a855f7"
+    },
+    {
       "id": "feed-ldlc-geforce-2m",
       "store": "LDLC Ocasión",
-      "kind": "ldlc_search",
+      "kind": "auto",
+      "condition": "Reacondicionada",
+      "target_group": "auto",
+      "keyword_filter": "",
       "url": "https://www.ldlc.com/es-es/buscar/GeForce%20Segunda%20mano/",
       "shipping_default": 0.0,
       "accent": "#f472b6"
@@ -452,7 +622,10 @@
     {
       "id": "feed-ldlc-radeon-2m",
       "store": "LDLC Ocasión",
-      "kind": "ldlc_search",
+      "kind": "auto",
+      "condition": "Reacondicionada",
+      "target_group": "auto",
+      "keyword_filter": "",
       "url": "https://www.ldlc.com/es-es/buscar/Radeon%20Segunda%20mano/",
       "shipping_default": 0.0,
       "accent": "#e879f9"
@@ -460,7 +633,10 @@
     {
       "id": "feed-neobyte-reacond",
       "store": "Neobyte Reacond.",
-      "kind": "prestashop_list",
+      "kind": "auto",
+      "condition": "Reacondicionada",
+      "target_group": "auto",
+      "keyword_filter": "",
       "url": "https://www.neobyte.es/busqueda?controller=search&s=reacondicionado",
       "shipping_default": 5.89,
       "accent": "#c084fc"
@@ -468,7 +644,10 @@
     {
       "id": "feed-life-reacond",
       "store": "LIFE Reacond.",
-      "kind": "woo_list",
+      "kind": "auto",
+      "condition": "Reacondicionada",
+      "target_group": "auto",
+      "keyword_filter": "",
       "url": "https://lifeinformatica.com/productos-reacondicionados/",
       "shipping_default": 6.5,
       "accent": "#fb923c"

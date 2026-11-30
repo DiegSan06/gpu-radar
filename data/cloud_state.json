@@ -9,7 +9,17 @@
       {
         "price": 767.9,
         "source": "live",
-        "checked_at": "2026-11-30T21:45:26+00:00"
+        "checked_at": "2026-11-30T21:59:49+00:00"
+      },
+      {
+        "price": 767.9,
+        "source": "live",
+        "checked_at": "2026-11-30T22:01:28+00:00"
+      },
+      {
+        "price": 767.9,
+        "source": "live",
+        "checked_at": "2026-11-30T23:34:51+00:00"
       }
     ],
     "neo-9060xt-hellhound16": [
@@ -21,7 +31,17 @@
       {
         "price": 836.9,
         "source": "live",
-        "checked_at": "2026-11-30T21:45:26+00:00"
+        "checked_at": "2026-11-30T21:59:49+00:00"
+      },
+      {
+        "price": 836.9,
+        "source": "live",
+        "checked_at": "2026-11-30T22:01:28+00:00"
+      },
+      {
+        "price": 836.9,
+        "source": "live",
+        "checked_at": "2026-11-30T23:34:51+00:00"
       }
     ],
     "ldlc-9060xt-reaper16": [
@@ -33,12 +53,17 @@
       {
         "price": 930.95,
         "source": "live",
-        "checked_at": "2026-11-30T21:45:26+00:00"
+        "checked_at": "2026-11-30T21:59:49+00:00"
       },
       {
         "price": 930.95,
         "source": "live",
-        "checked_at": "2026-11-30T22:19:18+00:00"
+        "checked_at": "2026-11-30T22:01:28+00:00"
+      },
+      {
+        "price": 930.95,
+        "source": "live",
+        "checked_at": "2026-11-30T23:34:51+00:00"
       }
     ],
     "ldlc-9060xt-challenger16": [
@@ -50,12 +75,17 @@
       {
         "price": 950.95,
         "source": "live",
-        "checked_at": "2026-11-30T21:45:26+00:00"
+        "checked_at": "2026-11-30T21:59:49+00:00"
       },
       {
         "price": 950.95,
         "source": "live",
-        "checked_at": "2026-11-30T22:19:18+00:00"
+        "checked_at": "2026-11-30T22:01:28+00:00"
+      },
+      {
+        "price": 950.95,
+        "source": "live",
+        "checked_at": "2026-11-30T23:34:51+00:00"
       }
     ],
     "neo-5060ti-msi16": [
@@ -67,7 +97,17 @@
       {
         "price": 863.9,
         "source": "live",
-        "checked_at": "2026-11-30T21:45:26+00:00"
+        "checked_at": "2026-11-30T21:59:49+00:00"
+      },
+      {
+        "price": 863.9,
+        "source": "live",
+        "checked_at": "2026-11-30T22:01:28+00:00"
+      },
+      {
+        "price": 863.9,
+        "source": "live",
+        "checked_at": "2026-11-30T23:34:51+00:00"
       }
     ],
     "neo-5060ti-pny16": [
@@ -79,7 +119,17 @@
       {
         "price": 898.99,
         "source": "live",
-        "checked_at": "2026-11-30T21:45:26+00:00"
+        "checked_at": "2026-11-30T21:59:49+00:00"
+      },
+      {
+        "price": 898.99,
+        "source": "live",
+        "checked_at": "2026-11-30T22:01:28+00:00"
+      },
+      {
+        "price": 898.99,
+        "source": "live",
+        "checked_at": "2026-11-30T23:34:51+00:00"
       }
     ],
     "life-5060ti-asus16": [
@@ -91,12 +141,17 @@
       {
         "price": 899.0,
         "source": "live",
-        "checked_at": "2026-11-30T21:45:26+00:00"
+        "checked_at": "2026-11-30T21:59:49+00:00"
       },
       {
         "price": 899.0,
         "source": "live",
-        "checked_at": "2026-11-30T22:19:18+00:00"
+        "checked_at": "2026-11-30T22:01:28+00:00"
+      },
+      {
+        "price": 899.0,
+        "source": "live",
+        "checked_at": "2026-11-30T23:34:51+00:00"
       }
     ],
     "ldlc-5060ti-gainward16": [
@@ -108,12 +163,17 @@
       {
         "price": 1028.95,
         "source": "live",
-        "checked_at": "2026-11-30T21:45:26+00:00"
+        "checked_at": "2026-11-30T21:59:49+00:00"
       },
       {
         "price": 1028.95,
         "source": "live",
-        "checked_at": "2026-11-30T22:19:18+00:00"
+        "checked_at": "2026-11-30T22:01:28+00:00"
+      },
+      {
+        "price": 1028.95,
+        "source": "live",
+        "checked_at": "2026-11-30T23:34:51+00:00"
       }
     ],
     "neo-arc-b580": [
@@ -125,7 +185,17 @@
       {
         "price": 509.89,
         "source": "live",
-        "checked_at": "2026-11-30T21:45:26+00:00"
+        "checked_at": "2026-11-30T21:59:50+00:00"
+      },
+      {
+        "price": 509.89,
+        "source": "live",
+        "checked_at": "2026-11-30T22:01:28+00:00"
+      },
+      {
+        "price": 509.89,
+        "source": "live",
+        "checked_at": "2026-11-30T23:34:51+00:00"
       }
     ],
     "neo-9070gre-gigabyte": [
@@ -137,7 +207,17 @@
       {
         "price": 799.0,
         "source": "live",
-        "checked_at": "2026-11-30T21:45:26+00:00"
+        "checked_at": "2026-11-30T21:59:50+00:00"
+      },
+      {
+        "price": 799.0,
+        "source": "live",
+        "checked_at": "2026-11-30T22:01:29+00:00"
+      },
+      {
+        "price": 799.0,
+        "source": "live",
+        "checked_at": "2026-11-30T23:34:52+00:00"
       }
     ],
     "ldlc-9070gre-asrock": [
@@ -149,12 +229,17 @@
       {
         "price": 969.95,
         "source": "live",
-        "checked_at": "2026-11-30T21:45:26+00:00"
+        "checked_at": "2026-11-30T21:59:50+00:00"
       },
       {
         "price": 969.95,
         "source": "live",
-        "checked_at": "2026-11-30T22:19:18+00:00"
+        "checked_at": "2026-11-30T22:01:29+00:00"
+      },
+      {
+        "price": 969.95,
+        "source": "live",
+        "checked_at": "2026-11-30T23:34:52+00:00"
       }
     ],
     "life-9070xt-asrock16": [
@@ -166,12 +251,17 @@
       {
         "price": 772.91,
         "source": "live",
-        "checked_at": "2026-11-30T21:45:26+00:00"
+        "checked_at": "2026-11-30T21:59:50+00:00"
       },
       {
         "price": 772.91,
         "source": "live",
-        "checked_at": "2026-11-30T22:19:18+00:00"
+        "checked_at": "2026-11-30T22:01:29+00:00"
+      },
+      {
+        "price": 772.91,
+        "source": "live",
+        "checked_at": "2026-11-30T23:34:52+00:00"
       }
     ],
     "neo-9070-gigabyte16": [
@@ -183,7 +273,17 @@
       {
         "price": 1065.9,
         "source": "live",
-        "checked_at": "2026-11-30T21:45:27+00:00"
+        "checked_at": "2026-11-30T21:59:50+00:00"
+      },
+      {
+        "price": 1065.9,
+        "source": "live",
+        "checked_at": "2026-11-30T22:01:29+00:00"
+      },
+      {
+        "price": 1065.9,
+        "source": "live",
+        "checked_at": "2026-11-30T23:34:52+00:00"
       }
     ],
     "ldlc-9070-asrock16": [
@@ -195,12 +295,17 @@
       {
         "price": 1107.95,
         "source": "live",
-        "checked_at": "2026-11-30T21:45:27+00:00"
+        "checked_at": "2026-11-30T21:59:50+00:00"
       },
       {
         "price": 1107.95,
         "source": "live",
-        "checked_at": "2026-11-30T22:19:18+00:00"
+        "checked_at": "2026-11-30T22:01:29+00:00"
+      },
+      {
+        "price": 1107.95,
+        "source": "live",
+        "checked_at": "2026-11-30T23:34:52+00:00"
       }
     ],
     "neo-5070-zotac12": [
@@ -212,7 +317,17 @@
       {
         "price": 1098.99,
         "source": "live",
-        "checked_at": "2026-11-30T21:45:27+00:00"
+        "checked_at": "2026-11-30T21:59:50+00:00"
+      },
+      {
+        "price": 1098.99,
+        "source": "live",
+        "checked_at": "2026-11-30T22:01:29+00:00"
+      },
+      {
+        "price": 1098.99,
+        "source": "live",
+        "checked_at": "2026-11-30T23:34:52+00:00"
       }
     ],
     "ldlc-5070-gigabyte12": [
@@ -224,12 +339,17 @@
       {
         "price": 1097.95,
         "source": "live",
-        "checked_at": "2026-11-30T21:45:27+00:00"
+        "checked_at": "2026-11-30T21:59:50+00:00"
       },
       {
         "price": 1097.95,
         "source": "live",
-        "checked_at": "2026-11-30T22:19:19+00:00"
+        "checked_at": "2026-11-30T22:01:29+00:00"
+      },
+      {
+        "price": 1097.95,
+        "source": "live",
+        "checked_at": "2026-11-30T23:34:52+00:00"
       }
     ],
     "neo-psu-rm750e": [
@@ -241,7 +361,17 @@
       {
         "price": 65.9,
         "source": "live",
-        "checked_at": "2026-11-30T21:45:27+00:00"
+        "checked_at": "2026-11-30T21:59:51+00:00"
+      },
+      {
+        "price": 65.9,
+        "source": "live",
+        "checked_at": "2026-11-30T22:01:29+00:00"
+      },
+      {
+        "price": 124.9,
+        "source": "live",
+        "checked_at": "2026-11-30T23:34:52+00:00"
       }
     ],
     "life-psu-rm750e": [
@@ -253,12 +383,17 @@
       {
         "price": 126.72,
         "source": "live",
-        "checked_at": "2026-11-30T21:45:27+00:00"
+        "checked_at": "2026-11-30T21:59:51+00:00"
       },
       {
         "price": 126.72,
         "source": "live",
-        "checked_at": "2026-11-30T22:19:19+00:00"
+        "checked_at": "2026-11-30T22:01:29+00:00"
+      },
+      {
+        "price": 126.72,
+        "source": "live",
+        "checked_at": "2026-11-30T23:34:52+00:00"
       }
     ],
     "ldlc-psu-rm750e": [
@@ -270,12 +405,17 @@
       {
         "price": 107.95,
         "source": "live",
-        "checked_at": "2026-11-30T21:45:28+00:00"
+        "checked_at": "2026-11-30T21:59:51+00:00"
       },
       {
         "price": 107.95,
         "source": "live",
-        "checked_at": "2026-11-30T22:19:19+00:00"
+        "checked_at": "2026-11-30T22:01:29+00:00"
+      },
+      {
+        "price": 107.95,
+        "source": "live",
+        "checked_at": "2026-11-30T23:34:53+00:00"
       }
     ],
     "ldlc-psu-rm750e-reacond": [
@@ -287,12 +427,17 @@
       {
         "price": 107.95,
         "source": "live",
-        "checked_at": "2026-11-30T21:45:28+00:00"
+        "checked_at": "2026-11-30T21:59:51+00:00"
       },
       {
         "price": 107.95,
         "source": "live",
-        "checked_at": "2026-11-30T22:19:19+00:00"
+        "checked_at": "2026-11-30T22:01:30+00:00"
+      },
+      {
+        "price": 107.95,
+        "source": "live",
+        "checked_at": "2026-11-30T23:34:53+00:00"
       }
     ],
     "life-psu-a750gl": [
@@ -304,12 +449,17 @@
       {
         "price": 116.63,
         "source": "live",
-        "checked_at": "2026-11-30T21:45:28+00:00"
+        "checked_at": "2026-11-30T21:59:51+00:00"
       },
       {
         "price": 116.63,
         "source": "live",
-        "checked_at": "2026-11-30T22:19:19+00:00"
+        "checked_at": "2026-11-30T22:01:30+00:00"
+      },
+      {
+        "price": 116.63,
+        "source": "live",
+        "checked_at": "2026-11-30T23:34:53+00:00"
       }
     ],
     "ldlc-psu-a750gls": [
@@ -321,12 +471,17 @@
       {
         "price": 99.9,
         "source": "live",
-        "checked_at": "2026-11-30T21:45:28+00:00"
+        "checked_at": "2026-11-30T21:59:51+00:00"
       },
       {
         "price": 99.9,
         "source": "live",
-        "checked_at": "2026-11-30T22:19:20+00:00"
+        "checked_at": "2026-11-30T22:01:30+00:00"
+      },
+      {
+        "price": 116.95,
+        "source": "live",
+        "checked_at": "2026-11-30T23:34:53+00:00"
       }
     ],
     "ldlc-psu-a750gl": [
@@ -338,12 +493,17 @@
       {
         "price": 107.95,
         "source": "live",
-        "checked_at": "2026-11-30T21:45:28+00:00"
+        "checked_at": "2026-11-30T21:59:51+00:00"
       },
       {
         "price": 107.95,
         "source": "live",
-        "checked_at": "2026-11-30T22:19:20+00:00"
+        "checked_at": "2026-11-30T22:01:30+00:00"
+      },
+      {
+        "price": 107.95,
+        "source": "live",
+        "checked_at": "2026-11-30T23:34:53+00:00"
       }
     ],
     "ldlc-psu-bequiet-13m": [
@@ -355,12 +515,17 @@
       {
         "price": 107.95,
         "source": "live",
-        "checked_at": "2026-11-30T21:45:28+00:00"
+        "checked_at": "2026-11-30T21:59:51+00:00"
       },
       {
         "price": 107.95,
         "source": "live",
-        "checked_at": "2026-11-30T22:19:20+00:00"
+        "checked_at": "2026-11-30T22:01:30+00:00"
+      },
+      {
+        "price": 107.95,
+        "source": "live",
+        "checked_at": "2026-11-30T23:34:53+00:00"
       }
     ],
     "ldlc-psu-cm-v3": [
@@ -372,12 +537,17 @@
       {
         "price": 71.95,
         "source": "live",
-        "checked_at": "2026-11-30T21:45:28+00:00"
+        "checked_at": "2026-11-30T21:59:51+00:00"
       },
       {
         "price": 71.95,
         "source": "live",
-        "checked_at": "2026-11-30T22:19:20+00:00"
+        "checked_at": "2026-11-30T22:01:30+00:00"
+      },
+      {
+        "price": 71.95,
+        "source": "live",
+        "checked_at": "2026-11-30T23:34:53+00:00"
       }
     ],
     "ldlc-psu-cm-gx2": [
@@ -389,12 +559,17 @@
       {
         "price": 94.5,
         "source": "live",
-        "checked_at": "2026-11-30T21:45:28+00:00"
+        "checked_at": "2026-11-30T21:59:51+00:00"
       },
       {
         "price": 94.5,
         "source": "live",
-        "checked_at": "2026-11-30T22:19:20+00:00"
+        "checked_at": "2026-11-30T22:01:30+00:00"
+      },
+      {
+        "price": 94.5,
+        "source": "live",
+        "checked_at": "2026-11-30T23:34:53+00:00"
       }
     ],
     "neo-psu-cm-elite": [
@@ -406,7 +581,346 @@
       {
         "price": 81.9,
         "source": "live",
-        "checked_at": "2026-11-30T21:45:28+00:00"
+        "checked_at": "2026-11-30T21:59:51+00:00"
+      },
+      {
+        "price": 81.9,
+        "source": "live",
+        "checked_at": "2026-11-30T22:01:30+00:00"
+      },
+      {
+        "price": 81.9,
+        "source": "live",
+        "checked_at": "2026-11-30T23:34:53+00:00"
+      }
+    ],
+    "cool-9060xt-asus16": [
+      {
+        "price": 799.95,
+        "source": "live",
+        "checked_at": "2026-11-30T21:59:49+00:00"
+      },
+      {
+        "price": 799.95,
+        "source": "live",
+        "checked_at": "2026-11-30T22:01:28+00:00"
+      },
+      {
+        "price": 799.95,
+        "source": "live",
+        "checked_at": "2026-11-30T23:34:51+00:00"
+      }
+    ],
+    "pcbox-9060xt-gigabyte16": [
+      {
+        "price": 923.98,
+        "source": "live",
+        "checked_at": "2026-11-30T21:59:49+00:00"
+      },
+      {
+        "price": 923.98,
+        "source": "live",
+        "checked_at": "2026-11-30T22:01:28+00:00"
+      },
+      {
+        "price": 923.98,
+        "source": "live",
+        "checked_at": "2026-11-30T23:34:51+00:00"
+      }
+    ],
+    "pccomp-9060xt-reaper16": [
+      {
+        "price": 749.99,
+        "source": "live",
+        "checked_at": "2026-11-30T21:59:49+00:00"
+      },
+      {
+        "price": 749.99,
+        "source": "live",
+        "checked_at": "2026-11-30T22:01:28+00:00"
+      },
+      {
+        "price": 749.99,
+        "source": "live",
+        "checked_at": "2026-11-30T23:34:51+00:00"
+      }
+    ],
+    "cool-5060ti-asus16": [
+      {
+        "price": 899.95,
+        "source": "live",
+        "checked_at": "2026-11-30T21:59:49+00:00"
+      },
+      {
+        "price": 899.95,
+        "source": "live",
+        "checked_at": "2026-11-30T22:01:28+00:00"
+      },
+      {
+        "price": 899.95,
+        "source": "live",
+        "checked_at": "2026-11-30T23:34:51+00:00"
+      }
+    ],
+    "pcbox-5060ti-asus16": [
+      {
+        "price": 935.43,
+        "source": "live",
+        "checked_at": "2026-11-30T21:59:49+00:00"
+      },
+      {
+        "price": 935.43,
+        "source": "live",
+        "checked_at": "2026-11-30T22:01:28+00:00"
+      },
+      {
+        "price": 935.43,
+        "source": "live",
+        "checked_at": "2026-11-30T23:34:51+00:00"
+      }
+    ],
+    "dynos-5060ti-gigabyte16": [
+      {
+        "price": 954.74,
+        "source": "live",
+        "checked_at": "2026-11-30T21:59:49+00:00"
+      },
+      {
+        "price": 954.74,
+        "source": "live",
+        "checked_at": "2026-11-30T22:01:28+00:00"
+      },
+      {
+        "price": 954.74,
+        "source": "live",
+        "checked_at": "2026-11-30T23:34:51+00:00"
+      }
+    ],
+    "pccomp-5060ti-pny16": [
+      {
+        "price": 859.99,
+        "source": "live",
+        "checked_at": "2026-11-30T21:59:49+00:00"
+      },
+      {
+        "price": 859.99,
+        "source": "live",
+        "checked_at": "2026-11-30T22:01:28+00:00"
+      },
+      {
+        "price": 859.99,
+        "source": "live",
+        "checked_at": "2026-11-30T23:34:51+00:00"
+      }
+    ],
+    "cool-9070gre-reaper": [
+      {
+        "price": 749.95,
+        "source": "live",
+        "checked_at": "2026-11-30T21:59:50+00:00"
+      },
+      {
+        "price": 749.95,
+        "source": "live",
+        "checked_at": "2026-11-30T22:01:28+00:00"
+      },
+      {
+        "price": 749.95,
+        "source": "live",
+        "checked_at": "2026-11-30T23:34:51+00:00"
+      }
+    ],
+    "pccomp-reacond-gpus": [
+      {
+        "price": 1009.0,
+        "source": "live",
+        "checked_at": "2026-11-30T21:59:50+00:00"
+      }
+    ],
+    "cool-psu-rm750e": [
+      {
+        "price": 84.95,
+        "source": "live",
+        "checked_at": "2026-11-30T21:59:50+00:00"
+      },
+      {
+        "price": 84.95,
+        "source": "live",
+        "checked_at": "2026-11-30T22:01:29+00:00"
+      },
+      {
+        "price": 159.95,
+        "source": "live",
+        "checked_at": "2026-11-30T23:34:52+00:00"
+      }
+    ],
+    "pcbox-psu-bequiet-12": [
+      {
+        "price": 114.24,
+        "source": "live",
+        "checked_at": "2026-11-30T21:59:51+00:00"
+      },
+      {
+        "price": 114.24,
+        "source": "live",
+        "checked_at": "2026-11-30T22:01:30+00:00"
+      },
+      {
+        "price": 114.24,
+        "source": "live",
+        "checked_at": "2026-11-30T23:34:53+00:00"
+      }
+    ],
+    "dyn-9dfa7933": [
+      {
+        "price": 652.95,
+        "source": "refurb_scan",
+        "checked_at": "2026-11-30T21:59:53+00:00"
+      },
+      {
+        "price": 652.95,
+        "source": "refurb_scan",
+        "checked_at": "2026-11-30T22:01:35+00:00"
+      },
+      {
+        "price": 652.95,
+        "source": "refurb_scan",
+        "checked_at": "2026-11-30T23:34:55+00:00"
+      }
+    ],
+    "dyn-60bd6da6": [
+      {
+        "price": 865.95,
+        "source": "refurb_scan",
+        "checked_at": "2026-11-30T21:59:53+00:00"
+      },
+      {
+        "price": 865.95,
+        "source": "refurb_scan",
+        "checked_at": "2026-11-30T22:01:35+00:00"
+      }
+    ],
+    "dyn-3e411fd9": [
+      {
+        "price": 776.95,
+        "source": "refurb_scan",
+        "checked_at": "2026-11-30T21:59:53+00:00"
+      },
+      {
+        "price": 776.95,
+        "source": "refurb_scan",
+        "checked_at": "2026-11-30T22:01:35+00:00"
+      }
+    ],
+    "dyn-2fe9bf18": [
+      {
+        "price": 717.95,
+        "source": "refurb_scan",
+        "checked_at": "2026-11-30T21:59:53+00:00"
+      },
+      {
+        "price": 717.95,
+        "source": "refurb_scan",
+        "checked_at": "2026-11-30T22:01:35+00:00"
+      },
+      {
+        "price": 717.95,
+        "source": "refurb_scan",
+        "checked_at": "2026-11-30T23:34:55+00:00"
+      }
+    ],
+    "dyn-42a0a07b": [
+      {
+        "price": 621.95,
+        "source": "refurb_scan",
+        "checked_at": "2026-11-30T21:59:54+00:00"
+      },
+      {
+        "price": 621.95,
+        "source": "refurb_scan",
+        "checked_at": "2026-11-30T22:01:36+00:00"
+      },
+      {
+        "price": 621.95,
+        "source": "refurb_scan",
+        "checked_at": "2026-11-30T23:34:56+00:00"
+      }
+    ],
+    "dyn-4e5aea79": [
+      {
+        "price": 678.96,
+        "source": "refurb_scan",
+        "checked_at": "2026-11-30T21:59:54+00:00"
+      },
+      {
+        "price": 678.96,
+        "source": "refurb_scan",
+        "checked_at": "2026-11-30T22:01:36+00:00"
+      },
+      {
+        "price": 678.96,
+        "source": "refurb_scan",
+        "checked_at": "2026-11-30T23:34:56+00:00"
+      }
+    ],
+    "pccomp-9060xt-pulse16": [
+      {
+        "price": 795.95,
+        "source": "live",
+        "checked_at": "2026-11-30T22:01:29+00:00"
+      },
+      {
+        "price": 795.95,
+        "source": "live",
+        "checked_at": "2026-11-30T23:34:52+00:00"
+      }
+    ],
+    "pcbox-5060ti-zotac16": [
+      {
+        "price": 980.89,
+        "source": "live",
+        "checked_at": "2026-11-30T22:01:29+00:00"
+      },
+      {
+        "price": 980.89,
+        "source": "live",
+        "checked_at": "2026-11-30T23:34:52+00:00"
+      }
+    ],
+    "dyn-6c161dbc": [
+      {
+        "price": 1009.0,
+        "source": "refurb_scan",
+        "checked_at": "2026-11-30T22:01:34+00:00"
+      },
+      {
+        "price": 1009.0,
+        "source": "refurb_scan",
+        "checked_at": "2026-11-30T23:34:55+00:00"
+      }
+    ],
+    "dyn-c2ac62f4": [
+      {
+        "price": 9999.0,
+        "source": "refurb_scan",
+        "checked_at": "2026-11-30T22:01:34+00:00"
+      },
+      {
+        "price": 9999.0,
+        "source": "refurb_scan",
+        "checked_at": "2026-11-30T23:34:55+00:00"
+      }
+    ],
+    "dyn-13e48947": [
+      {
+        "price": 9999.0,
+        "source": "refurb_scan",
+        "checked_at": "2026-11-30T22:01:34+00:00"
+      },
+      {
+        "price": 9999.0,
+        "source": "refurb_scan",
+        "checked_at": "2026-11-30T23:34:55+00:00"
       }
     ]
   },
@@ -414,6 +928,10 @@
     "ldlc-psu-cm-v3": {
       "level": "steal",
       "price": 71.95
+    },
+    "neo-psu-cm-elite": {
+      "level": "good",
+      "price": 81.9
     }
   }
 }

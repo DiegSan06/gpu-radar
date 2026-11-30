@@ -1,4 +1,4 @@
-"""Local HTTP server for the GPU & 750W PSU Deal Radar."""
+"""Local HTTP server for the GPU & 750W PSU Deal Radar v3."""
 
 from __future__ import annotations
 
@@ -14,13 +14,17 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 from tracker import (
+    add_custom_tracker_entry,
+    classify_domain_trust,
     configure_telegram,
     export_static_site,
     get_dashboard_payload,
     refresh_all_prices,
+    remove_tracker_entry,
     save_alerts,
     save_manual_price,
     send_telegram_message,
+    sync_changes_to_github,
 )
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -32,10 +36,16 @@ _REFRESH_LOCK = threading.Lock()
 class DashboardHandler(BaseHTTPRequestHandler):
     """Serve static frontend files and JSON price APIs."""
 
-    server_version = "HardwareDealRadar/2.0"
+    server_version = "HardwareDealRadar/3.0"
 
     def log_message(self, format: str, *args) -> None:  # noqa: A002
         return
+
+    def _read_json(self, max_bytes: int = 32768) -> dict:
+        length = int(self.headers.get("Content-Length", "0"))
+        if length <= 0 or length > max_bytes:
+            raise ValueError("Cuerpo de petición vacío o demasiado grande")
+        return json.loads(self.rfile.read(length).decode("utf-8"))
 
     def _send_json(self, payload: dict, status: int = HTTPStatus.OK) -> None:
         body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
@@ -94,6 +104,12 @@ class DashboardHandler(BaseHTTPRequestHandler):
             self._send_json(payload)
             return
 
+        if path == "/api/check-domain":
+            qs = parse_qs(parsed.query)
+            q = qs.get("q", [""])[0]
+            self._send_json(classify_domain_trust(q))
+            return
+
         if path == "/api/health":
             self._send_json({"ok": True})
             return
@@ -110,16 +126,61 @@ class DashboardHandler(BaseHTTPRequestHandler):
             self._send_json(payload)
             return
 
-        if parsed.path == "/api/manual-price":
-            length = int(self.headers.get("Content-Length", "0"))
-            if length <= 0 or length > 8192:
-                self._send_json({"error": "Cuerpo de petición inválido"}, status=HTTPStatus.BAD_REQUEST)
-                return
+        if parsed.path == "/api/stores/add":
             try:
-                data = json.loads(self.rfile.read(length).decode("utf-8"))
+                data = self._read_json()
+                url = str(data.get("url", "")).strip()
+                entry_type = str(data.get("entry_type", "product")).strip()
+                group_id = str(data.get("group_id", "auto")).strip()
+                condition = str(data.get("condition", "Nueva")).strip()
+                title = str(data.get("title", "")).strip()
+                keyword_filter = str(data.get("keyword_filter", "")).strip()
+                with _REFRESH_LOCK:
+                    payload = add_custom_tracker_entry(
+                        url=url,
+                        entry_type=entry_type,
+                        group_id=group_id,
+                        condition=condition,
+                        title=title,
+                        keyword_filter=keyword_filter,
+                    )
+                    export_static_site(DOCS_DIR, payload)
+                self._send_json(payload)
+            except Exception as exc:
+                self._send_json({"error": str(exc)}, status=HTTPStatus.BAD_REQUEST)
+            return
+
+        if parsed.path == "/api/stores/delete":
+            try:
+                data = self._read_json()
+                entry_id = str(data.get("id", "")).strip()
+                if not entry_id:
+                    raise ValueError("Falta el identificador del enlace")
+                removed = remove_tracker_entry(entry_id)
+                if not removed:
+                    self._send_json({"error": "No se encontró ese enlace en el catálogo"}, status=HTTPStatus.NOT_FOUND)
+                    return
+                payload = get_dashboard_payload()
+                export_static_site(DOCS_DIR, payload)
+                self._send_json(payload)
+            except Exception as exc:
+                self._send_json({"error": str(exc)}, status=HTTPStatus.BAD_REQUEST)
+            return
+
+        if parsed.path == "/api/cloud/push":
+            try:
+                res = sync_changes_to_github()
+                self._send_json(res)
+            except Exception as exc:
+                self._send_json({"error": str(exc)}, status=HTTPStatus.BAD_REQUEST)
+            return
+
+        if parsed.path == "/api/manual-price":
+            try:
+                data = self._read_json()
                 store_id = str(data.get("store_id", "")).strip()
                 price = float(data.get("price"))
-            except (ValueError, TypeError, json.JSONDecodeError):
+            except Exception:
                 self._send_json({"error": "ID o precio numérico inválido"}, status=HTTPStatus.BAD_REQUEST)
                 return
 
@@ -138,12 +199,8 @@ class DashboardHandler(BaseHTTPRequestHandler):
             return
 
         if parsed.path == "/api/alerts":
-            length = int(self.headers.get("Content-Length", "0"))
-            if length <= 0 or length > 32768:
-                self._send_json({"error": "Cuerpo de petición inválido"}, status=HTTPStatus.BAD_REQUEST)
-                return
             try:
-                data = json.loads(self.rfile.read(length).decode("utf-8"))
+                data = self._read_json()
                 if "alerts" in data and isinstance(data["alerts"], dict):
                     updates = data["alerts"]
                 elif "group_id" in data:
@@ -155,7 +212,7 @@ class DashboardHandler(BaseHTTPRequestHandler):
                     }
                 else:
                     raise ValueError("Formato no reconocido")
-            except (ValueError, TypeError, KeyError, json.JSONDecodeError):
+            except Exception:
                 self._send_json({"error": "Umbrales numéricos inválidos"}, status=HTTPStatus.BAD_REQUEST)
                 return
 
@@ -166,26 +223,17 @@ class DashboardHandler(BaseHTTPRequestHandler):
             return
 
         if parsed.path == "/api/telegram/config":
-            length = int(self.headers.get("Content-Length", "0"))
-            if length <= 0 or length > 8192:
-                self._send_json({"error": "Cuerpo de petición inválido"}, status=HTTPStatus.BAD_REQUEST)
-                return
             try:
-                data = json.loads(self.rfile.read(length).decode("utf-8"))
+                data = self._read_json()
                 bot_token = str(data.get("bot_token", "")).strip()
                 chat_id = str(data.get("chat_id", "")).strip()
                 enabled = bool(data.get("enabled", True))
                 send_test = bool(data.get("send_test", False))
-            except (ValueError, TypeError, json.JSONDecodeError):
-                self._send_json({"error": "JSON inválido"}, status=HTTPStatus.BAD_REQUEST)
-                return
-
-            try:
                 configure_telegram(bot_token, chat_id, enabled=enabled)
                 if send_test:
                     send_telegram_message(
-                        "✅ Radar de Chollos GPU & Fuentes 750W conectado!\n"
-                        "Recibirás avisos de '👀 Buen precio' y alertas urgentes '🚨 COMPRA INSTANTÁNEA' para cada modelo."
+                        "✅ Radar Sniper v3 conectado!\n"
+                        "Vigilando GPUs (Nuevas + Reacondicionadas) y Fuentes 750W con alertas de doble nivel."
                     )
             except Exception as exc:
                 self._send_json({"error": str(exc)}, status=HTTPStatus.BAD_REQUEST)
@@ -197,7 +245,7 @@ class DashboardHandler(BaseHTTPRequestHandler):
         if parsed.path == "/api/telegram/test":
             try:
                 send_telegram_message(
-                    "🔔 Alerta de prueba — Tu Radar de Chollos GPU (Nuevas + Reacondicionadas) y Fuentes 750W está operativo!"
+                    "🔔 Alerta de prueba — Tu Radar Sniper v3 de GPUs y Fuentes 750W está operativo!"
                 )
             except Exception as exc:
                 self._send_json({"error": str(exc)}, status=HTTPStatus.BAD_REQUEST)
@@ -228,11 +276,11 @@ def _safe_refresh() -> None:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="GPU & 750W PSU Live Deal Radar")
+    parser = argparse.ArgumentParser(description="GPU & 750W PSU Live Deal Radar v3")
     parser.add_argument("--host", default=os.environ.get("HOST", "127.0.0.1"))
     parser.add_argument("--port", type=int, default=int(os.environ.get("PORT", "8765")))
-    parser.add_argument("--interval", type=int, default=900, help="Intervalo de refresco en segundos")
-    parser.add_argument("--open", action="store_true", help="Abrir el navegador automáticamente")
+    parser.add_argument("--interval", type=int, default=900)
+    parser.add_argument("--open", action="store_true")
     args = parser.parse_args()
 
     threading.Thread(target=_safe_refresh, daemon=True).start()
@@ -247,7 +295,7 @@ def main() -> None:
 
     server = ThreadingHTTPServer((args.host, args.port), DashboardHandler)
     url = f"http://{args.host}:{args.port}"
-    print(f"Radar de Chollos GPU & Fuentes 750W activo en {url}")
+    print(f"Radar de Chollos v3 activo en {url}")
     if args.open:
         threading.Timer(0.8, lambda: webbrowser.open(url)).start()
 

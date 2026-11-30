@@ -1,4 +1,4 @@
-"""Live GPU & 750W PSU Deal Radar — Hybrid Local (SQLite) + Cloud (GitHub Actions/Pages) Engine."""
+"""Live GPU & 750W PSU Deal Radar v3 — Custom URL/Search Manager, Store Trust DB, Cloud Sync."""
 
 from __future__ import annotations
 
@@ -11,6 +11,7 @@ import os
 import re
 import shutil
 import sqlite3
+import subprocess
 import threading
 import urllib.error
 import urllib.request
@@ -18,7 +19,7 @@ from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
-from urllib.parse import urljoin
+from urllib.parse import urljoin, urlparse
 
 from bs4 import BeautifulSoup
 
@@ -36,45 +37,338 @@ HEADERS = {
         "AppleWebKit/537.36 (KHTML, like Gecko) "
         "Chrome/131.0.0.0 Safari/537.36"
     ),
-    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
     "Accept-Language": "es-ES,es;q=0.9,en;q=0.8",
+    "Upgrade-Insecure-Requests": "1",
+    "Sec-Fetch-Dest": "document",
+    "Sec-Fetch-Mode": "navigate",
+    "Sec-Fetch-Site": "none",
+    "Sec-Fetch-User": "?1",
 }
 
 _DB_LOCK = threading.Lock()
+_CATALOG_LOCK = threading.Lock()
+
+# Physical & electrical compatibility limits for the user's exact PC build
+PC_COMPAT_PROFILE: dict[str, Any] = {
+    "case": "Nox Hummer MC 2.0",
+    "max_gpu_length_mm": 355,   # 380 mm oficiales menos ~25 mm de margen por ventilador frontal
+    "hard_case_limit_mm": 380,
+    "max_gpu_width_mm": 145,    # Phantom Spirit 120 EVO (157 mm) toca el lateral -> dejar margen para cable PCIe
+    "max_psu_rec_watts": 750,   # Pensado para fuente 750W 80+ Gold ATX 3.1
+    "motherboard": "ASUS TUF Gaming B550M-Plus (mATX · PCIe 4.0 x16)",
+    "cpu": "AMD Ryzen 7 5700X",
+    "cooler": "Thermalright Phantom Spirit 120 EVO",
+    "blocked_keywords": [
+        "waterforce",
+        "waterblock",
+        "liquid",
+        "hydro copper",
+        "frostbite",
+        "bloque de agua",
+        "egpu",
+        "externa",
+        "external",
+        "mxm",
+        "rtx 4090",
+        "rtx 5090",
+        "rtx 5080",
+        "rx 7900 xtx",
+    ],
+}
+
+# Official Spanish Hardware Store & Marketplace Trust Directory
+TRUSTED_STORES_DB: list[dict[str, Any]] = [
+    {
+        "domain": "neobyte.es",
+        "name": "Neobyte",
+        "trust_tier": "direct",
+        "type_label": "🟢 Tienda Oficial · 100% Venta Directa",
+        "shipping_default": 5.89,
+        "accent": "#00d4ff",
+        "new_warranty": "3 años legales en España tramitados directo con Neobyte (tienda física en Barcelona).",
+        "refurb_note": "Sus reacondicionados son unidades revisadas por ellos mismos con garantía oficial.",
+        "warning": "Ninguno: NO tiene marketplace de vendedores externos. Todo lo vende y envía Neobyte.",
+    },
+    {
+        "domain": "coolmod.com",
+        "name": "Coolmod",
+        "trust_tier": "direct",
+        "type_label": "🟢 Tienda Oficial · 100% Venta Directa",
+        "shipping_default": 3.94,
+        "accent": "#a855f7",
+        "new_warranty": "3 años legales en España gestionados directamente con Coolmod (Castellón).",
+        "refurb_note": "Sección muy potente de GPUs reacondicionadas (devoluciones/exposición testadas con garantía).",
+        "warning": "Ninguno: NO tiene marketplace externo. Solo vigila la fecha estimada de entrega de cada artículo.",
+    },
+    {
+        "domain": "lifeinformatica.com",
+        "name": "LIFE Informàtica",
+        "trust_tier": "direct",
+        "type_label": "🟢 Tienda Oficial · 100% Venta Directa",
+        "shipping_default": 6.50,
+        "accent": "#f97316",
+        "new_warranty": "3 años legales en España (tienda histórica en C/ Sepúlveda, Barcelona).",
+        "refurb_note": "Venden unidades únicas reacondicionadas revisadas por su SAT propio.",
+        "warning": "Sin marketplace externo. Evita pagar con PayPal allí porque aplica recargo (~3%); usa tarjeta o Bizum.",
+    },
+    {
+        "domain": "ldlc.com",
+        "name": "LDLC España",
+        "trust_tier": "direct",
+        "type_label": "🟢 Tienda Oficial · 100% Venta Directa",
+        "shipping_default": 0.0,
+        "accent": "#60a5fa",
+        "new_warranty": "3 años de garantía (gigante francés muy fiable con web española y envío gratis ≥50€).",
+        "refurb_note": "Su 'Rincón de oportunidades / Segunda mano' da 2 años de garantía revisada por sus técnicos.",
+        "warning": "Asegúrate de comprar a LDLC directo (envío desde Francia en 48/72h por SEUR/Chronopost).",
+    },
+    {
+        "domain": "pcbox.com",
+        "name": "PCBox",
+        "trust_tier": "direct",
+        "type_label": "🟢 Tienda Oficial · Venta Directa + Tiendas en Madrid",
+        "shipping_default": 0.0,
+        "accent": "#22c55e",
+        "new_warranty": "3 años legales en España y 4 tiendas físicas en Madrid capital para recoger o tramitar garantía.",
+        "refurb_note": "Pocas unidades reacondicionadas, pero venta directa de SISTAC ILS S.L.",
+        "warning": "NO tiene marketplace externo. Envío gratis a partir de 50 €.",
+    },
+    {
+        "domain": "aussar.es",
+        "name": "Aussar",
+        "trust_tier": "direct",
+        "type_label": "🟢 Tienda Oficial · 100% Venta Directa",
+        "shipping_default": 5.95,
+        "accent": "#14b8a6",
+        "new_warranty": "3 años legales en España. Famosa por su excelente embalaje y atención postventa.",
+        "refurb_note": "Ocasionalmente liquidan componentes testados en taller propio.",
+        "warning": "Ninguno: venta 100% directa sin terceros.",
+    },
+    {
+        "domain": "izarmicro.net",
+        "name": "IzarMicro",
+        "trust_tier": "direct",
+        "type_label": "🟢 Tienda Oficial · 100% Venta Directa",
+        "shipping_default": 6.90,
+        "accent": "#38bdf8",
+        "new_warranty": "3 años legales en España. Tienda veterana de máxima reputación en trato postventa.",
+        "refurb_note": "Catálogo pequeño pero trato muy serio.",
+        "warning": "Ninguno: venta 100% propia.",
+    },
+    {
+        "domain": "dynos.es",
+        "name": "Dynos",
+        "trust_tier": "direct",
+        "type_label": "🟢 Tienda Oficial · 100% Venta Directa",
+        "shipping_default": 0.0,
+        "accent": "#eab308",
+        "new_warranty": "3 años legales en España y envío gratis desde 50 € en Península.",
+        "refurb_note": "Su sección Outlet indica explícitamente cuándo un producto es abierto/reacondicionado.",
+        "warning": "Sin vendedores externos.",
+    },
+    {
+        "domain": "caseking.es",
+        "name": "Caseking / Iberia",
+        "trust_tier": "direct",
+        "type_label": "🟢 Distribuidor Oficial Europeo · Venta Directa",
+        "shipping_default": 5.99,
+        "accent": "#ec4899",
+        "new_warranty": "Distribuidor oficial europeo de marcas top (Sapphire, Lian Li, Thermalright, Phanteks).",
+        "refurb_note": "Unidades B-Stock revisadas oficialmente.",
+        "warning": "Sin marketplace externo.",
+    },
+    {
+        "domain": "pccomponentes.com",
+        "name": "PcComponentes",
+        "trust_tier": "hybrid",
+        "type_label": "🟡 Tienda Híbrida · TIENE MARKETPLACE (Revisar vendedor)",
+        "shipping_default": 0.0,
+        "accent": "#fb923c",
+        "new_warranty": "Excelente (3 años + devolución fácil y tienda en C/ Cavanilles, Madrid) SOLO si vende PcComponentes.",
+        "refurb_note": "Muy recomendables en grado 'Como nuevo' (3 años garantía) o 'Seminuevo' (2 años) SI vende PcComponentes.",
+        "warning": "¡OJO! Exige siempre que ponga 'Vendido y enviado por PcComponentes'. Descarta vendedores externos del Marketplace.",
+    },
+    {
+        "domain": "amazon.es",
+        "name": "Amazon España",
+        "trust_tier": "hybrid",
+        "type_label": "🟡 Tienda Híbrida · TIENE MARKETPLACE (Revisar vendedor)",
+        "shipping_default": 0.0,
+        "accent": "#facc15",
+        "new_warranty": "La mejor postventa de España (3 años) SOLO cuando pone 'Vendido y enviado por Amazon'.",
+        "refurb_note": "'Amazon Segunda Mano' (vendido por Amazon) es chollo frecuente, pero graba vídeo al abrir y pasa GPU-Z (anti-cambiazo).",
+        "warning": "¡MUCHO CUIDADO! Descarta 'Amazon US', 'Amazon UK' y vendedores terceros (estafas/importación sin garantía española).",
+    },
+    {
+        "domain": "mediamarkt.es",
+        "name": "MediaMarkt",
+        "trust_tier": "hybrid",
+        "type_label": "🟡 Tienda Híbrida · TIENE MARKETPLACE (Muchos terceros)",
+        "shipping_default": 0.0,
+        "accent": "#ef4444",
+        "new_warranty": "Fiable únicamente cuando pone 'Vendido y enviado por MediaMarkt'.",
+        "refurb_note": "Aceptable solo en venta directa de MediaMarkt con recogida en tienda.",
+        "warning": "El 90% de componentes de PC sueltos en su web son de vendedores externos del Marketplace (descartar).",
+    },
+    {
+        "domain": "elcorteingles.es",
+        "name": "El Corte Inglés",
+        "trust_tier": "hybrid",
+        "type_label": "🟡 Tienda Híbrida · Tiene vendedores externos (Plus)",
+        "shipping_default": 5.90,
+        "accent": "#10b981",
+        "new_warranty": "Máxima garantía si pone 'Vendido por El Corte Inglés'.",
+        "refurb_note": "Reacondicionados propios con garantía oficial.",
+        "warning": "Revisa siempre que no ponga 'Vendido por [tercero]' debajo del botón de compra.",
+    },
+    {
+        "domain": "carrefour.es",
+        "name": "Carrefour Online",
+        "trust_tier": "hybrid",
+        "type_label": "🟡 Tienda Híbrida · Mayoría Marketplace en hardware",
+        "shipping_default": 3.95,
+        "accent": "#3b82f6",
+        "new_warranty": "Solo comprar si indica explícitamente 'Vendido por Carrefour'.",
+        "refurb_note": "Evitar reacondicionados de terceros en Carrefour.",
+        "warning": "Casi todas las GPUs listadas en Carrefour.es son de tiendas externas de dudosa postventa.",
+    },
+    {
+        "domain": "miravia.es",
+        "name": "Miravia",
+        "trust_tier": "avoid",
+        "type_label": "🔴 Marketplace Puro · Alto Riesgo en GPUs",
+        "shipping_default": 0.0,
+        "accent": "#ef4444",
+        "new_warranty": "Dependes de cada vendedor externo para tramitar los 3 años.",
+        "refurb_note": "No comprar GPUs reacondicionadas aquí.",
+        "warning": "Es un marketplace puro de terceros. Mucho riesgo de problemas de garantía en gráficas de 400 €.",
+    },
+    {
+        "domain": "aliexpress.com",
+        "name": "AliExpress",
+        "trust_tier": "avoid",
+        "type_label": "🔴 Marketplace Internacional · Evitar para GPUs",
+        "shipping_default": 0.0,
+        "accent": "#ef4444",
+        "new_warranty": "Sin garantía real española de 3 años; alto riesgo de chips minados repintados.",
+        "refurb_note": "Peligro extremo de gráficas recicladas de minería vendidas como nuevas.",
+        "warning": "Descartar por completo para tarjetas gráficas y fuentes de alimentación.",
+    },
+    {
+        "domain": "pixmania.com",
+        "name": "Pixmania",
+        "trust_tier": "avoid",
+        "type_label": "🔴 Marketplace de Terceros (hoy ya no es tienda directa)",
+        "shipping_default": 0.0,
+        "accent": "#ef4444",
+        "new_warranty": "Operado por vendedores externos europeos con postventa difícil.",
+        "refurb_note": "Evitar.",
+        "warning": "Aparece barato en Idealo, pero casi todo lo venden terceros extranjeros.",
+    },
+    {
+        "domain": "wallapop.com",
+        "name": "Wallapop / Segunda mano particular",
+        "trust_tier": "avoid",
+        "type_label": "🔴 Particulares · Sin Garantía Legal de 3 Años",
+        "shipping_default": 5.0,
+        "accent": "#ef4444",
+        "new_warranty": "0 años de garantía de tienda (solo 48h de comprobación de Wallapop).",
+        "refurb_note": "Con presupuesto limitado de estudiante, si una GPU de 350 € muere a los 3 meses pierdes todo el dinero.",
+        "warning": "Mucho más seguro comprar un Reacondicionado Oficial en Coolmod/PcComponentes/LDLC con 2-3 años de garantía.",
+    },
+]
+
+
+def classify_domain_trust(url_or_domain: str) -> dict[str, Any]:
+    """Classify any URL or domain against our Spanish Hardware Store Trust DB."""
+    raw = url_or_domain.strip().lower()
+    if not raw:
+        return {}
+    if "://" in raw:
+        host = urlparse(raw).netloc.lower()
+    else:
+        host = raw.split("/")[0].lower()
+    host = host.removeprefix("www.")
+
+    # Special check for amazon.com / amazon.co.uk
+    if host in {"amazon.com", "amazon.co.uk"}:
+        return {
+            "domain": host,
+            "name": f"Amazon Extranjero ({host})",
+            "trust_tier": "avoid",
+            "type_label": "🔴 Importación Fuera de la UE · Evitar",
+            "shipping_default": 15.0,
+            "accent": "#ef4444",
+            "new_warranty": "Sin los 3 años de garantía legal española y con posibles trámites de aduanas.",
+            "refurb_note": "Evitar.",
+            "warning": "Usa únicamente Amazon.es y verifica que ponga 'Vendido y enviado por Amazon'.",
+        }
+
+    for entry in TRUSTED_STORES_DB:
+        dom = entry["domain"]
+        if host == dom or host.endswith("." + dom):
+            return dict(entry)
+        if dom.startswith("pixmania") and "pixmania" in host:
+            return dict(entry)
+
+    return {
+        "domain": host,
+        "name": host or "Tienda desconocida",
+        "trust_tier": "unknown",
+        "type_label": "⚪ Web No Verificada en Lista Blanca · Extrema Precaución",
+        "shipping_default": None,
+        "accent": "#94a3b8",
+        "new_warranty": "Verifica en su Aviso Legal que tenga CIF español (Sociedad Limitada / S.A.) y dirección física real.",
+        "refurb_note": "No compres reacondicionados en tiendas desconocidas.",
+        "warning": "Desconfía si solo acepta transferencia bancaria, si es 80 € más barata que todas las demás o si tiene <4 estrellas en Trustpilot.",
+    }
 
 
 @dataclass
 class StoreOffer:
     id: str
     group_id: str
-    category: str  # "gpu" | "psu"
+    category: str
     store: str
     title: str
-    condition: str  # "Nueva" | "Reacondicionada"
+    condition: str
     url: str
     accent: str
-    status: str  # "ok", "blocked", "error"
+    status: str
     price: float | None = None
     shipping: float | None = None
     currency: str = "EUR"
-    availability: str = "unknown"  # "in_stock", "out_of_stock", "unknown"
-    source: str = "live"  # "live", "manual", "refurb_scan"
+    availability: str = "unknown"
+    source: str = "live"
     reason: str | None = None
     checked_at: str = ""
     previous_price: float | None = None
     delta: float | None = None
     min_price: float | None = None
     max_price: float | None = None
-    alert_level: str = "none"  # "none", "good", "steal"
+    alert_level: str = "none"
+    trust_tier: str = "direct"
+    trust_note: str = ""
+    custom: bool = False
+    gpu_length_mm: int | None = None
+    gpu_width_mm: int | None = None
+    gpu_psu_w: int | None = None
+    compat_ok: bool = True
+    compat_reason: str = ""
 
 
 def load_catalog() -> dict[str, Any]:
-    """Load groups, stores, and refurb_feeds from stores.json."""
-    return json.loads(STORES_PATH.read_text(encoding="utf-8"))
+    with _CATALOG_LOCK:
+        return json.loads(STORES_PATH.read_text(encoding="utf-8"))
+
+
+def save_catalog(catalog: dict[str, Any]) -> None:
+    with _CATALOG_LOCK:
+        STORES_PATH.write_text(json.dumps(catalog, indent=2, ensure_ascii=False), encoding="utf-8")
 
 
 def init_db() -> None:
-    """Initialize SQLite tables for GPU & PSU price snapshots (purging legacy CPU table)."""
     with _DB_LOCK, sqlite3.connect(DB_PATH) as conn:
         conn.execute("DROP TABLE IF EXISTS price_history")
         conn.execute(
@@ -106,7 +400,6 @@ def init_db() -> None:
 
 
 def load_alerts() -> dict[str, dict[str, float]]:
-    """Load per-group {good_below, steal_below} thresholds, merging group defaults."""
     catalog = load_catalog()
     defaults = {
         g["id"]: {
@@ -134,7 +427,6 @@ def load_alerts() -> dict[str, dict[str, float]]:
 
 
 def save_alerts(updates: dict[str, dict[str, float]]) -> dict[str, dict[str, float]]:
-    """Update one or more group alert thresholds and persist to alerts.json."""
     current = load_alerts()
     for gid, vals in updates.items():
         if gid not in current or not isinstance(vals, dict):
@@ -149,7 +441,6 @@ def save_alerts(updates: dict[str, dict[str, float]]) -> dict[str, dict[str, flo
 
 
 def _load_telegram_raw() -> dict[str, Any]:
-    """Load Telegram config from env vars (GitHub Actions) or local telegram.json."""
     env_token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
     env_chat = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
 
@@ -177,7 +468,6 @@ def _load_telegram_raw() -> dict[str, Any]:
 
 
 def _save_telegram_raw(data: dict[str, Any]) -> None:
-    """Save local telegram.json (skipped if running purely from env secrets without local file)."""
     if data.get("from_env") and not TELEGRAM_PATH.is_file():
         return
     clean = {
@@ -191,7 +481,6 @@ def _save_telegram_raw(data: dict[str, Any]) -> None:
 
 
 def get_telegram_public_status() -> dict[str, Any]:
-    """Return non-sensitive Telegram status for the UI."""
     cfg = _load_telegram_raw()
     token = cfg["bot_token"]
     masked = f"{token[:6]}...{token[-4:]}" if len(token) > 12 else ("••••" if token else "")
@@ -266,7 +555,6 @@ def send_telegram_message(text: str) -> None:
 
 
 def compute_alert_level(offer: StoreOffer, alerts: dict[str, dict[str, float]]) -> str:
-    """Determine alert level ('steal', 'good', or 'none') for in-stock priced offers."""
     if offer.price is None or offer.availability == "out_of_stock":
         return "none"
     grp = alerts.get(offer.group_id)
@@ -279,11 +567,16 @@ def compute_alert_level(offer: StoreOffer, alerts: dict[str, dict[str, float]]) 
     return "none"
 
 
+def _decorate_trust(offer: StoreOffer) -> None:
+    info = classify_domain_trust(offer.url)
+    offer.trust_tier = info.get("trust_tier", "unknown")
+    offer.trust_note = info.get("type_label", "")
+
+
 def _notify_telegram_if_triggered(
     offers: list[StoreOffer],
     external_alerted: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Send dual-level Telegram alerts (urgent STEAL vs normal GOOD) without spamming."""
     cfg = _load_telegram_raw()
     alerted: dict[str, Any] = (
         dict(external_alerted) if external_alerted is not None else dict(cfg.get("alerted", {}))
@@ -307,11 +600,12 @@ def _notify_telegram_if_triggered(
 
         prev = alerted.get(offer.id)
         prev_lvl = prev.get("level") if isinstance(prev, dict) else ("good" if prev is not None else None)
-        prev_price = float(prev.get("price")) if isinstance(prev, dict) and prev.get("price") is not None else (
-            float(prev) if isinstance(prev, (int, float)) else None
+        prev_price = (
+            float(prev.get("price"))
+            if isinstance(prev, dict) and prev.get("price") is not None
+            else (float(prev) if isinstance(prev, (int, float)) else None)
         )
 
-        # Trigger if never alerted, escalated from good -> steal, or dropped >= 1 EUR further
         should_fire = (
             prev_price is None
             or (lvl == "steal" and prev_lvl != "steal")
@@ -327,8 +621,9 @@ def _notify_telegram_if_triggered(
                 else (f"+ {offer.shipping:.2f}€ envío" if offer.shipping else "envío s/d")
             )
             cond_tag = " [REACONDICIONADA]" if offer.condition == "Reacondicionada" else ""
+            mkt_warn = " ⚠️(Revisar vendedor directo)" if offer.trust_tier == "hybrid" else ""
             entry = (
-                f"• [{grp_name}]{cond_tag} {offer.store} — {offer.title}\n"
+                f"• [{grp_name}]{cond_tag} {offer.store}{mkt_warn} — {offer.title}\n"
                 f"  💰 {offer.price:.2f} € ({ship_note}) | Umbral: ≤ {targets.get(lvl + '_below', 0):.0f} €\n"
                 f"  🔗 {offer.url}"
             )
@@ -368,7 +663,6 @@ def _parse_float(value: Any) -> float | None:
     text = str(value).strip()
     if not text:
         return None
-    # Handle LDLC format like "107€ 95" or "1 097€ 95"
     m_ldlc = re.search(r"(\d[\d\s\xa0]*)\s*€\s*(\d{2})\b", text)
     if m_ldlc:
         euros = re.sub(r"[\s\xa0]", "", m_ldlc.group(1))
@@ -377,7 +671,6 @@ def _parse_float(value: Any) -> float | None:
             return round(float(f"{euros}.{cents}"), 2)
         except ValueError:
             pass
-    # Extract first plausible price token
     m_num = re.search(r"\d{1,3}(?:[.\s\xa0]\d{3})*(?:,\d{1,2})|\d+(?:\.\d{1,2})", text)
     cleaned = m_num.group(0) if m_num else re.sub(r"[^\d.,]", "", text)
     cleaned = re.sub(r"[\s\xa0]", "", cleaned)
@@ -417,7 +710,8 @@ def _iter_json_ld_objects(node: Any):
             yield from _iter_json_ld_objects(item)
 
 
-def _extract_from_json_ld(soup: BeautifulSoup) -> tuple[float | None, float | None, str]:
+def _extract_from_json_ld(soup: BeautifulSoup) -> tuple[float | None, float | None, str, str]:
+    """Return (price, shipping, availability, product_name) from Product JSON-LD."""
     for script in soup.find_all("script", type="application/ld+json"):
         raw = (script.string or script.get_text() or "").strip()
         if not raw:
@@ -431,6 +725,7 @@ def _extract_from_json_ld(soup: BeautifulSoup) -> tuple[float | None, float | No
             types = obj_type if isinstance(obj_type, list) else [obj_type]
             if "Product" not in types:
                 continue
+            pname = str(obj.get("name") or "").strip()
             offers = obj.get("offers")
             offer_list = offers if isinstance(offers, list) else ([offers] if isinstance(offers, dict) else [])
             for offer in offer_list:
@@ -448,8 +743,8 @@ def _extract_from_json_ld(soup: BeautifulSoup) -> tuple[float | None, float | No
                     ship_rate = ship_details.get("shippingRate")
                     if isinstance(ship_rate, dict):
                         shipping = _parse_float(ship_rate.get("value") or ship_rate.get("maxValue"))
-                return price, shipping, avail
-    return None, None, "unknown"
+                return price, shipping, avail, pname
+    return None, None, "unknown", ""
 
 
 def _extract_from_meta(soup: BeautifulSoup) -> tuple[float | None, str]:
@@ -495,71 +790,162 @@ def _open_html(url: str, timeout: int = 15) -> str:
         return resp.read().decode("utf-8", errors="replace")
 
 
+def _extract_gpu_specs(text: str) -> tuple[int | None, int | None, int | None]:
+    """Extract (length_mm, width_mm, recommended_psu_w) from product page text."""
+    length_mm: int | None = None
+    width_mm: int | None = None
+    psu_w: int | None = None
+
+    # 1) Full L x W x H mm triple (most reliable on Coolmod, Neobyte, PCBox, Dynos)
+    triples = re.findall(
+        r"\b([1234]\d{2}(?:[.,]\d+)?)\s*[x×]\s*([12]?\d{2}(?:[.,]\d+)?)\s*[x×]\s*(\d{2}(?:[.,]\d+)?)\s*mm\b",
+        text,
+        re.I,
+    )
+    if triples:
+        # Pick the first plausible desktop GPU dimension triple (L: 160-440, W: 85-190, H: 25-95)
+        for l_s, w_s, h_s in triples:
+            l_v = float(l_s.replace(",", "."))
+            w_v = float(w_s.replace(",", "."))
+            h_v = float(h_s.replace(",", "."))
+            if 160 <= l_v <= 440 and 85 <= w_v <= 190 and 25 <= h_v <= 95:
+                length_mm = int(round(l_v))
+                width_mm = int(round(w_v))
+                break
+
+    # 2) Explicit labeled length / width (LDLC, Coolmod, PCBox prose)
+    if length_mm is None:
+        m_len = re.search(
+            r"(?:longitud|largo|length)\s*(?:de|:)?\s*([1234]\d{2}(?:[.,]\d+)?)\s*mm\b",
+            text,
+            re.I,
+        )
+        if m_len:
+            l_v = float(m_len.group(1).replace(",", "."))
+            if 160 <= l_v <= 440:
+                length_mm = int(round(l_v))
+
+    if width_mm is None:
+        m_w = re.search(
+            r"(?:anchura|ancho|altura|height|width)\s*(?:de|:)?\s*([12]?\d{2}(?:[.,]\d+)?)\s*mm\b",
+            text,
+            re.I,
+        )
+        if m_w:
+            w_v = float(m_w.group(1).replace(",", "."))
+            if 85 <= w_v <= 190:
+                width_mm = int(round(w_v))
+
+    # 3) Recommended PSU wattage (avoid matching PSU products or unrelated numbers)
+    m_psu = re.search(
+        r"(?:fuente\s+(?:de\s+alimentaci[oó]n\s+)?recomendada|alimentaci[oó]n\s+recomendada|recommended\s+psu|potencia\s+m[ií]nima\s+del\s+sistema)[^.]{0,35}\b(500|550|600|650|700|750|800|850|900|1000|1200)\s*w\b",
+        text,
+        re.I,
+    )
+    if m_psu:
+        psu_w = int(m_psu.group(1))
+
+    return length_mm, width_mm, psu_w
+
+
+def check_gpu_compatibility(
+    title: str,
+    category: str,
+    page_text: str = "",
+) -> tuple[bool, int | None, int | None, int | None, str]:
+    """Verify whether a GPU fits the user's Nox Hummer MC 2.0 + 750W PSU + B550M build."""
+    if category != "gpu":
+        return True, None, None, None, ""
+
+    low_title = title.lower()
+    for kw in PC_COMPAT_PROFILE["blocked_keywords"]:
+        if kw in low_title:
+            return (
+                False,
+                None,
+                None,
+                None,
+                f"Incompatible con tu PC ({kw}: refrigeración líquida/gama fuera de fuente 750W)",
+            )
+
+    length_mm, width_mm, psu_w = _extract_gpu_specs(page_text) if page_text else (None, None, None)
+
+    if length_mm is not None and length_mm > PC_COMPAT_PROFILE["max_gpu_length_mm"]:
+        return (
+            False,
+            length_mm,
+            width_mm,
+            psu_w,
+            f"Demasiado larga ({length_mm} mm > margen seguro {PC_COMPAT_PROFILE['max_gpu_length_mm']} mm en tu Nox Hummer MC 2.0)",
+        )
+
+    if width_mm is not None and width_mm > PC_COMPAT_PROFILE["max_gpu_width_mm"]:
+        return (
+            False,
+            length_mm,
+            width_mm,
+            psu_w,
+            f"Demasiado ancha ({width_mm} mm > {PC_COMPAT_PROFILE['max_gpu_width_mm']} mm; chocaría el cable con el panel lateral)",
+        )
+
+    if psu_w is not None and psu_w > PC_COMPAT_PROFILE["max_psu_rec_watts"]:
+        return (
+            False,
+            length_mm,
+            width_mm,
+            psu_w,
+            f"Requiere fuente recomendada de {psu_w}W (supera tu objetivo de {PC_COMPAT_PROFILE['max_psu_rec_watts']}W)",
+        )
+
+    return True, length_mm, width_mm, psu_w, ""
+
+
 def fetch_store(store: dict[str, Any]) -> StoreOffer:
     """Fetch and parse a single configured store product URL."""
     checked_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
     default_ship = store.get("shipping_default")
     default_ship_val = round(float(default_ship), 2) if default_ship is not None else None
+    is_custom = bool(store.get("custom", False))
+
+    base_offer = StoreOffer(
+        id=store["id"],
+        group_id=store["group_id"],
+        category=store["category"],
+        store=store["store"],
+        title=store["title"],
+        condition=store["condition"],
+        url=store["url"],
+        accent=store.get("accent", "#38bdf8"),
+        status="error",
+        shipping=default_ship_val,
+        checked_at=checked_at,
+        custom=is_custom,
+    )
+    _decorate_trust(base_offer)
 
     try:
         raw = _open_html(store["url"], timeout=15)
     except urllib.error.HTTPError as exc:
-        status = "blocked" if exc.code in (403, 429, 503) else "error"
-        reason = (
-            f"Protección web (HTTP {exc.code}) — abrir manual"
-            if status == "blocked"
+        base_offer.status = "blocked" if exc.code in (403, 429, 503) else "error"
+        base_offer.reason = (
+            f"Protección anti-bot (HTTP {exc.code}) — explorar en 1 clic o fijar precio"
+            if base_offer.status == "blocked"
             else f"HTTP {exc.code} {exc.reason}"
         )
-        return StoreOffer(
-            id=store["id"],
-            group_id=store["group_id"],
-            category=store["category"],
-            store=store["store"],
-            title=store["title"],
-            condition=store["condition"],
-            url=store["url"],
-            accent=store["accent"],
-            status=status,
-            shipping=default_ship_val,
-            reason=reason,
-            checked_at=checked_at,
-        )
+        return base_offer
     except Exception as exc:
-        return StoreOffer(
-            id=store["id"],
-            group_id=store["group_id"],
-            category=store["category"],
-            store=store["store"],
-            title=store["title"],
-            condition=store["condition"],
-            url=store["url"],
-            accent=store["accent"],
-            status="error",
-            shipping=default_ship_val,
-            reason=f"{type(exc).__name__}: {exc}",
-            checked_at=checked_at,
-        )
+        base_offer.reason = f"{type(exc).__name__}: {exc}"
+        return base_offer
 
     soup = BeautifulSoup(raw, "html.parser")
     page_title = soup.title.string.strip() if soup.title and soup.title.string else ""
     block_reason = _detect_bot_block(page_title, raw)
     if block_reason:
-        return StoreOffer(
-            id=store["id"],
-            group_id=store["group_id"],
-            category=store["category"],
-            store=store["store"],
-            title=store["title"],
-            condition=store["condition"],
-            url=store["url"],
-            accent=store["accent"],
-            status="blocked",
-            shipping=default_ship_val,
-            reason=block_reason,
-            checked_at=checked_at,
-        )
+        base_offer.status = "blocked"
+        base_offer.reason = block_reason
+        return base_offer
 
-    price, shipping, avail = _extract_from_json_ld(soup)
+    price, shipping, avail, ld_name = _extract_from_json_ld(soup)
     if price is None:
         price, meta_avail = _extract_from_meta(soup)
         if avail == "unknown":
@@ -570,43 +956,37 @@ def fetch_store(store: dict[str, Any]) -> StoreOffer:
     if shipping is None:
         shipping = default_ship_val
 
-    if price is None:
-        # Category links like PcComponentes Reacondicionados act as manual-check portals
-        return StoreOffer(
-            id=store["id"],
-            group_id=store["group_id"],
-            category=store["category"],
-            store=store["store"],
-            title=store["title"],
-            condition=store["condition"],
-            url=store["url"],
-            accent=store["accent"],
-            status="blocked",
-            shipping=shipping,
-            reason="Listado general / revisar en navegador o fijar precio",
-            checked_at=checked_at,
-        )
+    if store["title"].startswith("Enlace personalizado") and (ld_name or page_title):
+        clean_title = (ld_name or page_title.split("|")[0].split("-")[0]).strip()[:72]
+        if clean_title:
+            base_offer.title = clean_title
 
-    return StoreOffer(
-        id=store["id"],
-        group_id=store["group_id"],
-        category=store["category"],
-        store=store["store"],
-        title=store["title"],
-        condition=store["condition"],
-        url=store["url"],
-        accent=store["accent"],
-        status="ok",
-        price=price,
-        shipping=shipping,
-        availability=avail,
-        source="live",
-        checked_at=checked_at,
+    # Physical & electrical compatibility verification for user's PC build
+    page_plain = soup.get_text(" ", strip=True)
+    ok_compat, len_mm, wid_mm, psu_w, compat_reason = check_gpu_compatibility(
+        base_offer.title, base_offer.category, page_plain
     )
+    base_offer.gpu_length_mm = len_mm
+    base_offer.gpu_width_mm = wid_mm
+    base_offer.gpu_psu_w = psu_w
+    base_offer.compat_ok = ok_compat
+    base_offer.compat_reason = compat_reason
+
+    if price is None:
+        base_offer.status = "blocked"
+        base_offer.shipping = shipping
+        base_offer.reason = "Catálogo / listado general — abrir en navegador o fijar precio"
+        return base_offer
+
+    base_offer.status = "ok"
+    base_offer.price = price
+    base_offer.shipping = shipping
+    base_offer.availability = avail
+    base_offer.source = "live"
+    return base_offer
 
 
 def _match_group(title: str, groups: list[dict[str, Any]]) -> dict[str, Any] | None:
-    """Match a dynamically discovered refurbished product title to one of our curated groups."""
     low = title.lower()
     for g in groups:
         excludes = g.get("match_exclude", [])
@@ -621,8 +1001,12 @@ def _match_group(title: str, groups: list[dict[str, Any]]) -> dict[str, Any] | N
     return None
 
 
-def scan_refurb_feed(feed: dict[str, Any], groups: list[dict[str, Any]], existing_urls: set[str]) -> list[StoreOffer]:
-    """Scan an official refurbished / segunda mano listing page for matching GPUs or PSUs."""
+def scan_refurb_or_search_feed(
+    feed: dict[str, Any],
+    groups: list[dict[str, Any]],
+    existing_urls: set[str],
+) -> list[StoreOffer]:
+    """Universal scanner for refurbished pages AND user-added search/category URLs."""
     checked_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
     found: list[StoreOffer] = []
     try:
@@ -631,73 +1015,271 @@ def scan_refurb_feed(feed: dict[str, Any], groups: list[dict[str, Any]], existin
         return found
 
     soup = BeautifulSoup(raw, "html.parser")
+    groups_by_id = {g["id"]: g for g in groups}
+    forced_group_id = feed.get("target_group", "auto")
+    kw_filter = str(feed.get("keyword_filter", "")).strip().lower()
+    feed_cond = feed.get("condition", "Reacondicionada")
+    is_custom = bool(feed.get("custom", False))
+
+    # Collect (name, href, optional_inline_price)
     candidates: list[tuple[str, str, float | None]] = []
 
-    kind = feed.get("kind", "")
-    if kind == "ldlc_search":
-        for li in soup.select("li.pdt-item"):
-            a = li.select_one("h3.title-3 a")
-            p = li.select_one(".price")
-            if not a or not a.get("href"):
-                continue
+    # 1) LDLC search/category items
+    for li in soup.select("li.pdt-item"):
+        a = li.select_one("h3.title-3 a")
+        p = li.select_one(".price")
+        if a and a.get("href"):
             name = a.get_text(" ", strip=True)
-            if "segunda mano" not in name.lower() and "reacond" not in name.lower():
-                continue
-            href = urljoin("https://www.ldlc.com", a["href"])
+            if feed_cond == "Reacondicionada" and not is_custom:
+                if "segunda mano" not in name.lower() and "reacond" not in name.lower():
+                    continue
+            href = urljoin(feed["url"], a["href"])
             val = _parse_float(p.get_text(" ", strip=True) if p else None)
             candidates.append((name, href, val))
-    elif kind == "prestashop_list":
-        for art in soup.select("article.product-miniature"):
-            a = art.select_one(".product-title a, h3 a, h2 a")
-            p = art.select_one(".price")
-            if not a or not a.get("href"):
-                continue
+
+    # 2) PrestaShop items (Neobyte, etc.)
+    for art in soup.select("article.product-miniature"):
+        a = art.select_one(".product-title a, h3 a, h2 a")
+        p = art.select_one(".price")
+        if a and a.get("href"):
             name = a.get_text(" ", strip=True)
-            href = a["href"]
+            href = urljoin(feed["url"], a["href"])
             val = _parse_float(p.get_text(" ", strip=True) if p else None)
             candidates.append((name, href, val))
-    elif kind == "woo_list":
-        for li in soup.select("li.product"):
-            link = li.select_one("a[href*='/tienda/']")
-            h2 = li.select_one(".woocommerce-loop-product__title, h2")
-            p = li.select_one("ins .amount, .price .amount, .price")
-            if not link or not link.get("href"):
-                continue
+
+    # 3) WooCommerce items (LIFE Informàtica, etc.)
+    for li in soup.select("li.product"):
+        link = li.select_one("a[href*='/tienda/'], a.woocommerce-LoopProduct-link")
+        h2 = li.select_one(".woocommerce-loop-product__title, h2")
+        p = li.select_one("ins .amount, .price .amount, .price")
+        if link and link.get("href"):
             name = h2.get_text(" ", strip=True) if h2 else li.get_text(" ", strip=True)[:90]
-            href = link["href"]
+            href = urljoin(feed["url"], link["href"])
             val = _parse_float(p.get_text(" ", strip=True) if p else None)
             candidates.append((name, href, val))
+
+    # 4) schema.org/ItemList (Coolmod, PCBox, Dynos, etc.)
+    for sc in soup.find_all("script", type="application/ld+json"):
+        txt = (sc.string or "").strip()
+        if '"ItemList"' not in txt:
+            continue
+        try:
+            parsed = json.loads(txt)
+        except json.JSONDecodeError:
+            continue
+        for obj in _iter_json_ld_objects(parsed):
+            if obj.get("@type") != "ItemList":
+                continue
+            for el in obj.get("itemListElement", []):
+                if not isinstance(el, dict):
+                    continue
+                item_node = el.get("item") if isinstance(el.get("item"), dict) else el
+                name = str(item_node.get("name") or "").strip()
+                href = str(item_node.get("url") or "").strip()
+                if name and href:
+                    inline_offer = item_node.get("offers", {})
+                    if isinstance(inline_offer, list) and inline_offer:
+                        inline_offer = inline_offer[0]
+                    val = _parse_float(inline_offer.get("price")) if isinstance(inline_offer, dict) else None
+                    candidates.append((name, urljoin(feed["url"], href), val))
 
     default_ship = feed.get("shipping_default")
     ship_val = round(float(default_ship), 2) if default_ship is not None else None
 
+    matched_without_price: list[tuple[str, str, dict[str, Any]]] = []
+
     for name, href, val in candidates:
-        if href in existing_urls or val is None or val < 35.0:
+        if href in existing_urls:
             continue
-        grp = _match_group(name, groups)
+        if kw_filter and kw_filter not in name.lower():
+            continue
+        grp = (
+            groups_by_id.get(forced_group_id)
+            if forced_group_id and forced_group_id != "auto"
+            else _match_group(name, groups)
+        )
         if not grp:
             continue
+        # Early title-level compatibility filter before even fetching sub-pages
+        title_ok, _, _, _, _ = check_gpu_compatibility(name, grp["category"])
+        if not title_ok:
+            continue
         existing_urls.add(href)
-        short_hash = hashlib.sha1(href.encode("utf-8")).hexdigest()[:8]
-        found.append(
-            StoreOffer(
+        if val is not None and val >= 35.0:
+            short_hash = hashlib.sha1(href.encode("utf-8")).hexdigest()[:8]
+            off = StoreOffer(
                 id=f"dyn-{short_hash}",
                 group_id=grp["id"],
                 category=grp["category"],
                 store=feed["store"],
                 title=name[:72],
-                condition="Reacondicionada",
+                condition=feed_cond,
                 url=href,
                 accent=feed.get("accent", "#e879f9"),
                 status="ok",
                 price=val,
-                shipping=ship_val if not (feed["store"].startswith("LDLC") and val >= 50) else 0.0,
+                shipping=0.0 if (feed["store"].startswith("LDLC") and val >= 50) else ship_val,
                 availability="in_stock",
                 source="refurb_scan",
                 checked_at=checked_at,
+                custom=is_custom,
             )
-        )
+            _decorate_trust(off)
+            found.append(off)
+        elif val is None and len(matched_without_price) < 6:
+            matched_without_price.append((name, href, grp))
+
+    # Follow up to 6 matched ItemList URLs (like Coolmod Reacondicionados) to read exact JSON-LD price & stock!
+    if matched_without_price:
+        def _fetch_sub(item_tuple: tuple[str, str, dict[str, Any]]) -> StoreOffer | None:
+            nm, u, grp = item_tuple
+            short_hash = hashlib.sha1(u.encode("utf-8")).hexdigest()[:8]
+            sub = fetch_store(
+                {
+                    "id": f"dyn-{short_hash}",
+                    "group_id": grp["id"],
+                    "category": grp["category"],
+                    "store": feed["store"],
+                    "title": nm[:72],
+                    "condition": feed_cond,
+                    "url": u,
+                    "shipping_default": ship_val,
+                    "accent": feed.get("accent", "#a855f7"),
+                    "custom": is_custom,
+                }
+            )
+            if sub.status == "ok" and sub.price is not None:
+                sub.source = "refurb_scan"
+                return sub
+            return None
+
+        with concurrent.futures.ThreadPoolExecutor(max_workers=4) as sub_pool:
+            for res in sub_pool.map(_fetch_sub, matched_without_price):
+                if res is not None:
+                    found.append(res)
+
     return found
+
+
+def add_custom_tracker_entry(
+    url: str,
+    entry_type: str,
+    group_id: str,
+    condition: str = "Nueva",
+    title: str = "",
+    keyword_filter: str = "",
+) -> dict[str, Any]:
+    """Add a user-supplied product URL or search/category URL to stores.json and fetch immediately."""
+    clean_url = url.strip()
+    if not clean_url.startswith(("http://", "https://")):
+        raise ValueError("La URL debe empezar por https:// o http://")
+
+    catalog = load_catalog()
+    groups = {g["id"]: g for g in catalog.get("groups", [])}
+    if entry_type == "product" and group_id not in groups:
+        raise ValueError("Selecciona un modelo/gama válido para asociar sus alertas")
+
+    trust = classify_domain_trust(clean_url)
+    store_name = trust.get("name") or urlparse(clean_url).netloc.removeprefix("www.")
+    ship_default = trust.get("shipping_default")
+    accent = trust.get("accent", "#38bdf8")
+    short_hash = hashlib.sha1(clean_url.encode("utf-8")).hexdigest()[:8]
+
+    if entry_type == "search":
+        new_feed = {
+            "id": f"custom-feed-{short_hash}",
+            "store": f"{store_name}" + (" Reacond." if condition == "Reacondicionada" else ""),
+            "kind": "auto",
+            "condition": condition,
+            "target_group": group_id if group_id in groups else "auto",
+            "keyword_filter": keyword_filter.strip(),
+            "url": clean_url,
+            "shipping_default": ship_default,
+            "accent": accent,
+            "custom": True,
+            "title": title.strip() or f"Búsqueda en {store_name}",
+        }
+        feeds = [f for f in catalog.get("refurb_feeds", []) if f["url"] != clean_url]
+        feeds.insert(0, new_feed)
+        catalog["refurb_feeds"] = feeds
+        save_catalog(catalog)
+    else:
+        grp = groups[group_id]
+        new_store = {
+            "id": f"custom-{short_hash}",
+            "group_id": group_id,
+            "category": grp["category"],
+            "store": store_name,
+            "title": title.strip() or f"Enlace personalizado ({grp['short_name']})",
+            "condition": condition,
+            "url": clean_url,
+            "shipping_default": ship_default,
+            "accent": accent,
+            "custom": True,
+        }
+        # Pre-check compatibility BEFORE adding to stores.json!
+        if grp["category"] == "gpu":
+            probe = fetch_store(new_store)
+            if not probe.compat_ok:
+                raise ValueError(f"❌ Gráfica NO añadida — incompatible con tu PC: {probe.compat_reason}")
+            if probe.title and not title.strip():
+                new_store["title"] = probe.title
+
+        stores = [s for s in catalog.get("stores", []) if s["url"] != clean_url]
+        stores.insert(0, new_store)
+        catalog["stores"] = stores
+        save_catalog(catalog)
+
+    return refresh_all_prices()
+
+
+def remove_tracker_entry(entry_id: str) -> bool:
+    """Remove a product link or search feed from stores.json (and purge from SQLite)."""
+    catalog = load_catalog()
+    before_s = len(catalog.get("stores", []))
+    before_f = len(catalog.get("refurb_feeds", []))
+    catalog["stores"] = [s for s in catalog.get("stores", []) if s["id"] != entry_id]
+    catalog["refurb_feeds"] = [f for f in catalog.get("refurb_feeds", []) if f["id"] != entry_id]
+    removed = (len(catalog["stores"]) < before_s) or (len(catalog["refurb_feeds"]) < before_f)
+    if removed:
+        save_catalog(catalog)
+        if DB_PATH.is_file():
+            with _DB_LOCK, sqlite3.connect(DB_PATH) as conn:
+                conn.execute("DELETE FROM offers_history WHERE store_id = ?", (entry_id,))
+                conn.commit()
+    return removed
+
+
+def sync_changes_to_github() -> dict[str, Any]:
+    """Commit and push stores.json + alerts.json + docs/ to GitHub origin if configured."""
+    res_remote = subprocess.run(
+        ["git", "remote", "get-url", "origin"],
+        cwd=BASE_DIR,
+        capture_output=True,
+        text=True,
+    )
+    if res_remote.returncode != 0 or not res_remote.stdout.strip():
+        raise RuntimeError(
+            "Aún no has vinculado tu repositorio de GitHub. Ejecuta primero subir_a_github.bat una sola vez."
+        )
+
+    subprocess.run(["git", "add", "stores.json", "alerts.json", "docs/"], cwd=BASE_DIR, check=False)
+    diff_res = subprocess.run(["git", "diff", "--cached", "--quiet"], cwd=BASE_DIR)
+    if diff_res.returncode != 0:
+        subprocess.run(
+            ["git", "commit", "-m", "chore(radar): actualizar enlaces y umbrales desde el panel"],
+            cwd=BASE_DIR,
+            check=True,
+        )
+    push_res = subprocess.run(
+        ["git", "push", "origin", "HEAD:main"],
+        cwd=BASE_DIR,
+        capture_output=True,
+        text=True,
+    )
+    if push_res.returncode != 0:
+        raise RuntimeError(f"Error al subir a GitHub: {push_res.stderr.strip() or push_res.stdout.strip()}")
+    return {"ok": True, "remote": res_remote.stdout.strip()}
 
 
 def _save_snapshot(offers: list[StoreOffer]) -> None:
@@ -732,7 +1314,6 @@ def _save_snapshot(offers: list[StoreOffer]) -> None:
 
 
 def save_manual_price(store_id: str, price: float) -> StoreOffer | None:
-    """Record a user-checked manual price (e.g., for PcComponentes Reacondicionados)."""
     init_db()
     catalog = load_catalog()
     stores = {s["id"]: s for s in catalog.get("stores", [])}
@@ -757,7 +1338,9 @@ def save_manual_price(store_id: str, price: float) -> StoreOffer | None:
         source="manual",
         reason="Precio fijado manualmente",
         checked_at=checked_at,
+        custom=bool(store.get("custom", False)),
     )
+    _decorate_trust(offer)
     _save_snapshot([offer])
     _notify_telegram_if_triggered([offer])
     return offer
@@ -768,6 +1351,7 @@ def _enrich_with_stats(offers: list[StoreOffer]) -> list[StoreOffer]:
     with _DB_LOCK, sqlite3.connect(DB_PATH) as conn:
         conn.row_factory = sqlite3.Row
         for offer in offers:
+            _decorate_trust(offer)
             rows = conn.execute(
                 """
                 SELECT price, source, checked_at
@@ -800,8 +1384,19 @@ def _enrich_with_stats(offers: list[StoreOffer]) -> list[StoreOffer]:
     return offers
 
 
+def _partition_compatible(offers: list[StoreOffer]) -> tuple[list[StoreOffer], list[dict[str, str]]]:
+    """Exclude GPUs that don't physically/electrically fit the user's PC build."""
+    compatible: list[StoreOffer] = []
+    rejected: list[dict[str, str]] = []
+    for o in offers:
+        if not o.compat_ok:
+            rejected.append({"store": o.store, "title": o.title, "reason": o.compat_reason})
+            continue
+        compatible.append(o)
+    return compatible, rejected
+
+
 def refresh_all_prices() -> dict[str, Any]:
-    """Fetch all configured stores + dynamic refurbished feeds concurrently."""
     init_db()
     catalog = load_catalog()
     stores = catalog.get("stores", [])
@@ -809,28 +1404,30 @@ def refresh_all_prices() -> dict[str, Any]:
     feeds = catalog.get("refurb_feeds", [])
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=min(12, max(4, len(stores)))) as pool:
-        offers = list(pool.map(fetch_store, stores))
+        raw_offers = list(pool.map(fetch_store, stores))
 
     existing_urls = {s["url"] for s in stores}
     for feed in feeds:
-        offers.extend(scan_refurb_feed(feed, groups, existing_urls))
+        raw_offers.extend(scan_refurb_or_search_feed(feed, groups, existing_urls))
 
+    offers, rejected = _partition_compatible(raw_offers)
     _save_snapshot(offers)
     _notify_telegram_if_triggered(offers)
-    return get_dashboard_payload(preloaded_offers=offers)
+    return get_dashboard_payload(preloaded_offers=offers, rejected_incompatible=rejected)
 
 
 def get_dashboard_payload(
     preloaded_offers: list[StoreOffer] | None = None,
     cloud_mode: bool = False,
     history_override: dict[str, list[dict[str, Any]]] | None = None,
+    rejected_incompatible: list[dict[str, str]] | None = None,
 ) -> dict[str, Any]:
-    """Build complete dashboard payload for both GPUs and 750W PSUs."""
     if not cloud_mode:
         init_db()
     catalog = load_catalog()
     stores = catalog.get("stores", [])
     groups = catalog.get("groups", [])
+    feeds = catalog.get("refurb_feeds", [])
     alerts = load_alerts()
 
     if preloaded_offers is None:
@@ -866,6 +1463,7 @@ def get_dashboard_payload(
                             source=row["source"] or "live",
                             reason=row["reason"],
                             checked_at=row["checked_at"],
+                            custom=bool(s.get("custom", False)),
                         )
                     )
                 else:
@@ -883,9 +1481,9 @@ def get_dashboard_payload(
                             shipping=s.get("shipping_default"),
                             reason="Pendiente de primera consulta",
                             checked_at="",
+                            custom=bool(s.get("custom", False)),
                         )
                     )
-            # Also surface recently scanned dynamic refurb items from the latest batch
             dyn_rows = conn.execute(
                 """
                 SELECT store_id, group_id, category, store, title, condition, url, accent,
@@ -897,7 +1495,7 @@ def get_dashboard_payload(
             ).fetchall()
             latest_batch_ts = max((o.checked_at for o in offers if o.checked_at), default="")
             for dr in dyn_rows:
-                if not latest_batch_ts or dr["checked_at"] >= latest_batch_ts[:13]:
+                if not latest_batch_ts or dr["checked_at"][:15] >= latest_batch_ts[:15]:
                     offers.append(
                         StoreOffer(
                             id=dr["store_id"],
@@ -922,8 +1520,10 @@ def get_dashboard_payload(
 
     if not cloud_mode:
         offers = _enrich_with_stats(offers)
+    else:
+        for o in offers:
+            _decorate_trust(o)
 
-    # Sort: in-stock priced offers first ascending, then out-of-stock priced, then blocked/error
     def _sort_key(o: StoreOffer) -> tuple[int, float]:
         if o.price is None:
             return (2, 999999.0)
@@ -965,6 +1565,12 @@ def get_dashboard_payload(
     in_stock_psus = [o for o in offers if o.category == "psu" and o.price is not None and o.availability != "out_of_stock"]
     reacond_offers = [o for o in offers if o.condition == "Reacondicionada" and o.price is not None and o.availability != "out_of_stock"]
 
+    has_git_remote = False
+    if not cloud_mode:
+        r = subprocess.run(["git", "remote", "get-url", "origin"], cwd=BASE_DIR, capture_output=True, text=True)
+        has_git_remote = r.returncode == 0 and bool(r.stdout.strip())
+
+    rejected_list = rejected_incompatible or []
     summary = {
         "best_gpu": asdict(in_stock_gpus[0]) if in_stock_gpus else None,
         "best_psu": asdict(in_stock_psus[0]) if in_stock_psus else None,
@@ -974,12 +1580,18 @@ def get_dashboard_payload(
         "live_count": sum(1 for o in offers if o.status == "ok"),
         "blocked_count": sum(1 for o in offers if o.status == "blocked"),
         "total_count": len(offers),
+        "filtered_incompatible_count": len(rejected_list),
+        "filtered_incompatible": rejected_list[:10],
         "last_updated": latest_ts,
+        "git_remote_ready": has_git_remote,
     }
 
     return {
         "mode": "cloud" if cloud_mode else "local",
+        "pc_profile": PC_COMPAT_PROFILE,
         "groups": groups,
+        "feeds": feeds,
+        "trusted_stores": TRUSTED_STORES_DB,
         "alerts": alerts,
         "telegram": get_telegram_public_status(),
         "summary": summary,
@@ -989,7 +1601,6 @@ def get_dashboard_payload(
 
 
 def run_cloud_cycle(docs_dir: Path) -> dict[str, Any]:
-    """Serverless execution mode for GitHub Actions + GitHub Pages (zero cost, 24/7)."""
     CLOUD_STATE_PATH.parent.mkdir(parents=True, exist_ok=True)
     state: dict[str, Any] = {"history": {}, "alerted": {}}
     if CLOUD_STATE_PATH.is_file():
@@ -1005,14 +1616,17 @@ def run_cloud_cycle(docs_dir: Path) -> dict[str, Any]:
     alerts = load_alerts()
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=min(12, max(4, len(stores)))) as pool:
-        offers = list(pool.map(fetch_store, stores))
+        raw_offers = list(pool.map(fetch_store, stores))
 
     existing_urls = {s["url"] for s in stores}
     for feed in feeds:
-        offers.extend(scan_refurb_feed(feed, groups, existing_urls))
+        raw_offers.extend(scan_refurb_or_search_feed(feed, groups, existing_urls))
+
+    offers, rejected = _partition_compatible(raw_offers)
 
     history: dict[str, list[dict[str, Any]]] = dict(state.get("history", {}))
     for offer in offers:
+        _decorate_trust(offer)
         pts = list(history.get(offer.id, []))
         if offer.price is not None:
             prev_price = pts[-1]["price"] if pts else None
@@ -1043,9 +1657,11 @@ def run_cloud_cycle(docs_dir: Path) -> dict[str, Any]:
     )
 
     payload = get_dashboard_payload(
-        preloaded_offers=offers, cloud_mode=True, history_override=history
+        preloaded_offers=offers,
+        cloud_mode=True,
+        history_override=history,
+        rejected_incompatible=rejected,
     )
-    # Never expose even masked chat details publicly on GitHub Pages JSON
     payload["telegram"] = {
         "enabled": payload["telegram"]["enabled"],
         "configured": payload["telegram"]["configured"],
@@ -1059,21 +1675,20 @@ def run_cloud_cycle(docs_dir: Path) -> dict[str, Any]:
 
 
 def export_static_site(docs_dir: Path, payload: dict[str, Any]) -> None:
-    """Build static GitHub Pages bundle in docs_dir with ./data/prices.json."""
     docs_dir.mkdir(parents=True, exist_ok=True)
     data_dir = docs_dir / "data"
     data_dir.mkdir(parents=True, exist_ok=True)
 
     for item in STATIC_DIR.iterdir():
         if item.is_file():
-            text_Target = docs_dir / item.name
+            target = docs_dir / item.name
             if item.name == "index.html":
                 html = item.read_text(encoding="utf-8")
                 html = html.replace('href="/static/styles.css"', 'href="./styles.css"')
                 html = html.replace('src="/static/app.js"', 'src="./app.js"')
-                text_Target.write_text(html, encoding="utf-8")
+                target.write_text(html, encoding="utf-8")
             else:
-                shutil.copy2(item, text_Target)
+                shutil.copy2(item, target)
 
     (docs_dir / ".nojekyll").write_text("", encoding="utf-8")
     (data_dir / "prices.json").write_text(
@@ -1082,17 +1697,9 @@ def export_static_site(docs_dir: Path, payload: dict[str, Any]) -> None:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="GPU & 750W PSU Sniper Price Radar CLI")
-    parser.add_argument(
-        "--cloud-run",
-        action="store_true",
-        help="Run a single cloud fetch + Telegram check + export static site to --docs-dir",
-    )
-    parser.add_argument(
-        "--docs-dir",
-        default=str(BASE_DIR / "docs"),
-        help="Target directory for static GitHub Pages bundle",
-    )
+    parser = argparse.ArgumentParser(description="GPU & 750W PSU Sniper Price Radar CLI v3")
+    parser.add_argument("--cloud-run", action="store_true")
+    parser.add_argument("--docs-dir", default=str(BASE_DIR / "docs"))
     args = parser.parse_args()
 
     if args.cloud_run:
