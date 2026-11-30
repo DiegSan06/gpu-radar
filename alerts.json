@@ -1,0 +1,42 @@
+{
+  "rx-9060-xt-16g": {
+    "good_below": 429.0,
+    "steal_below": 369.0
+  },
+  "rtx-5060-ti-16g": {
+    "good_below": 469.0,
+    "steal_below": 399.0
+  },
+  "arc-b580-12g": {
+    "good_below": 299.0,
+    "steal_below": 249.0
+  },
+  "rx-9070-gre-12g": {
+    "good_below": 485.0,
+    "steal_below": 419.0
+  },
+  "rx-9070-16g": {
+    "good_below": 499.0,
+    "steal_below": 449.0
+  },
+  "rtx-5070-12g": {
+    "good_below": 499.0,
+    "steal_below": 449.0
+  },
+  "psu-corsair-rm750e": {
+    "good_below": 99.0,
+    "steal_below": 85.0
+  },
+  "psu-msi-a750gl": {
+    "good_below": 96.0,
+    "steal_below": 82.0
+  },
+  "psu-bequiet-750": {
+    "good_below": 105.0,
+    "steal_below": 92.0
+  },
+  "psu-cm-750-gold": {
+    "good_below": 89.0,
+    "steal_below": 75.0
+  }
+}

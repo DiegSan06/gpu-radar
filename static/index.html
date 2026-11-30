@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Radar de Chollos · GPUs &amp; Fuentes 750W</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="ambient-glow ambient-glow-1"></div>
+  <div class="ambient-glow ambient-glow-2"></div>
+
+  <div class="app-shell">
+    <header class="hero">
+      <div class="hero-left">
+        <div class="badge-row">
+          <div class="cpu-badge">
+            <span class="pulse-dot"></span>
+            <span id="runtime-mode-label">RADAR EN TIEMPO REAL</span>
+          </div>
+          <span class="badge badge-neutral" id="tg-top-pill">Telegram: comprobando…</span>
+        </div>
+        <h1 id="hero-title">Radar Sniper · GPUs (Nuevas &amp; Reacond.)</h1>
+        <p class="specs" id="hero-subtitle">Objetivo 1080p Ultra / 1440p + futuro AM5 · Techo estudiante ≤ 500 € · Alertas doble nivel por modelo</p>
+      </div>
+
+      <div class="hero-actions">
+        <div class="status-meta">
+          <span class="meta-label">Última revisión</span>
+          <span class="meta-value" id="last-updated">Cargando…</span>
+        </div>
+
+        <div class="auto-refresh-box" id="auto-refresh-box">
+          <label for="interval-select">Auto</label>
+          <select id="interval-select" aria-label="Intervalo de refresco automático">
+            <option value="0">Pausa</option>
+            <option value="300">5m</option>
+            <option value="900" selected>15m</option>
+            <option value="1800">30m</option>
+          </select>
+          <span class="countdown" id="countdown-label">15:00</span>
+        </div>
+
+        <button class="btn-primary" id="refresh-btn" type="button">
+          <svg class="icon-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+            <polyline points="21 3 21 9 15 9" />
+          </svg>
+          <span id="refresh-btn-label">Actualizar Precios</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Top Category Tabs -->
+    <nav class="category-tabs" aria-label="Categoría principal">
+      <button class="cat-tab active" data-category="gpu" type="button">
+        <span class="cat-icon">🎮</span>
+        <div>
+          <strong>Tarjetas Gráficas (GPUs)</strong>
+          <small>Nuevas + Reacondicionadas Oficiales · 6 gamas</small>
+        </div>
+      </button>
+      <button class="cat-tab" data-category="psu" type="button">
+        <span class="cat-icon">👑</span>
+        <div>
+          <strong>Fuentes 750W Gold ATX 3.1</strong>
+          <small>Especial Reyes Magos · 4 gamas recomendadas</small>
+        </div>
+      </button>
+    </nav>
+
+    <section class="alert-banner" id="alert-banner" hidden>
+      <div class="alert-banner-left">
+        <span class="alert-ping" id="alert-banner-icon">🚨</span>
+        <div>
+          <strong id="alert-banner-title">¡Objetivo alcanzado!</strong>
+          <p id="alert-banner-body"></p>
+        </div>
+      </div>
+      <div class="alert-banner-actions">
+        <a class="btn-alert-open" id="alert-banner-link" href="#" target="_blank" rel="noopener noreferrer">Ir al chollo ↗</a>
+        <button class="btn-alert-dismiss" id="alert-dismiss-btn" type="button" aria-label="Cerrar aviso">✕</button>
+      </div>
+    </section>
+
+    <section class="kpi-grid" aria-label="Resumen de precios">
+      <article class="kpi-card kpi-highlight">
+        <div class="kpi-top">
+          <span class="kpi-label" id="kpi-1-label">Mejor en Stock Ahora</span>
+          <span class="badge badge-best" id="kpi-1-badge">—</span>
+        </div>
+        <div class="kpi-price" id="kpi-1-price">€—</div>
+        <div class="kpi-foot">
+          <span id="kpi-1-sub">—</span>
+          <a id="kpi-1-link" href="#" target="_blank" rel="noopener noreferrer">Ver ↗</a>
+        </div>
+      </article>
+
+      <article class="kpi-card">
+        <div class="kpi-top">
+          <span class="kpi-label" id="kpi-2-label">Mejor 16GB Nueva</span>
+          <span class="badge badge-box" id="kpi-2-badge">NUEVA</span>
+        </div>
+        <div class="kpi-price" id="kpi-2-price">€—</div>
+        <div class="kpi-foot">
+          <span id="kpi-2-sub">—</span>
+          <a id="kpi-2-link" href="#" target="_blank" rel="noopener noreferrer">Ver ↗</a>
+        </div>
+      </article>
+
+      <article class="kpi-card">
+        <div class="kpi-top">
+          <span class="kpi-label" id="kpi-3-label">Mejor Reacondicionada</span>
+          <span class="badge badge-reacond" id="kpi-3-badge">OCASIÓN</span>
+        </div>
+        <div class="kpi-price" id="kpi-3-price">€—</div>
+        <div class="kpi-foot">
+          <span id="kpi-3-sub">—</span>
+          <a id="kpi-3-link" href="#" target="_blank" rel="noopener noreferrer">Ver ↗</a>
+        </div>
+      </article>
+
+      <article class="kpi-card">
+        <div class="kpi-top">
+          <span class="kpi-label">Estado de Chollos</span>
+          <span class="badge badge-neutral" id="kpi-live-count">0/0 activas</span>
+        </div>
+        <div class="kpi-price" id="kpi-alerts-active">0 alertas</div>
+        <div class="kpi-foot">
+          <span id="kpi-alerts-note">Vigilando bajadas 24/7</span>
+        </div>
+      </article>
+    </section>
+
+    <!-- Toolbar: Model chips + Condition filter + Shipping toggle -->
+    <section class="toolbar">
+      <div class="model-chips" id="model-chips" role="group" aria-label="Filtrar por modelo"></div>
+
+      <div class="toolbar-right">
+        <div class="segmented" role="group" aria-label="Filtrar por condición">
+          <button class="seg-btn active" data-cond="all" type="button">Todas</button>
+          <button class="seg-btn" data-cond="Nueva" type="button">Nuevas</button>
+          <button class="seg-btn" data-cond="Reacondicionada" type="button">Reacond.</button>
+        </div>
+
+        <label class="toggle-wrap">
+          <input type="checkbox" id="shipping-toggle" checked />
+          <span class="toggle-slider"></span>
+          <span class="toggle-text">Sumar envío a Madrid</span>
+        </label>
+      </div>
+    </section>
+
+    <main class="main-grid">
+      <section class="panel offers-panel">
+        <div class="panel-header">
+          <div>
+            <h2 id="offers-heading">Ofertas Verificadas en Tiempo Real</h2>
+            <p class="panel-sub">Ordenadas de menor a mayor precio (los artículos agotados no disparan falsas alarmas)</p>
+          </div>
+          <span class="pill-count" id="offers-count">0 ofertas</span>
+        </div>
+        <div class="offers-list" id="offers-list"></div>
+      </section>
+
+      <section class="side-column">
+        <!-- Custom Per-Model Dual-Level Thresholds Panel -->
+        <section class="panel targets-panel">
+          <div class="panel-header">
+            <div>
+              <h2>Alertas Personalizadas por Modelo</h2>
+              <p class="panel-sub">Doble nivel: <strong>👀 Buen precio</strong> y <strong>🚨 Compra instantánea</strong></p>
+            </div>
+            <div class="alarm-mini-actions">
+              <label class="toggle-wrap compact" title="Sonido en navegador al detectar chollo">
+                <input type="checkbox" id="sound-toggle" checked />
+                <span class="toggle-slider"></span>
+                <span class="toggle-text">Sonido</span>
+              </label>
+              <button class="btn-secondary" id="test-alarm-btn" type="button">Probar</button>
+            </div>
+          </div>
+
+          <form id="targets-form">
+            <div class="targets-list" id="targets-list"></div>
+            <div class="targets-footer" id="targets-footer">
+              <button class="btn-primary btn-save-targets" type="submit">Guardar Umbrales</button>
+              <button class="btn-secondary" id="notify-perm-btn" type="button">Avisos Escritorio</button>
+            </div>
+            <p class="cloud-readonly-note" id="cloud-readonly-note" hidden>
+              ☁️ Vista en la nube (GitHub Pages): el robot de GitHub Actions revisa estos umbrales cada 20 min con tu portátil apagado y te avisa por Telegram. Para editarlos, cámbialos en <code>alerts.json</code> en GitHub o desde el modo local.
+            </p>
+          </form>
+        </section>
+
+        <!-- Price History Chart -->
+        <section class="panel chart-panel">
+          <div class="panel-header">
+            <div>
+              <h2>Evolución de Precios</h2>
+              <p class="panel-sub">Historial registrado de las ofertas visibles (pasa el ratón por los puntos)</p>
+            </div>
+          </div>
+          <div class="chart-wrap" id="chart-wrap">
+            <svg id="history-chart" viewBox="0 0 560 250" preserveAspectRatio="none"></svg>
+            <div class="chart-tooltip" id="chart-tooltip" hidden></div>
+          </div>
+          <div class="chart-legend" id="chart-legend"></div>
+        </section>
+
+        <!-- Portals / Manual Check Panel -->
+        <section class="panel manual-panel" id="manual-panel" hidden>
+          <div class="panel-header">
+            <div>
+              <h2>Portales Reacondicionados / Revisión Manual</h2>
+              <p class="panel-sub">Secciones con muro anti-bot (p. ej. PcComponentes Reacondicionados): ábrelas en 1 clic o fija precio</p>
+            </div>
+          </div>
+          <div class="manual-list" id="manual-list"></div>
+        </section>
+
+        <!-- Telegram Panel -->
+        <section class="panel telegram-panel" id="telegram-panel" aria-label="Configuración de Telegram">
+          <div class="panel-header">
+            <div>
+              <h2>Alertas al Móvil por Telegram</h2>
+              <p class="panel-sub">Recibe aviso normal en 👀 Buen precio y urgente en 🚨 Compra instantánea</p>
+            </div>
+            <span class="badge badge-neutral" id="tg-status-badge">Sin conectar</span>
+          </div>
+
+          <div id="tg-cloud-info" class="cloud-readonly-note" hidden>
+            ✅ En la nube (GitHub Actions), tu bot de Telegram funciona 24/7 usando los <strong>Repository Secrets</strong> (<code>TELEGRAM_BOT_TOKEN</code> y <code>TELEGRAM_CHAT_ID</code>) sin exponer tus claves públicamente.
+          </div>
+
+          <form class="tg-form" id="tg-form">
+            <input id="tg-token-input" type="password" placeholder="Bot Token (de @BotFather)" autocomplete="off" />
+            <input id="tg-chat-input" type="text" placeholder="Chat ID (se autodetecta si lo dejas vacío)" autocomplete="off" />
+            <div class="tg-actions">
+              <button class="btn-secondary" type="submit">Conectar y Probar</button>
+              <button class="btn-secondary" id="tg-test-btn" type="button" hidden>Enviar Prueba</button>
+              <label class="toggle-wrap compact" id="tg-enable-wrap" hidden>
+                <input type="checkbox" id="tg-enable-toggle" checked />
+                <span class="toggle-slider"></span>
+                <span class="toggle-text">Activo</span>
+              </label>
+            </div>
+          </form>
+        </section>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast" id="toast" hidden></div>
+  <script src="/static/app.js"></script>
+</body>
+</html>

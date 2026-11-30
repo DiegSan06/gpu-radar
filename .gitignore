@@ -1,0 +1,7 @@
+# Secretos locales y base de datos local (NUNCA subir el token de Telegram)
+telegram.json
+prices.db
+prices.db-journal
+__pycache__/
+*.py[cod]
+.env

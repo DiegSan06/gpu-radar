@@ -1,0 +1,477 @@
+{
+  "groups": [
+    {
+      "id": "rx-9060-xt-16g",
+      "category": "gpu",
+      "name": "AMD Radeon RX 9060 XT 16GB",
+      "short_name": "RX 9060 XT 16GB",
+      "specs": "16 GB GDDR6 · RDNA 4 · FSR 4 · Ideal 1080p Ultra / 1440p + salto AM5",
+      "tier": "Objetivo #1 Calidad/Precio",
+      "good_below": 429.0,
+      "steal_below": 369.0,
+      "match_all": ["9060", "xt", "16"],
+      "match_exclude": ["pc ", "ordenador", "portatil", "portátil", "8gb", "8 gb"]
+    },
+    {
+      "id": "rtx-5060-ti-16g",
+      "category": "gpu",
+      "name": "NVIDIA GeForce RTX 5060 Ti 16GB",
+      "short_name": "RTX 5060 Ti 16GB",
+      "specs": "16 GB GDDR7 · Blackwell · DLSS 4 · Ray Tracing + salto AM5",
+      "tier": "Objetivo #1 NVIDIA 16GB",
+      "good_below": 469.0,
+      "steal_below": 399.0,
+      "match_all": ["5060", "ti", "16"],
+      "match_exclude": ["pc ", "ordenador", "portatil", "portátil", "8gb", "8 gb"]
+    },
+    {
+      "id": "arc-b580-12g",
+      "category": "gpu",
+      "name": "Intel Arc B580 12GB",
+      "short_name": "Intel Arc B580 12GB",
+      "specs": "12 GB GDDR6 · Battlemage · XeSS 2 · Opción económica inteligente",
+      "tier": "Alternativa Económica 12GB",
+      "good_below": 299.0,
+      "steal_below": 249.0,
+      "match_all": ["b580", "12"],
+      "match_exclude": ["pc ", "ordenador", "portatil", "portátil"]
+    },
+    {
+      "id": "rx-9070-gre-12g",
+      "category": "gpu",
+      "name": "AMD Radeon RX 9070 GRE / RX 7800 XT",
+      "short_name": "RX 9070 GRE / 7800 XT",
+      "specs": "12–16 GB GDDR6 · Gama Media-Alta 1440p · Caza de bajada / reacond.",
+      "tier": "Gama Superior · Caza ≤ 489€",
+      "good_below": 485.0,
+      "steal_below": 419.0,
+      "match_any_sets": [
+        ["9070", "gre"],
+        ["7800", "xt"]
+      ],
+      "match_exclude": ["pc ", "ordenador", "portatil", "portátil"]
+    },
+    {
+      "id": "rx-9070-16g",
+      "category": "gpu",
+      "name": "AMD Radeon RX 9070 / 9070 XT 16GB",
+      "short_name": "RX 9070 / 9070 XT 16GB",
+      "specs": "16 GB GDDR6 · RDNA 4 Gama Alta · Solo si cae chollazo o reacondicionado",
+      "tier": "Gama Alta · Caza Ganga ≤ 500€",
+      "good_below": 499.0,
+      "steal_below": 449.0,
+      "match_all": ["9070", "16"],
+      "match_exclude": ["gre", "pc ", "ordenador", "portatil", "portátil"]
+    },
+    {
+      "id": "rtx-5070-12g",
+      "category": "gpu",
+      "name": "NVIDIA RTX 5070 / 4070 Super 12GB",
+      "short_name": "RTX 5070 / 4070S 12GB",
+      "specs": "12 GB GDDR7/GDDR6X · Gama Alta NVIDIA · Caza de reacondicionado / liquidación",
+      "tier": "Gama Alta · Caza Ganga ≤ 500€",
+      "good_below": 499.0,
+      "steal_below": 449.0,
+      "match_any_sets": [
+        ["5070", "12"],
+        ["4070", "super"]
+      ],
+      "match_exclude": ["ti", "pc ", "ordenador", "portatil", "portátil"]
+    },
+    {
+      "id": "psu-corsair-rm750e",
+      "category": "psu",
+      "name": "Corsair RM750e 750W 80+ Gold ATX 3.1",
+      "short_name": "Corsair RM750e 750W",
+      "specs": "750W · Cybenetics/80+ Gold · Full Modular · ATX 3.1 PCIe 5.1 (140mm)",
+      "tier": "Reyes #1 Calidad/Precio",
+      "good_below": 99.0,
+      "steal_below": 85.0,
+      "match_all": ["rm750e"],
+      "match_exclude": ["pc ", "ordenador", "shift"]
+    },
+    {
+      "id": "psu-msi-a750gl",
+      "category": "psu",
+      "name": "MSI MAG A750GL / A750GLS PCIE5 750W Gold",
+      "short_name": "MSI MAG A750GL 750W",
+      "specs": "750W · 80+ Gold · Full Modular · Conector 12V-2x6 nativo",
+      "tier": "Reyes · Conector Seguro",
+      "good_below": 96.0,
+      "steal_below": 82.0,
+      "match_any_sets": [
+        ["a750gl"],
+        ["a750gls"]
+      ],
+      "match_exclude": ["pc ", "ordenador"]
+    },
+    {
+      "id": "psu-bequiet-750",
+      "category": "psu",
+      "name": "be quiet! Pure Power 12 M / 13 M 750W Gold",
+      "short_name": "be quiet! Pure Power 750W",
+      "specs": "750W · 80+ Gold · ATX 3.1 PCIe 5.1 · Ultra silenciosa · 10 años garantía",
+      "tier": "Reyes · Ultra Silenciosa",
+      "good_below": 105.0,
+      "steal_below": 92.0,
+      "match_all": ["pure power", "750"],
+      "match_exclude": ["pc ", "ordenador"]
+    },
+    {
+      "id": "psu-cm-750-gold",
+      "category": "psu",
+      "name": "Cooler Master MWE Gold 750 V3 / GX II ATX 3.1",
+      "short_name": "Cooler Master 750W Gold",
+      "specs": "750W · 80+ Gold · ATX 3.1 PCIe 5.1 · Alternativa económica fiable",
+      "tier": "Reyes · Opción Económica",
+      "good_below": 89.0,
+      "steal_below": 75.0,
+      "match_all": ["cooler master", "gold", "750"],
+      "match_exclude": ["sfx", "pc ", "ordenador"]
+    }
+  ],
+  "stores": [
+    {
+      "id": "neo-9060xt-prime16",
+      "group_id": "rx-9060-xt-16g",
+      "category": "gpu",
+      "store": "Neobyte",
+      "title": "ASUS Prime Radeon RX 9060 XT OC 16GB",
+      "condition": "Nueva",
+      "url": "https://www.neobyte.es/asus-prime-radeon-rx-9060-xt-oc-16gb-gddr6-tarjeta-grafica-28984.html",
+      "shipping_default": 5.89,
+      "accent": "#00d4ff"
+    },
+    {
+      "id": "neo-9060xt-hellhound16",
+      "group_id": "rx-9060-xt-16g",
+      "category": "gpu",
+      "store": "Neobyte",
+      "title": "PowerColor Hellhound RX 9060 XT 16GB OC",
+      "condition": "Nueva",
+      "url": "https://www.neobyte.es/powercolor-radeon-hellhound-rx-9060-xt-16gb-gddr6-oc-tarjeta-grafica-44769.html",
+      "shipping_default": 5.89,
+      "accent": "#38bdf8"
+    },
+    {
+      "id": "ldlc-9060xt-reaper16",
+      "group_id": "rx-9060-xt-16g",
+      "category": "gpu",
+      "store": "LDLC España",
+      "title": "PowerColor Reaper Radeon RX 9060 XT 16GB",
+      "condition": "Nueva",
+      "url": "https://www.ldlc.com/es-es/ficha/PB00686779.html",
+      "shipping_default": 0.0,
+      "accent": "#60a5fa"
+    },
+    {
+      "id": "ldlc-9060xt-challenger16",
+      "group_id": "rx-9060-xt-16g",
+      "category": "gpu",
+      "store": "LDLC España",
+      "title": "ASRock Radeon RX 9060 XT Challenger 16GB OC",
+      "condition": "Nueva",
+      "url": "https://www.ldlc.com/es-es/ficha/PB00686694.html",
+      "shipping_default": 0.0,
+      "accent": "#818cf8"
+    },
+    {
+      "id": "neo-5060ti-msi16",
+      "group_id": "rtx-5060-ti-16g",
+      "category": "gpu",
+      "store": "Neobyte",
+      "title": "MSI GeForce RTX 5060 Ti Ventus 2X OC+ 16GB",
+      "condition": "Nueva",
+      "url": "https://www.neobyte.es/msi-geforce-rtx-5060-ti-ventus-2x-oc-plus-16gb-gddr7-dlss4-tarjeta-grafica-28512.html",
+      "shipping_default": 5.89,
+      "accent": "#22c55e"
+    },
+    {
+      "id": "neo-5060ti-pny16",
+      "group_id": "rtx-5060-ti-16g",
+      "category": "gpu",
+      "store": "Neobyte",
+      "title": "PNY GeForce RTX 5060 Ti Dual Fan 16GB",
+      "condition": "Nueva",
+      "url": "https://www.neobyte.es/pny-geforce-rtx-5060-ti-dual-fan-16gb-gddr7-dlss4-tarjeta-grafica-28570.html",
+      "shipping_default": 5.89,
+      "accent": "#4ade80"
+    },
+    {
+      "id": "life-5060ti-asus16",
+      "group_id": "rtx-5060-ti-16g",
+      "category": "gpu",
+      "store": "LIFE Informàtica",
+      "title": "ASUS GeForce RTX 5060 Ti Dual OC 16GB",
+      "condition": "Nueva",
+      "url": "https://lifeinformatica.com/tienda/asus-geforce-rtx-5060-ti-dual-oc-16gb-gddr7-dlss4-tarjeta-grafica-nvidia/",
+      "shipping_default": 6.5,
+      "accent": "#f97316"
+    },
+    {
+      "id": "ldlc-5060ti-gainward16",
+      "group_id": "rtx-5060-ti-16g",
+      "category": "gpu",
+      "store": "LDLC España",
+      "title": "Gainward GeForce RTX 5060 Ti Python III 16GB",
+      "condition": "Nueva",
+      "url": "https://www.ldlc.com/es-es/ficha/PB00677295.html",
+      "shipping_default": 0.0,
+      "accent": "#34d399"
+    },
+    {
+      "id": "neo-arc-b580",
+      "group_id": "arc-b580-12g",
+      "category": "gpu",
+      "store": "Neobyte",
+      "title": "ASRock Intel Arc B580 Challenger 12GB",
+      "condition": "Nueva",
+      "url": "https://www.neobyte.es/asrock-intel-arc-b580-challenger-12gb-gddr6-tarjeta-grafica-27056.html",
+      "shipping_default": 5.89,
+      "accent": "#06b6d4"
+    },
+    {
+      "id": "neo-9070gre-gigabyte",
+      "group_id": "rx-9070-gre-12g",
+      "category": "gpu",
+      "store": "Neobyte",
+      "title": "Gigabyte Radeon RX 9070 GRE Gaming OC 12GB",
+      "condition": "Nueva",
+      "url": "https://www.neobyte.es/gigabyte-amd-radeon-rx-9070-gre-gaming-oc-12gb-gddr6-tarjeta-grafica-37435.html",
+      "shipping_default": 5.89,
+      "accent": "#f43f5e"
+    },
+    {
+      "id": "ldlc-9070gre-asrock",
+      "group_id": "rx-9070-gre-12g",
+      "category": "gpu",
+      "store": "LDLC España",
+      "title": "ASRock Radeon RX 9070 GRE Challenger 12GB",
+      "condition": "Nueva",
+      "url": "https://www.ldlc.com/es-es/ficha/PB00764835.html",
+      "shipping_default": 0.0,
+      "accent": "#fb7185"
+    },
+    {
+      "id": "life-9070xt-asrock16",
+      "group_id": "rx-9070-16g",
+      "category": "gpu",
+      "store": "LIFE Informàtica",
+      "title": "ASRock Radeon RX 9070 XT 16GB MHW Ed.",
+      "condition": "Nueva",
+      "url": "https://lifeinformatica.com/tienda/asrock-radeon-rx-9070-xt-monster-hunter-wilds-limited-edition-gaming-16gb-gddr6-rdna4-tarjeta-grafica-amd/",
+      "shipping_default": 6.5,
+      "accent": "#ef4444"
+    },
+    {
+      "id": "neo-9070-gigabyte16",
+      "group_id": "rx-9070-16g",
+      "category": "gpu",
+      "store": "Neobyte",
+      "title": "Gigabyte Radeon RX 9070 Gaming 16GB",
+      "condition": "Nueva",
+      "url": "https://www.neobyte.es/gigabyte-radeon-rx-9070-gaming-16gb-gddr6-tarjeta-grafica-28834.html",
+      "shipping_default": 5.89,
+      "accent": "#f87171"
+    },
+    {
+      "id": "ldlc-9070-asrock16",
+      "group_id": "rx-9070-16g",
+      "category": "gpu",
+      "store": "LDLC España",
+      "title": "ASRock Radeon RX 9070 Challenger 16GB",
+      "condition": "Nueva",
+      "url": "https://www.ldlc.com/es-es/ficha/PB00671036.html",
+      "shipping_default": 0.0,
+      "accent": "#dc2626"
+    },
+    {
+      "id": "neo-5070-zotac12",
+      "group_id": "rtx-5070-12g",
+      "category": "gpu",
+      "store": "Neobyte",
+      "title": "Zotac GeForce RTX 5070 Twin Edge OC 12GB",
+      "condition": "Nueva",
+      "url": "https://www.neobyte.es/zotac-gaming-geforce-rtx-5070-twin-edge-oc-12gb-gddr7-dlss4-tarjeta-grafica-28682.html",
+      "shipping_default": 5.89,
+      "accent": "#10b981"
+    },
+    {
+      "id": "ldlc-5070-gigabyte12",
+      "group_id": "rtx-5070-12g",
+      "category": "gpu",
+      "store": "LDLC España",
+      "title": "Gigabyte GeForce RTX 5070 Windforce OC 12GB",
+      "condition": "Nueva",
+      "url": "https://www.ldlc.com/es-es/ficha/PB00671172.html",
+      "shipping_default": 0.0,
+      "accent": "#059669"
+    },
+    {
+      "id": "pccomp-reacond-gpus",
+      "group_id": "rx-9060-xt-16g",
+      "category": "gpu",
+      "store": "PcComponentes",
+      "title": "Sección Gráficas Reacondicionadas Oficiales",
+      "condition": "Reacondicionada",
+      "url": "https://www.pccomponentes.com/reacondicionados/tarjetas-graficas",
+      "shipping_default": 0.0,
+      "accent": "#fb923c"
+    },
+    {
+      "id": "neo-psu-rm750e",
+      "group_id": "psu-corsair-rm750e",
+      "category": "psu",
+      "store": "Neobyte",
+      "title": "Corsair RMe RM750e 750W ATX 3.1 PCIe 5.1",
+      "condition": "Nueva",
+      "url": "https://www.neobyte.es/corsair-rme-series-rm750e-atx-31-pcie-51-fuente-de-alimentacion-750w-26188.html",
+      "shipping_default": 5.89,
+      "accent": "#facc15"
+    },
+    {
+      "id": "life-psu-rm750e",
+      "group_id": "psu-corsair-rm750e",
+      "category": "psu",
+      "store": "LIFE Informàtica",
+      "title": "Corsair RM750e 750W Gold Full Modular ATX 3.1",
+      "condition": "Nueva",
+      "url": "https://lifeinformatica.com/tienda/corsair-rm750e-750w-cybenetics-gold-full-modular-atx-3-1-pcie-5-1-fuente-de-alimentacion/",
+      "shipping_default": 6.5,
+      "accent": "#f59e0b"
+    },
+    {
+      "id": "ldlc-psu-rm750e",
+      "group_id": "psu-corsair-rm750e",
+      "category": "psu",
+      "store": "LDLC España",
+      "title": "Corsair RM750e (2025) 750W Gold ATX 3.1",
+      "condition": "Nueva",
+      "url": "https://www.ldlc.com/es-es/ficha/PB00663403.html",
+      "shipping_default": 0.0,
+      "accent": "#eab308"
+    },
+    {
+      "id": "ldlc-psu-rm750e-reacond",
+      "group_id": "psu-corsair-rm750e",
+      "category": "psu",
+      "store": "LDLC España",
+      "title": "Corsair RM750e (2025) · Ocasión Garantizada",
+      "condition": "Reacondicionada",
+      "url": "https://www.ldlc.com/es-es/ficha/PB00672638.html",
+      "shipping_default": 0.0,
+      "accent": "#fde047"
+    },
+    {
+      "id": "life-psu-a750gl",
+      "group_id": "psu-msi-a750gl",
+      "category": "psu",
+      "store": "LIFE Informàtica",
+      "title": "MSI MAG A750GL 750W 80+ Gold Full Modular PCIe 5",
+      "condition": "Nueva",
+      "url": "https://lifeinformatica.com/tienda/msi-mag-a750gl-750w-80-gold-full-modular-pcie-5-0-f-a/",
+      "shipping_default": 6.5,
+      "accent": "#a855f7"
+    },
+    {
+      "id": "ldlc-psu-a750gls",
+      "group_id": "psu-msi-a750gl",
+      "category": "psu",
+      "store": "LDLC España",
+      "title": "MSI MAG A750GLS PCIE5 750W 80+ Gold",
+      "condition": "Nueva",
+      "url": "https://www.ldlc.com/es-es/ficha/PB00690251.html",
+      "shipping_default": 0.0,
+      "accent": "#c084fc"
+    },
+    {
+      "id": "ldlc-psu-a750gl",
+      "group_id": "psu-msi-a750gl",
+      "category": "psu",
+      "store": "LDLC España",
+      "title": "MSI MAG A750GL PCIE5 750W 80+ Gold",
+      "condition": "Nueva",
+      "url": "https://www.ldlc.com/es-es/ficha/PB00562322.html",
+      "shipping_default": 0.0,
+      "accent": "#9333ea"
+    },
+    {
+      "id": "ldlc-psu-bequiet-13m",
+      "group_id": "psu-bequiet-750",
+      "category": "psu",
+      "store": "LDLC España",
+      "title": "be quiet! Pure Power 13 M 750W 80+ Gold ATX 3.1",
+      "condition": "Nueva",
+      "url": "https://www.ldlc.com/es-es/ficha/PB00696819.html",
+      "shipping_default": 0.0,
+      "accent": "#fb923c"
+    },
+    {
+      "id": "ldlc-psu-cm-v3",
+      "group_id": "psu-cm-750-gold",
+      "category": "psu",
+      "store": "LDLC España",
+      "title": "Cooler Master MWE Gold 750 V3 ATX 3.1",
+      "condition": "Nueva",
+      "url": "https://www.ldlc.com/es-es/ficha/PB00711727.html",
+      "shipping_default": 0.0,
+      "accent": "#38bdf8"
+    },
+    {
+      "id": "ldlc-psu-cm-gx2",
+      "group_id": "psu-cm-750-gold",
+      "category": "psu",
+      "store": "LDLC España",
+      "title": "Cooler Master MWE GX II Gold 750 Modular ATX 3.1",
+      "condition": "Nueva",
+      "url": "https://www.ldlc.com/es-es/ficha/PB00697439.html",
+      "shipping_default": 0.0,
+      "accent": "#0ea5e9"
+    },
+    {
+      "id": "neo-psu-cm-elite",
+      "group_id": "psu-cm-750-gold",
+      "category": "psu",
+      "store": "Neobyte",
+      "title": "Cooler Master Elite Gold 750W",
+      "condition": "Nueva",
+      "url": "https://www.neobyte.es/cooler-master-elite-gold-750-fuente-de-alimentacion-750w-42395.html",
+      "shipping_default": 5.89,
+      "accent": "#0284c7"
+    }
+  ],
+  "refurb_feeds": [
+    {
+      "id": "feed-ldlc-geforce-2m",
+      "store": "LDLC Ocasión",
+      "kind": "ldlc_search",
+      "url": "https://www.ldlc.com/es-es/buscar/GeForce%20Segunda%20mano/",
+      "shipping_default": 0.0,
+      "accent": "#f472b6"
+    },
+    {
+      "id": "feed-ldlc-radeon-2m",
+      "store": "LDLC Ocasión",
+      "kind": "ldlc_search",
+      "url": "https://www.ldlc.com/es-es/buscar/Radeon%20Segunda%20mano/",
+      "shipping_default": 0.0,
+      "accent": "#e879f9"
+    },
+    {
+      "id": "feed-neobyte-reacond",
+      "store": "Neobyte Reacond.",
+      "kind": "prestashop_list",
+      "url": "https://www.neobyte.es/busqueda?controller=search&s=reacondicionado",
+      "shipping_default": 5.89,
+      "accent": "#c084fc"
+    },
+    {
+      "id": "feed-life-reacond",
+      "store": "LIFE Reacond.",
+      "kind": "woo_list",
+      "url": "https://lifeinformatica.com/productos-reacondicionados/",
+      "shipping_default": 6.5,
+      "accent": "#fb923c"
+    }
+  ]
+}
