@@ -21,6 +21,9 @@
             <span class="pulse-dot"></span>
             <span id="runtime-mode-label">RADAR EN TIEMPO REAL</span>
           </div>
+          <button class="badge badge-version" id="version-badge-btn" type="button" title="Haz clic para ver el registro de cambios">
+            🏷️ v3.2 · Registro de cambios
+          </button>
           <span class="badge badge-neutral" id="tg-top-pill">Telegram: comprobando…</span>
           <span class="badge badge-tray" id="pc-compat-pill" title="Filtro físico y eléctrico automático activo para tu PC">🛡️ Filtro PC: máx. 355×145mm · ≤750W</span>
         </div>
@@ -242,20 +245,27 @@
             </div>
 
             <div id="tg-cloud-info" class="cloud-readonly-note" hidden>
-              ✅ En la nube (GitHub Actions), tu bot de Telegram funciona 24/7 usando tus <strong>Repository Secrets</strong> de forma privada.
+              🔒 <strong>Credenciales ocultas y activas en GitHub Secrets.</strong> Por seguridad tus datos no se muestran aquí ni se permite enviar pruebas desde la web pública (así ningún desconocido puede hacerte spam). Para enviar una prueba desde la nube, pulsa <strong>⚡ Forzar Escaneo Nube ↗</strong> y marca la casilla <em>«Enviar mensaje de prueba a Telegram ahora»</em>.
             </div>
 
-            <form class="tg-form" id="tg-form">
+            <div id="tg-local-connected" class="tg-connected-box" hidden>
+              <p class="tg-ok-line" id="tg-local-summary">🔒 Tus credenciales privadas están guardadas en local (ocultas por seguridad).</p>
+              <div class="tg-actions">
+                <button class="btn-primary btn-save-targets" id="tg-test-btn" type="button">📨 Enviar Mensaje de Prueba</button>
+                <label class="toggle-wrap compact" id="tg-enable-wrap">
+                  <input type="checkbox" id="tg-enable-toggle" checked />
+                  <span class="toggle-slider"></span>
+                  <span class="toggle-text">Alertas activas</span>
+                </label>
+                <button class="btn-secondary" id="tg-edit-creds-btn" type="button">⚙️ Cambiar token</button>
+              </div>
+            </div>
+
+            <form class="tg-form" id="tg-form" hidden>
               <input id="tg-token-input" type="password" placeholder="Bot Token (de @BotFather)" autocomplete="off" />
               <input id="tg-chat-input" type="text" placeholder="Chat ID (autodetectado si vacío)" autocomplete="off" />
               <div class="tg-actions">
                 <button class="btn-secondary" type="submit">Conectar y Probar</button>
-                <button class="btn-secondary" id="tg-test-btn" type="button" hidden>Enviar Prueba</button>
-                <label class="toggle-wrap compact" id="tg-enable-wrap" hidden>
-                  <input type="checkbox" id="tg-enable-toggle" checked />
-                  <span class="toggle-slider"></span>
-                  <span class="toggle-text">Activo</span>
-                </label>
               </div>
             </form>
           </section>
@@ -381,6 +391,64 @@
       <div class="manage-existing">
         <h3>Búsquedas automáticas y enlaces personalizados activos</h3>
         <div id="manage-links-list" class="manage-links-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: CHANGELOG / VERSION HISTORY -->
+  <div class="modal-backdrop" id="changelog-modal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="changelog-title">
+      <div class="modal-header">
+        <div>
+          <h2 id="changelog-title">🏷️ Registro de Cambios · Radar Sniper</h2>
+          <p class="panel-sub" id="changelog-subtitle">Compara la etiqueta de versión arriba para confirmar que tu web local y GitHub Pages están al día.</p>
+        </div>
+        <button class="btn-alert-dismiss" id="close-changelog-btn" type="button" aria-label="Cerrar">✕</button>
+      </div>
+      <div class="changelog-list">
+        <article class="changelog-item current">
+          <div class="changelog-head">
+            <span class="badge badge-best">v3.2 · Actual</span>
+            <span class="changelog-date">01/12/2026</span>
+          </div>
+          <ul>
+            <li>Etiqueta de versión visible en cabecera (con aviso automático si tu navegador carga caché vieja) y este registro de cambios.</li>
+            <li>Panel de Telegram simplificado y blindado: en local oculta los campos de token si ya está conectado; en la nube explica claramente el modo privado por Secrets.</li>
+            <li>Nueva casilla <em>«Enviar mensaje de prueba a Telegram ahora»</em> al ejecutar manualmente GitHub Actions.</li>
+          </ul>
+        </article>
+        <article class="changelog-item">
+          <div class="changelog-head">
+            <span class="badge badge-tray">v3.1</span>
+            <span class="changelog-date">01/12/2026</span>
+          </div>
+          <ul>
+            <li>Verificación real de stock en HTML (corrige falsos «En stock» en reacondicionados agotados de Coolmod).</li>
+            <li>Caché híbrida local/nube para conservar Coolmod, PcComponentes y reacondicionados en GitHub Pages aunque bloqueen la IP de EE. UU.</li>
+            <li>Sincronización completa desde local a GitHub, cron fuera de hora punta (<code>:13</code> y <code>:43</code>) y botón <strong>⚡ Forzar Escaneo Nube</strong>.</li>
+          </ul>
+        </article>
+        <article class="changelog-item">
+          <div class="changelog-head">
+            <span class="badge badge-box">v3.0</span>
+            <span class="changelog-date">30/11/2026</span>
+          </div>
+          <ul>
+            <li>Filtro físico y eléctrico automático para tu PC (<strong>Nox Hummer MC 2.0</strong> máx. 355×145 mm y fuente ≤ 750 W).</li>
+            <li>Menú interactivo <strong>➕ Añadir / Gestionar Links</strong> para añadir o borrar fichas y búsquedas sin tocar código.</li>
+            <li>Nueva pestaña <strong>🛡️ Tiendas de Confianza vs. Marketplaces</strong> con verificador instantáneo de URLs y enlace corregido de PcComponentes Replay.</li>
+          </ul>
+        </article>
+        <article class="changelog-item">
+          <div class="changelog-head">
+            <span class="badge badge-neutral">v2.0</span>
+            <span class="changelog-date">30/11/2026</span>
+          </div>
+          <ul>
+            <li>Conversión del radar a GPUs (Nuevas + Reacondicionadas) y pestaña temporal de Fuentes 750W Gold (Especial Reyes).</li>
+            <li>Alertas de doble nivel por modelo (<strong>👀 Buen precio</strong> y <strong>🚨 Compra instantánea</strong>) y despliegue gratuito 24/7 en GitHub Actions + Pages.</li>
+          </ul>
+        </article>
       </div>
     </div>
   </div>

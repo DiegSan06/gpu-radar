@@ -30,6 +30,7 @@ TELEGRAM_PATH = BASE_DIR / "telegram.json"
 DB_PATH = BASE_DIR / "prices.db"
 CLOUD_STATE_PATH = BASE_DIR / "data" / "cloud_state.json"
 STATIC_DIR = BASE_DIR / "static"
+APP_VERSION = "v3.2"
 
 HEADERS = {
     "User-Agent": (
@@ -1700,6 +1701,14 @@ def get_dashboard_payload(
         r = subprocess.run(["git", "remote", "get-url", "origin"], cwd=BASE_DIR, capture_output=True, text=True)
         has_git_remote = r.returncode == 0 and bool(r.stdout.strip())
 
+    git_sha = ""
+    try:
+        sha_r = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=BASE_DIR, capture_output=True, text=True)
+        if sha_r.returncode == 0:
+            git_sha = sha_r.stdout.strip()
+    except Exception:
+        git_sha = ""
+
     rejected_list = rejected_incompatible or []
     summary = {
         "best_gpu": asdict(in_stock_gpus[0]) if in_stock_gpus else None,
@@ -1717,6 +1726,8 @@ def get_dashboard_payload(
     }
 
     return {
+        "version": APP_VERSION,
+        "git_commit": git_sha,
         "mode": "cloud" if cloud_mode else "local",
         "pc_profile": PC_COMPAT_PROFILE,
         "groups": groups,
@@ -1881,6 +1892,11 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="GPU & 750W PSU Sniper Price Radar CLI v3")
     parser.add_argument("--cloud-run", action="store_true")
     parser.add_argument("--docs-dir", default=str(BASE_DIR / "docs"))
+    parser.add_argument(
+        "--send-test",
+        action="store_true",
+        help="Send a test Telegram notification during cloud workflow_dispatch",
+    )
     args = parser.parse_args()
 
     if args.cloud_run:
@@ -1889,6 +1905,11 @@ def main() -> None:
             f"[Cloud Run OK] Checked {payload['summary']['total_count']} offers "
             f"({payload['summary']['live_count']} live) at {payload['summary']['last_updated']}"
         )
+        if args.send_test or os.environ.get("SEND_TELEGRAM_TEST", "").strip().lower() == "true":
+            send_telegram_message(
+                f"✅ Prueba desde GitHub Actions ({APP_VERSION}) — Tus secretos privados funcionan 24/7!"
+            )
+            print("[Cloud Run OK] Test Telegram message sent.")
     else:
         payload = refresh_all_prices()
         export_static_site(Path(args.docs_dir), payload)

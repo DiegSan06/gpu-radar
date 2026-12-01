@@ -5,6 +5,12 @@ on:
     # Minutos fuera de hora punta (:13 y :43) para evitar los retrasos de GitHub en :00/:20/:30
     - cron: "13,43 * * * *"
   workflow_dispatch:
+    inputs:
+      send_test_telegram:
+        description: "Enviar mensaje de prueba a Telegram ahora"
+        required: false
+        default: false
+        type: boolean
   push:
     branches: ["main"]
     paths:
@@ -50,6 +56,7 @@ jobs:
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          SEND_TELEGRAM_TEST: ${{ inputs.send_test_telegram }}
         run: python tracker.py --cloud-run --docs-dir docs
 
       - name: Guardar historial y memoria anti-spam en el repo

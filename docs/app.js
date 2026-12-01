@@ -1,6 +1,9 @@
+const UI_VERSION = "v3.2";
+
 const state = {
   data: null,
   isCloudStatic: false,
+  editingTgCreds: false,
   category: "gpu", // "gpu" | "psu" | "trust"
   groupFilter: "all",
   condFilter: "all",
@@ -15,6 +18,7 @@ const state = {
 
 const els = {
   runtimeModeLabel: document.getElementById("runtime-mode-label"),
+  versionBadgeBtn: document.getElementById("version-badge-btn"),
   tgTopPill: document.getElementById("tg-top-pill"),
   pcCompatPill: document.getElementById("pc-compat-pill"),
   heroTitle: document.getElementById("hero-title"),
@@ -56,12 +60,18 @@ const els = {
   testAlarmBtn: document.getElementById("test-alarm-btn"),
   tgStatusBadge: document.getElementById("tg-status-badge"),
   tgCloudInfo: document.getElementById("tg-cloud-info"),
+  tgLocalConnected: document.getElementById("tg-local-connected"),
+  tgLocalSummary: document.getElementById("tg-local-summary"),
+  tgEditCredsBtn: document.getElementById("tg-edit-creds-btn"),
   tgForm: document.getElementById("tg-form"),
   tgTokenInput: document.getElementById("tg-token-input"),
   tgChatInput: document.getElementById("tg-chat-input"),
   tgTestBtn: document.getElementById("tg-test-btn"),
   tgEnableWrap: document.getElementById("tg-enable-wrap"),
   tgEnableToggle: document.getElementById("tg-enable-toggle"),
+  // Changelog Modal
+  changelogModal: document.getElementById("changelog-modal"),
+  closeChangelogBtn: document.getElementById("close-changelog-btn"),
   // Trust View
   trustCheckInput: document.getElementById("trust-check-input"),
   trustCheckBtn: document.getElementById("trust-check-btn"),
@@ -206,8 +216,6 @@ function renderHeader() {
     els.refreshBtnLabel.textContent = "Recargar Nube";
     els.targetsFooter.hidden = true;
     els.cloudReadonlyNote.hidden = false;
-    els.tgForm.hidden = true;
-    els.tgCloudInfo.hidden = false;
     els.cloudPushBtn.hidden = true;
     if (els.cloudActionsBtn) els.cloudActionsBtn.hidden = false;
     els.modalCloudWarning.hidden = false;
@@ -217,12 +225,23 @@ function renderHeader() {
     els.refreshBtnLabel.textContent = "Actualizar Precios";
     els.targetsFooter.hidden = false;
     els.cloudReadonlyNote.hidden = true;
-    els.tgForm.hidden = false;
-    els.tgCloudInfo.hidden = true;
     els.cloudPushBtn.hidden = false;
     if (els.cloudActionsBtn) els.cloudActionsBtn.hidden = true;
     els.modalCloudWarning.hidden = true;
     els.addSubmitBtn.disabled = false;
+  }
+
+  if (els.versionBadgeBtn) {
+    const dataVer = state.data?.version || "";
+    const dataCommit = state.data?.git_commit || "";
+    if (dataVer && dataVer !== UI_VERSION) {
+      els.versionBadgeBtn.textContent = `⚠️ UI ${UI_VERSION} vs datos ${dataVer} — Ctrl+F5`;
+      els.versionBadgeBtn.className = "badge badge-version is-mismatch";
+    } else {
+      const commitPart = dataCommit ? ` · #${dataCommit}` : "";
+      els.versionBadgeBtn.textContent = `🏷️ ${UI_VERSION}${commitPart} · Cambios`;
+      els.versionBadgeBtn.className = "badge badge-version";
+    }
   }
 }
 
@@ -879,26 +898,50 @@ function evaluateAlarms(triggerSound = false) {
 
 function renderTelegramStatus(data) {
   const tg = data.telegram || {};
+  if (state.isCloudStatic) {
+    els.tgCloudInfo.hidden = false;
+    if (els.tgLocalConnected) els.tgLocalConnected.hidden = true;
+    els.tgForm.hidden = true;
+    if (tg.configured) {
+      els.tgStatusBadge.textContent = tg.enabled ? "🟢 Activo en Privado (Secrets)" : "Pausado";
+      els.tgStatusBadge.className = `badge ${tg.enabled ? "badge-connected" : "badge-neutral"}`;
+      els.tgTopPill.textContent = tg.enabled ? "Telegram: Activo 24/7 (Privado)" : "Telegram: Pausado";
+      els.tgTopPill.className = `badge ${tg.enabled ? "badge-connected" : "badge-neutral"}`;
+    } else {
+      els.tgStatusBadge.textContent = "Configurar Secrets";
+      els.tgStatusBadge.className = "badge badge-neutral";
+      els.tgTopPill.textContent = "☁️ Nube activa";
+      els.tgTopPill.className = "badge badge-neutral";
+    }
+    return;
+  }
+
+  // Local interactive server mode
+  els.tgCloudInfo.hidden = true;
   if (tg.configured) {
     const label = tg.enabled ? `Telegram: Activo (${tg.chat_label || "OK"})` : "Telegram: Pausado";
     els.tgStatusBadge.textContent = tg.enabled ? `Conectado (${tg.chat_label || "OK"})` : "Pausado";
     els.tgStatusBadge.className = `badge ${tg.enabled ? "badge-connected" : "badge-neutral"}`;
     els.tgTopPill.textContent = label;
     els.tgTopPill.className = `badge ${tg.enabled ? "badge-connected" : "badge-neutral"}`;
-    if (!state.isCloudStatic) {
-      els.tgTokenInput.placeholder = `Token guardado (${tg.masked_token}) — vacío para mantener`;
-      els.tgChatInput.value = tg.chat_id || "";
-      els.tgTestBtn.hidden = false;
-      els.tgEnableWrap.hidden = false;
-      els.tgEnableToggle.checked = Boolean(tg.enabled);
+    if (els.tgLocalConnected) els.tgLocalConnected.hidden = false;
+    if (els.tgLocalSummary) {
+      els.tgLocalSummary.textContent = `🔒 Credenciales privadas guardadas en local (${tg.masked_token || "••••"} · Chat: ${tg.chat_label || "OK"}). No hace falta volver a rellenarlas.`;
+    }
+    els.tgTokenInput.placeholder = `Token guardado (${tg.masked_token}) — vacío para mantener`;
+    els.tgChatInput.value = tg.chat_id || "";
+    els.tgEnableToggle.checked = Boolean(tg.enabled);
+    els.tgForm.hidden = !state.editingTgCreds;
+    if (els.tgEditCredsBtn) {
+      els.tgEditCredsBtn.textContent = state.editingTgCreds ? "Ocultar formulario" : "⚙️ Cambiar token";
     }
   } else {
-    els.tgStatusBadge.textContent = state.isCloudStatic ? "Secrets en GitHub" : "Sin conectar";
+    els.tgStatusBadge.textContent = "Sin conectar";
     els.tgStatusBadge.className = "badge badge-neutral";
-    els.tgTopPill.textContent = state.isCloudStatic ? "☁️ Nube activa" : "Telegram: Sin conectar";
+    els.tgTopPill.textContent = "Telegram: Sin conectar";
     els.tgTopPill.className = "badge badge-neutral";
-    els.tgTestBtn.hidden = true;
-    els.tgEnableWrap.hidden = true;
+    if (els.tgLocalConnected) els.tgLocalConnected.hidden = true;
+    els.tgForm.hidden = false;
   }
 }
 
@@ -1196,6 +1239,7 @@ els.tgForm.addEventListener("submit", async (ev) => {
     const body = await res.json();
     if (!res.ok) throw new Error(body.error || "Error configurando Telegram");
     state.data = body;
+    state.editingTgCreds = false;
     els.tgTokenInput.value = "";
     renderAll(false);
     showToast("Telegram conectado y mensaje de prueba enviado");
@@ -1203,6 +1247,25 @@ els.tgForm.addEventListener("submit", async (ev) => {
     showToast(err.message);
   }
 });
+
+if (els.tgEditCredsBtn) {
+  els.tgEditCredsBtn.addEventListener("click", () => {
+    state.editingTgCreds = !state.editingTgCreds;
+    if (state.data) renderTelegramStatus(state.data);
+  });
+}
+
+if (els.versionBadgeBtn && els.changelogModal) {
+  els.versionBadgeBtn.addEventListener("click", () => {
+    els.changelogModal.hidden = false;
+  });
+  els.closeChangelogBtn.addEventListener("click", () => {
+    els.changelogModal.hidden = true;
+  });
+  els.changelogModal.addEventListener("click", (ev) => {
+    if (ev.target === els.changelogModal) els.changelogModal.hidden = true;
+  });
+}
 
 els.tgTestBtn.addEventListener("click", async () => {
   try {
