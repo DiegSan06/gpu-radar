@@ -23,6 +23,7 @@ const els = {
   autoRefreshBox: document.getElementById("auto-refresh-box"),
   openAddModalBtn: document.getElementById("open-add-modal-btn"),
   cloudPushBtn: document.getElementById("cloud-push-btn"),
+  cloudActionsBtn: document.getElementById("cloud-actions-btn"),
   refreshBtn: document.getElementById("refresh-btn"),
   refreshBtnLabel: document.getElementById("refresh-btn-label"),
   intervalSelect: document.getElementById("interval-select"),
@@ -208,6 +209,7 @@ function renderHeader() {
     els.tgForm.hidden = true;
     els.tgCloudInfo.hidden = false;
     els.cloudPushBtn.hidden = true;
+    if (els.cloudActionsBtn) els.cloudActionsBtn.hidden = false;
     els.modalCloudWarning.hidden = false;
     els.addSubmitBtn.disabled = true;
   } else {
@@ -218,6 +220,7 @@ function renderHeader() {
     els.tgForm.hidden = false;
     els.tgCloudInfo.hidden = true;
     els.cloudPushBtn.hidden = false;
+    if (els.cloudActionsBtn) els.cloudActionsBtn.hidden = true;
     els.modalCloudWarning.hidden = true;
     els.addSubmitBtn.disabled = false;
   }
@@ -454,9 +457,11 @@ function renderOffers(data) {
 
     const stockBadge = isOos
       ? `<span class="stock-pill oos">Agotado · Vigilando stock</span>`
-      : offer.source === "manual"
-        ? `<span class="stock-pill manual">Precio fijado</span>`
-        : `<span class="stock-pill">En stock</span>`;
+      : offer.source === "cached_local"
+        ? `<span class="stock-pill manual" title="${offer.reason || "Último dato sincronizado desde tu PC"}">💾 Caché local</span>`
+        : offer.source === "manual"
+          ? `<span class="stock-pill manual">Precio fijado</span>`
+          : `<span class="stock-pill">En stock</span>`;
 
     const winnerBadge = isWinner ? `<span class="badge badge-best">#1 Mejor Opción</span>` : "";
     const alertBadge =
@@ -928,6 +933,7 @@ async function fetchPrices(isRefresh = false) {
   state.refreshing = true;
   els.refreshBtn.disabled = true;
   els.refreshBtn.classList.add("loading");
+  const prevUpdated = state.data?.summary?.last_updated || "";
   try {
     if (!state.isCloudStatic) {
       try {
@@ -954,7 +960,18 @@ async function fetchPrices(isRefresh = false) {
 
     state.remainingSec = state.intervalSec;
     renderAll(true);
-    if (isRefresh) showToast("Precios actualizados");
+    if (isRefresh) {
+      const newUpdated = state.data?.summary?.last_updated || "";
+      if (state.isCloudStatic) {
+        if (newUpdated && newUpdated !== prevUpdated) {
+          showToast(`✅ Datos nuevos cargados (${fmtTime(newUpdated)})`);
+        } else {
+          showToast(`Sin escaneo nuevo aún (último: ${fmtTime(newUpdated)}). Pulsa ⚡ Forzar Escaneo Nube para ejecutar ahora.`);
+        }
+      } else {
+        showToast("✅ Precios actualizados en vivo desde tu PC");
+      }
+    }
   } catch (err) {
     showToast(`Error al cargar precios: ${err.message}`);
   } finally {
@@ -1064,7 +1081,7 @@ els.cloudPushBtn.addEventListener("click", async () => {
     const res = await fetch("/api/cloud/push", { method: "POST" });
     const body = await res.json();
     if (!res.ok) throw new Error(body.error || "Error al sincronizar con GitHub");
-    showToast("☁️ ¡Cambios subidos a GitHub! La web en la nube se actualizará en segundos.");
+    showToast(body.message || "☁️ ¡Cambios subidos a GitHub! La web en la nube se actualizará en ~45s.");
   } catch (err) {
     showToast(err.message);
   } finally {

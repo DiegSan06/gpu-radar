@@ -2,8 +2,8 @@ name: Radar Chollos 24/7 (Telegram + GitHub Pages)
 
 on:
   schedule:
-    # Ejecuta automaticamente cada 20 minutos, 24/7, incluso con tu portatil apagado
-    - cron: "*/20 * * * *"
+    # Minutos fuera de hora punta (:13 y :43) para evitar los retrasos de GitHub en :00/:20/:30
+    - cron: "13,43 * * * *"
   workflow_dispatch:
   push:
     branches: ["main"]
@@ -11,6 +11,7 @@ on:
       - "tracker.py"
       - "stores.json"
       - "alerts.json"
+      - "data/cloud_state.json"
       - "static/**"
       - ".github/workflows/price_radar.yml"
 

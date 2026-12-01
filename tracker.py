@@ -700,6 +700,63 @@ def _normalize_availability(raw: str | None) -> str:
     return "unknown"
 
 
+def _verify_html_availability(soup: BeautifulSoup, url: str, current_avail: str) -> str:
+    """Cross-check real buy buttons & stock banners (fixes stores like Coolmod whose JSON-LD says InStock on sold-out items)."""
+    if current_avail == "out_of_stock":
+        return "out_of_stock"
+
+    host = urlparse(url).netloc.lower()
+
+    # Collect visible button / CTA texts
+    cta_texts = [
+        el.get_text(" ", strip=True).lower()
+        for el in soup.select("button, a.btn, input[type='submit'], [class*='add-to-cart'], [id*='add-to-cart'], [class*='buy']")
+        if el.get_text(" ", strip=True) or el.get("value")
+    ]
+    has_buy_cta = any(
+        any(k in t for k in ("añadir a la cesta", "añadir al carrito", "añadir al carro", "comprar ahora", "añadir"))
+        and "no disponible" not in t
+        and "agotado" not in t
+        for t in cta_texts
+    )
+
+    # Collect explicit stock badge / status container texts
+    stock_texts = [
+        el.get_text(" ", strip=True).lower()
+        for el in soup.select("[class*='stock'], [id*='stock'], [class*='avail'], [class*='disponib'], .product-unavailable, .out-of-stock")
+        if el.get_text(" ", strip=True) and len(el.get_text(" ", strip=True)) < 140
+    ]
+    explicit_oos = any(
+        any(
+            phrase in t
+            for phrase in (
+                "no disponible",
+                "sin stock",
+                "agotado",
+                "producto no disponible",
+                "avísame cuando esté disponible",
+                "descatalogado",
+                "rupture de stock",
+                "épuisé",
+            )
+        )
+        and "en stock" not in t
+        for t in stock_texts
+    )
+
+    # Coolmod specifically emits InStock in JSON-LD even when sold out (no 'Añadir a la cesta' button + 'No disponible')
+    if "coolmod.com" in host:
+        if not has_buy_cta:
+            return "out_of_stock"
+        return "in_stock"
+
+    # General cross-check across all other stores
+    if explicit_oos and not has_buy_cta:
+        return "out_of_stock"
+
+    return current_avail
+
+
 def _iter_json_ld_objects(node: Any):
     if isinstance(node, dict):
         yield node
@@ -953,6 +1010,8 @@ def fetch_store(store: dict[str, Any]) -> StoreOffer:
     if price is None:
         price = _extract_from_selectors(soup)
 
+    avail = _verify_html_availability(soup, store["url"], avail)
+
     if shipping is None:
         shipping = default_ship_val
 
@@ -1021,8 +1080,12 @@ def scan_refurb_or_search_feed(
     feed_cond = feed.get("condition", "Reacondicionada")
     is_custom = bool(feed.get("custom", False))
 
-    # Collect (name, href, optional_inline_price)
-    candidates: list[tuple[str, str, float | None]] = []
+    # Collect (name, href, optional_inline_price, card_is_oos)
+    candidates: list[tuple[str, str, float | None, bool]] = []
+
+    def _card_looks_oos(card_text: str) -> bool:
+        lt = card_text.lower()
+        return any(k in lt for k in ("sin stock", "agotado", "no disponible", "rupture", "épuisé"))
 
     # 1) LDLC search/category items
     for li in soup.select("li.pdt-item"):
@@ -1035,7 +1098,7 @@ def scan_refurb_or_search_feed(
                     continue
             href = urljoin(feed["url"], a["href"])
             val = _parse_float(p.get_text(" ", strip=True) if p else None)
-            candidates.append((name, href, val))
+            candidates.append((name, href, val, _card_looks_oos(li.get_text(" ", strip=True))))
 
     # 2) PrestaShop items (Neobyte, etc.)
     for art in soup.select("article.product-miniature"):
@@ -1045,7 +1108,7 @@ def scan_refurb_or_search_feed(
             name = a.get_text(" ", strip=True)
             href = urljoin(feed["url"], a["href"])
             val = _parse_float(p.get_text(" ", strip=True) if p else None)
-            candidates.append((name, href, val))
+            candidates.append((name, href, val, _card_looks_oos(art.get_text(" ", strip=True))))
 
     # 3) WooCommerce items (LIFE Informàtica, etc.)
     for li in soup.select("li.product"):
@@ -1056,7 +1119,7 @@ def scan_refurb_or_search_feed(
             name = h2.get_text(" ", strip=True) if h2 else li.get_text(" ", strip=True)[:90]
             href = urljoin(feed["url"], link["href"])
             val = _parse_float(p.get_text(" ", strip=True) if p else None)
-            candidates.append((name, href, val))
+            candidates.append((name, href, val, _card_looks_oos(li.get_text(" ", strip=True))))
 
     # 4) schema.org/ItemList (Coolmod, PCBox, Dynos, etc.)
     for sc in soup.find_all("script", type="application/ld+json"):
@@ -1081,14 +1144,15 @@ def scan_refurb_or_search_feed(
                     if isinstance(inline_offer, list) and inline_offer:
                         inline_offer = inline_offer[0]
                     val = _parse_float(inline_offer.get("price")) if isinstance(inline_offer, dict) else None
-                    candidates.append((name, urljoin(feed["url"], href), val))
+                    avail_raw = str(inline_offer.get("availability", "")) if isinstance(inline_offer, dict) else ""
+                    candidates.append((name, urljoin(feed["url"], href), val, _normalize_availability(avail_raw) == "out_of_stock"))
 
     default_ship = feed.get("shipping_default")
     ship_val = round(float(default_ship), 2) if default_ship is not None else None
 
     matched_without_price: list[tuple[str, str, dict[str, Any]]] = []
 
-    for name, href, val in candidates:
+    for name, href, val, card_oos in candidates:
         if href in existing_urls:
             continue
         if kw_filter and kw_filter not in name.lower():
@@ -1119,7 +1183,7 @@ def scan_refurb_or_search_feed(
                 status="ok",
                 price=val,
                 shipping=0.0 if (feed["store"].startswith("LDLC") and val >= 50) else ship_val,
-                availability="in_stock",
+                availability="out_of_stock" if card_oos else "in_stock",
                 source="refurb_scan",
                 checked_at=checked_at,
                 custom=is_custom,
@@ -1250,8 +1314,34 @@ def remove_tracker_entry(entry_id: str) -> bool:
     return removed
 
 
+def _update_cloud_state_from_local(offers: list[StoreOffer]) -> dict[str, Any]:
+    """Merge live local offers (including stores that block US datacenter IPs) into cloud_state.json."""
+    CLOUD_STATE_PATH.parent.mkdir(parents=True, exist_ok=True)
+    state: dict[str, Any] = {"history": {}, "alerted": {}, "last_offers": {}}
+    if CLOUD_STATE_PATH.is_file():
+        try:
+            loaded = json.loads(CLOUD_STATE_PATH.read_text(encoding="utf-8"))
+            if isinstance(loaded, dict):
+                state["history"] = dict(loaded.get("history", {}))
+                state["alerted"] = dict(loaded.get("alerted", {}))
+                state["last_offers"] = dict(loaded.get("last_offers", {}))
+        except Exception:
+            pass
+
+    for o in offers:
+        if o.status == "ok" and o.price is not None:
+            state["last_offers"][o.id] = asdict(o)
+            pts = list(state["history"].get(o.id, []))
+            if not pts or pts[-1].get("checked_at") != o.checked_at:
+                pts.append({"price": o.price, "source": o.source, "checked_at": o.checked_at})
+                state["history"][o.id] = pts[-40:]
+
+    CLOUD_STATE_PATH.write_text(json.dumps(state, indent=2, ensure_ascii=False), encoding="utf-8")
+    return state
+
+
 def sync_changes_to_github() -> dict[str, Any]:
-    """Commit stores.json + alerts.json, rebase over cloud bot commits, and push cleanly to GitHub."""
+    """Push latest local prices (including Coolmod/PcComp/Reacond.), stores.json, and alerts.json to GitHub."""
     res_remote = subprocess.run(
         ["git", "remote", "get-url", "origin"],
         cwd=BASE_DIR,
@@ -1263,21 +1353,33 @@ def sync_changes_to_github() -> dict[str, Any]:
             "Aún no has vinculado tu repositorio de GitHub. Ejecuta primero subir_a_github.bat una sola vez."
         )
 
-    # Stage only user-edited config files; GitHub Actions regenerates docs/ and data/cloud_state.json in the cloud.
-    subprocess.run(["git", "add", "stores.json", "alerts.json"], cwd=BASE_DIR, check=False)
+    # 1) Save current local live snapshot into cloud_state.json & docs/ before syncing
+    payload = get_dashboard_payload()
+    live_objs = [StoreOffer(**{k: v for k, v in o.items() if k in StoreOffer.__dataclass_fields__}) for o in payload["offers"]]
+    _update_cloud_state_from_local(live_objs)
+    export_static_site(BASE_DIR / "docs", payload)
+
+    # 2) Pull remote cloud updates first cleanly, then re-apply our fresh local snapshot on top
+    subprocess.run(["git", "fetch", "origin", "main"], cwd=BASE_DIR, capture_output=True)
+    subprocess.run(["git", "add", "stores.json", "alerts.json", "data/cloud_state.json", "docs/"], cwd=BASE_DIR, check=False)
+
     diff_res = subprocess.run(["git", "diff", "--cached", "--quiet"], cwd=BASE_DIR)
     if diff_res.returncode != 0:
         commit_res = subprocess.run(
-            ["git", "commit", "-m", "chore(radar): actualizar enlaces y umbrales desde el panel"],
+            ["git", "commit", "-m", "chore(local-sync): actualizar precios locales, enlaces y umbrales"],
             cwd=BASE_DIR,
             capture_output=True,
             text=True,
         )
         if commit_res.returncode != 0:
             raise RuntimeError(f"Error al guardar commit local: {commit_res.stderr.strip()}")
-
-    # Discard unstaged local changes in auto-generated cloud files so rebase never conflicts with GitHub Actions.
-    subprocess.run(["git", "checkout", "--", "docs", "data/cloud_state.json"], cwd=BASE_DIR, capture_output=True)
+    else:
+        # Force an empty trigger commit if user clicked Sync manually to force a cloud Actions refresh
+        subprocess.run(
+            ["git", "commit", "--allow-empty", "-m", "chore(local-sync): forzar actualizacion en la nube"],
+            cwd=BASE_DIR,
+            capture_output=True,
+        )
 
     pull_res = subprocess.run(
         ["git", "pull", "--rebase", "--autostash", "-X", "theirs", "origin", "main"],
@@ -1299,7 +1401,15 @@ def sync_changes_to_github() -> dict[str, Any]:
     )
     if push_res.returncode != 0:
         raise RuntimeError(f"Error al subir a GitHub: {push_res.stderr.strip() or push_res.stdout.strip()}")
-    return {"ok": True, "remote": res_remote.stdout.strip()}
+
+    sha_res = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=BASE_DIR, capture_output=True, text=True)
+    sha = sha_res.stdout.strip()
+    return {
+        "ok": True,
+        "commit": sha,
+        "remote": res_remote.stdout.strip(),
+        "message": f"☁️ ¡Subido a GitHub ({sha})! GitHub Pages se actualizará en ~45 segundos.",
+    }
 
 
 def _save_snapshot(offers: list[StoreOffer]) -> None:
@@ -1622,57 +1732,108 @@ def get_dashboard_payload(
 
 def run_cloud_cycle(docs_dir: Path) -> dict[str, Any]:
     CLOUD_STATE_PATH.parent.mkdir(parents=True, exist_ok=True)
-    state: dict[str, Any] = {"history": {}, "alerted": {}}
+    state: dict[str, Any] = {"history": {}, "alerted": {}, "last_offers": {}}
     if CLOUD_STATE_PATH.is_file():
         try:
-            state = json.loads(CLOUD_STATE_PATH.read_text(encoding="utf-8"))
+            loaded = json.loads(CLOUD_STATE_PATH.read_text(encoding="utf-8"))
+            if isinstance(loaded, dict):
+                state["history"] = dict(loaded.get("history", {}))
+                state["alerted"] = dict(loaded.get("alerted", {}))
+                state["last_offers"] = dict(loaded.get("last_offers", {}))
         except Exception:
-            state = {"history": {}, "alerted": {}}
+            state = {"history": {}, "alerted": {}, "last_offers": {}}
 
     catalog = load_catalog()
     stores = catalog.get("stores", [])
     groups = catalog.get("groups", [])
     feeds = catalog.get("refurb_feeds", [])
     alerts = load_alerts()
+    last_offers_cache: dict[str, dict[str, Any]] = dict(state.get("last_offers", {}))
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=min(12, max(4, len(stores)))) as pool:
         raw_offers = list(pool.map(fetch_store, stores))
 
+    # Preserve last verified local/live snapshot for stores that block US datacenter IPs (HTTP 403)
+    for idx, offer in enumerate(raw_offers):
+        if offer.status != "ok" and offer.id in last_offers_cache:
+            cached = last_offers_cache[offer.id]
+            if cached.get("price") is not None:
+                offer.status = "ok"
+                offer.price = round(float(cached["price"]), 2)
+                offer.availability = str(cached.get("availability", "unknown"))
+                offer.checked_at = str(cached.get("checked_at", offer.checked_at))
+                offer.gpu_length_mm = cached.get("gpu_length_mm")
+                offer.gpu_width_mm = cached.get("gpu_width_mm")
+                offer.gpu_psu_w = cached.get("gpu_psu_w")
+                offer.source = "cached_local"
+                offer.reason = "Último dato local (tienda bloquea IP de nube)"
+                raw_offers[idx] = offer
+
     existing_urls = {s["url"] for s in stores}
+    dyn_found: list[StoreOffer] = []
     for feed in feeds:
-        raw_offers.extend(scan_refurb_or_search_feed(feed, groups, existing_urls))
+        dyn_found.extend(scan_refurb_or_search_feed(feed, groups, existing_urls))
+    raw_offers.extend(dyn_found)
+
+    # Also keep recently synced local refurbished items (e.g. Coolmod/PcComp Replay) if cloud IP couldn't fetch them
+    present_ids = {o.id for o in raw_offers}
+    now_utc = datetime.now(timezone.utc)
+    for cid, cached in list(last_offers_cache.items()):
+        if not cid.startswith("dyn-") or cid in present_ids:
+            continue
+        ts_str = str(cached.get("checked_at", ""))
+        try:
+            age_hours = (now_utc - datetime.fromisoformat(ts_str.replace("Z", "+00:00"))).total_seconds() / 3600.0
+        except Exception:
+            age_hours = 999.0
+        if age_hours <= 72.0 and cached.get("price") is not None:
+            valid_fields = {k: v for k, v in cached.items() if k in StoreOffer.__dataclass_fields__}
+            restored = StoreOffer(**valid_fields)
+            restored.source = "cached_local"
+            restored.reason = "Último dato local (reacondicionado bloqueado desde IP nube)"
+            _decorate_trust(restored)
+            raw_offers.append(restored)
 
     offers, rejected = _partition_compatible(raw_offers)
 
     history: dict[str, list[dict[str, Any]]] = dict(state.get("history", {}))
+    fresh_live_offers: list[StoreOffer] = []
     for offer in offers:
         _decorate_trust(offer)
         pts = list(history.get(offer.id, []))
         if offer.price is not None:
-            prev_price = pts[-1]["price"] if pts else None
-            pts.append(
-                {
-                    "price": offer.price,
-                    "source": offer.source,
-                    "checked_at": offer.checked_at,
-                }
-            )
-            pts = pts[-40:]
-            history[offer.id] = pts
-            all_vals = [float(p["price"]) for p in pts]
+            if offer.source != "cached_local":
+                last_offers_cache[offer.id] = asdict(offer)
+                fresh_live_offers.append(offer)
+                prev_price = pts[-1]["price"] if pts else None
+                pts.append(
+                    {
+                        "price": offer.price,
+                        "source": offer.source,
+                        "checked_at": offer.checked_at,
+                    }
+                )
+                pts = pts[-40:]
+                history[offer.id] = pts
+                if prev_price is not None:
+                    offer.previous_price = round(float(prev_price), 2)
+                    offer.delta = round(offer.price - offer.previous_price, 2)
+            all_vals = [float(p["price"]) for p in pts] if pts else [offer.price]
             offer.min_price = round(min(all_vals), 2)
             offer.max_price = round(max(all_vals), 2)
-            if prev_price is not None:
-                offer.previous_price = round(float(prev_price), 2)
-                offer.delta = round(offer.price - offer.previous_price, 2)
         offer.alert_level = compute_alert_level(offer, alerts)
 
+    # Only send Telegram alerts on freshly verified live offers (never duplicate-alert stale cached snapshots)
     updated_alerted = _notify_telegram_if_triggered(
-        offers, external_alerted=state.get("alerted", {})
+        fresh_live_offers, external_alerted=state.get("alerted", {})
     )
 
     CLOUD_STATE_PATH.write_text(
-        json.dumps({"history": history, "alerted": updated_alerted}, indent=2, ensure_ascii=False),
+        json.dumps(
+            {"history": history, "alerted": updated_alerted, "last_offers": last_offers_cache},
+            indent=2,
+            ensure_ascii=False,
+        ),
         encoding="utf-8",
     )
 
