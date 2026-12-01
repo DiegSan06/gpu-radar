@@ -154,6 +154,11 @@
         "price": 930.95,
         "source": "live",
         "checked_at": "2026-12-01T19:03:39+00:00"
+      },
+      {
+        "price": 930.95,
+        "source": "live",
+        "checked_at": "2026-12-01T22:23:26+00:00"
       }
     ],
     "ldlc-9060xt-challenger16": [
@@ -206,6 +211,11 @@
         "price": 950.95,
         "source": "live",
         "checked_at": "2026-12-01T19:03:39+00:00"
+      },
+      {
+        "price": 950.95,
+        "source": "live",
+        "checked_at": "2026-12-01T22:23:26+00:00"
       }
     ],
     "neo-5060ti-msi16": [
@@ -362,6 +372,11 @@
         "price": 899.0,
         "source": "live",
         "checked_at": "2026-12-01T19:03:39+00:00"
+      },
+      {
+        "price": 899.0,
+        "source": "live",
+        "checked_at": "2026-12-01T22:23:26+00:00"
       }
     ],
     "ldlc-5060ti-gainward16": [
@@ -414,6 +429,11 @@
         "price": 1028.95,
         "source": "live",
         "checked_at": "2026-12-01T19:03:39+00:00"
+      },
+      {
+        "price": 1028.95,
+        "source": "live",
+        "checked_at": "2026-12-01T22:23:26+00:00"
       }
     ],
     "neo-arc-b580": [
@@ -570,6 +590,11 @@
         "price": 969.95,
         "source": "live",
         "checked_at": "2026-12-01T19:03:40+00:00"
+      },
+      {
+        "price": 969.95,
+        "source": "live",
+        "checked_at": "2026-12-01T22:23:26+00:00"
       }
     ],
     "life-9070xt-asrock16": [
@@ -622,6 +647,11 @@
         "price": 772.91,
         "source": "live",
         "checked_at": "2026-12-01T19:03:40+00:00"
+      },
+      {
+        "price": 772.91,
+        "source": "live",
+        "checked_at": "2026-12-01T22:23:26+00:00"
       }
     ],
     "neo-9070-gigabyte16": [
@@ -726,6 +756,11 @@
         "price": 1107.95,
         "source": "live",
         "checked_at": "2026-12-01T19:03:41+00:00"
+      },
+      {
+        "price": 1107.95,
+        "source": "live",
+        "checked_at": "2026-12-01T22:23:26+00:00"
       }
     ],
     "neo-5070-zotac12": [
@@ -830,6 +865,11 @@
         "price": 1097.95,
         "source": "live",
         "checked_at": "2026-12-01T19:03:41+00:00"
+      },
+      {
+        "price": 1097.95,
+        "source": "live",
+        "checked_at": "2026-12-01T22:23:27+00:00"
       }
     ],
     "neo-psu-rm750e": [
@@ -934,6 +974,11 @@
         "price": 126.72,
         "source": "live",
         "checked_at": "2026-12-01T19:03:42+00:00"
+      },
+      {
+        "price": 126.72,
+        "source": "live",
+        "checked_at": "2026-12-01T22:23:27+00:00"
       }
     ],
     "ldlc-psu-rm750e": [
@@ -986,6 +1031,11 @@
         "price": 107.95,
         "source": "live",
         "checked_at": "2026-12-01T19:03:42+00:00"
+      },
+      {
+        "price": 107.95,
+        "source": "live",
+        "checked_at": "2026-12-01T22:23:27+00:00"
       }
     ],
     "ldlc-psu-rm750e-reacond": [
@@ -1038,6 +1088,11 @@
         "price": 107.95,
         "source": "live",
         "checked_at": "2026-12-01T19:03:42+00:00"
+      },
+      {
+        "price": 107.95,
+        "source": "live",
+        "checked_at": "2026-12-01T22:23:27+00:00"
       }
     ],
     "life-psu-a750gl": [
@@ -1090,6 +1145,11 @@
         "price": 116.63,
         "source": "live",
         "checked_at": "2026-12-01T19:03:42+00:00"
+      },
+      {
+        "price": 116.63,
+        "source": "live",
+        "checked_at": "2026-12-01T22:23:27+00:00"
       }
     ],
     "ldlc-psu-a750gls": [
@@ -1142,6 +1202,11 @@
         "price": 116.95,
         "source": "live",
         "checked_at": "2026-12-01T19:03:42+00:00"
+      },
+      {
+        "price": 116.95,
+        "source": "live",
+        "checked_at": "2026-12-01T22:23:28+00:00"
       }
     ],
     "ldlc-psu-a750gl": [
@@ -1194,6 +1259,11 @@
         "price": 107.95,
         "source": "live",
         "checked_at": "2026-12-01T19:03:43+00:00"
+      },
+      {
+        "price": 107.95,
+        "source": "live",
+        "checked_at": "2026-12-01T22:23:28+00:00"
       }
     ],
     "ldlc-psu-bequiet-13m": [
@@ -1246,6 +1316,11 @@
         "price": 107.95,
         "source": "live",
         "checked_at": "2026-12-01T19:03:43+00:00"
+      },
+      {
+        "price": 107.95,
+        "source": "live",
+        "checked_at": "2026-12-01T22:23:28+00:00"
       }
     ],
     "ldlc-psu-cm-v3": [
@@ -1298,6 +1373,11 @@
         "price": 71.95,
         "source": "live",
         "checked_at": "2026-12-01T19:03:43+00:00"
+      },
+      {
+        "price": 71.95,
+        "source": "live",
+        "checked_at": "2026-12-01T22:23:28+00:00"
       }
     ],
     "ldlc-psu-cm-gx2": [
@@ -1350,6 +1430,11 @@
         "price": 94.5,
         "source": "live",
         "checked_at": "2026-12-01T19:03:44+00:00"
+      },
+      {
+        "price": 94.5,
+        "source": "live",
+        "checked_at": "2026-12-01T22:23:28+00:00"
       }
     ],
     "neo-psu-cm-elite": [
@@ -1429,6 +1514,11 @@
         "price": 799.95,
         "source": "live",
         "checked_at": "2026-12-01T19:02:24+00:00"
+      },
+      {
+        "price": 799.95,
+        "source": "live",
+        "checked_at": "2026-12-01T22:23:26+00:00"
       }
     ],
     "pcbox-9060xt-gigabyte16": [
@@ -1476,6 +1566,11 @@
         "price": 923.98,
         "source": "live",
         "checked_at": "2026-12-01T19:03:39+00:00"
+      },
+      {
+        "price": 923.98,
+        "source": "live",
+        "checked_at": "2026-12-01T22:23:26+00:00"
       }
     ],
     "pccomp-9060xt-reaper16": [
@@ -1520,6 +1615,11 @@
         "price": 899.95,
         "source": "live",
         "checked_at": "2026-12-01T19:02:24+00:00"
+      },
+      {
+        "price": 899.95,
+        "source": "live",
+        "checked_at": "2026-12-01T22:23:26+00:00"
       }
     ],
     "pcbox-5060ti-asus16": [
@@ -1567,6 +1667,11 @@
         "price": 935.43,
         "source": "live",
         "checked_at": "2026-12-01T19:03:39+00:00"
+      },
+      {
+        "price": 935.43,
+        "source": "live",
+        "checked_at": "2026-12-01T22:23:26+00:00"
       }
     ],
     "dynos-5060ti-gigabyte16": [
@@ -1638,6 +1743,11 @@
         "price": 749.95,
         "source": "live",
         "checked_at": "2026-12-01T19:02:25+00:00"
+      },
+      {
+        "price": 749.95,
+        "source": "live",
+        "checked_at": "2026-12-01T22:23:26+00:00"
       }
     ],
     "pccomp-reacond-gpus": [
@@ -1672,6 +1782,11 @@
         "price": 104.95,
         "source": "live",
         "checked_at": "2026-12-01T19:02:26+00:00"
+      },
+      {
+        "price": 104.95,
+        "source": "live",
+        "checked_at": "2026-12-01T22:23:27+00:00"
       }
     ],
     "pcbox-psu-bequiet-12": [
@@ -1719,6 +1834,11 @@
         "price": 111.93,
         "source": "live",
         "checked_at": "2026-12-01T19:03:43+00:00"
+      },
+      {
+        "price": 111.93,
+        "source": "live",
+        "checked_at": "2026-12-01T22:23:28+00:00"
       }
     ],
     "dyn-9dfa7933": [
@@ -1746,6 +1866,11 @@
         "price": 652.95,
         "source": "refurb_scan",
         "checked_at": "2026-12-01T19:02:29+00:00"
+      },
+      {
+        "price": 652.95,
+        "source": "refurb_scan",
+        "checked_at": "2026-12-01T22:23:32+00:00"
       }
     ],
     "dyn-60bd6da6": [
@@ -1797,6 +1922,11 @@
         "price": 717.95,
         "source": "refurb_scan",
         "checked_at": "2026-12-01T19:02:29+00:00"
+      },
+      {
+        "price": 717.95,
+        "source": "refurb_scan",
+        "checked_at": "2026-12-01T22:23:32+00:00"
       }
     ],
     "dyn-42a0a07b": [
@@ -1824,6 +1954,11 @@
         "price": 621.95,
         "source": "refurb_scan",
         "checked_at": "2026-12-01T19:02:29+00:00"
+      },
+      {
+        "price": 621.95,
+        "source": "refurb_scan",
+        "checked_at": "2026-12-01T22:23:35+00:00"
       }
     ],
     "dyn-4e5aea79": [
@@ -1851,6 +1986,11 @@
         "price": 678.96,
         "source": "refurb_scan",
         "checked_at": "2026-12-01T19:02:29+00:00"
+      },
+      {
+        "price": 678.96,
+        "source": "refurb_scan",
+        "checked_at": "2026-12-01T22:23:35+00:00"
       }
     ],
     "pccomp-9060xt-pulse16": [
@@ -1905,6 +2045,11 @@
         "price": 980.89,
         "source": "live",
         "checked_at": "2026-12-01T19:03:42+00:00"
+      },
+      {
+        "price": 980.89,
+        "source": "live",
+        "checked_at": "2026-12-01T22:23:27+00:00"
       }
     ],
     "dyn-6c161dbc": [
@@ -1971,7 +2116,7 @@
       "availability": "in_stock",
       "source": "live",
       "reason": null,
-      "checked_at": "2026-12-01T19:02:24+00:00",
+      "checked_at": "2026-12-01T22:23:26+00:00",
       "previous_price": null,
       "delta": null,
       "min_price": null,
@@ -2064,7 +2209,7 @@
       "availability": "in_stock",
       "source": "live",
       "reason": null,
-      "checked_at": "2026-12-01T19:03:39+00:00",
+      "checked_at": "2026-12-01T22:23:26+00:00",
       "previous_price": null,
       "delta": null,
       "min_price": null,
@@ -2095,7 +2240,7 @@
       "availability": "in_stock",
       "source": "live",
       "reason": null,
-      "checked_at": "2026-12-01T19:03:39+00:00",
+      "checked_at": "2026-12-01T22:23:26+00:00",
       "previous_price": null,
       "delta": null,
       "min_price": null,
@@ -2126,7 +2271,7 @@
       "availability": "in_stock",
       "source": "live",
       "reason": null,
-      "checked_at": "2026-12-01T19:03:39+00:00",
+      "checked_at": "2026-12-01T22:23:26+00:00",
       "previous_price": null,
       "delta": null,
       "min_price": null,
@@ -2157,7 +2302,7 @@
       "availability": "in_stock",
       "source": "live",
       "reason": null,
-      "checked_at": "2026-12-01T19:02:24+00:00",
+      "checked_at": "2026-12-01T22:23:26+00:00",
       "previous_price": null,
       "delta": null,
       "min_price": null,
@@ -2250,7 +2395,7 @@
       "availability": "in_stock",
       "source": "live",
       "reason": null,
-      "checked_at": "2026-12-01T19:03:39+00:00",
+      "checked_at": "2026-12-01T22:23:26+00:00",
       "previous_price": null,
       "delta": null,
       "min_price": null,
@@ -2281,7 +2426,7 @@
       "availability": "in_stock",
       "source": "live",
       "reason": null,
-      "checked_at": "2026-12-01T19:03:39+00:00",
+      "checked_at": "2026-12-01T22:23:26+00:00",
       "previous_price": null,
       "delta": null,
       "min_price": null,
@@ -2343,7 +2488,7 @@
       "availability": "in_stock",
       "source": "live",
       "reason": null,
-      "checked_at": "2026-12-01T19:03:39+00:00",
+      "checked_at": "2026-12-01T22:23:26+00:00",
       "previous_price": null,
       "delta": null,
       "min_price": null,
@@ -2405,7 +2550,7 @@
       "availability": "in_stock",
       "source": "live",
       "reason": null,
-      "checked_at": "2026-12-01T19:02:25+00:00",
+      "checked_at": "2026-12-01T22:23:26+00:00",
       "previous_price": null,
       "delta": null,
       "min_price": null,
@@ -2467,7 +2612,7 @@
       "availability": "in_stock",
       "source": "live",
       "reason": null,
-      "checked_at": "2026-12-01T19:03:40+00:00",
+      "checked_at": "2026-12-01T22:23:26+00:00",
       "previous_price": null,
       "delta": null,
       "min_price": null,
@@ -2498,7 +2643,7 @@
       "availability": "out_of_stock",
       "source": "live",
       "reason": null,
-      "checked_at": "2026-12-01T19:03:40+00:00",
+      "checked_at": "2026-12-01T22:23:26+00:00",
       "previous_price": null,
       "delta": null,
       "min_price": null,
@@ -2560,7 +2705,7 @@
       "availability": "in_stock",
       "source": "live",
       "reason": null,
-      "checked_at": "2026-12-01T19:03:41+00:00",
+      "checked_at": "2026-12-01T22:23:26+00:00",
       "previous_price": null,
       "delta": null,
       "min_price": null,
@@ -2622,7 +2767,7 @@
       "availability": "unknown",
       "source": "live",
       "reason": null,
-      "checked_at": "2026-12-01T19:03:41+00:00",
+      "checked_at": "2026-12-01T22:23:27+00:00",
       "previous_price": null,
       "delta": null,
       "min_price": null,
@@ -2653,7 +2798,7 @@
       "availability": "in_stock",
       "source": "live",
       "reason": null,
-      "checked_at": "2026-12-01T19:03:42+00:00",
+      "checked_at": "2026-12-01T22:23:27+00:00",
       "previous_price": null,
       "delta": null,
       "min_price": null,
@@ -2684,7 +2829,7 @@
       "availability": "in_stock",
       "source": "live",
       "reason": null,
-      "checked_at": "2026-12-01T19:02:26+00:00",
+      "checked_at": "2026-12-01T22:23:27+00:00",
       "previous_price": null,
       "delta": null,
       "min_price": null,
@@ -2746,7 +2891,7 @@
       "availability": "in_stock",
       "source": "live",
       "reason": null,
-      "checked_at": "2026-12-01T19:03:42+00:00",
+      "checked_at": "2026-12-01T22:23:27+00:00",
       "previous_price": null,
       "delta": null,
       "min_price": null,
@@ -2777,7 +2922,7 @@
       "availability": "in_stock",
       "source": "live",
       "reason": null,
-      "checked_at": "2026-12-01T19:03:42+00:00",
+      "checked_at": "2026-12-01T22:23:27+00:00",
       "previous_price": null,
       "delta": null,
       "min_price": null,
@@ -2808,7 +2953,7 @@
       "availability": "in_stock",
       "source": "live",
       "reason": null,
-      "checked_at": "2026-12-01T19:03:42+00:00",
+      "checked_at": "2026-12-01T22:23:27+00:00",
       "previous_price": null,
       "delta": null,
       "min_price": null,
@@ -2839,7 +2984,7 @@
       "availability": "in_stock",
       "source": "live",
       "reason": null,
-      "checked_at": "2026-12-01T19:03:42+00:00",
+      "checked_at": "2026-12-01T22:23:27+00:00",
       "previous_price": null,
       "delta": null,
       "min_price": null,
@@ -2870,7 +3015,7 @@
       "availability": "in_stock",
       "source": "live",
       "reason": null,
-      "checked_at": "2026-12-01T19:03:42+00:00",
+      "checked_at": "2026-12-01T22:23:28+00:00",
       "previous_price": null,
       "delta": null,
       "min_price": null,
@@ -2901,7 +3046,7 @@
       "availability": "in_stock",
       "source": "live",
       "reason": null,
-      "checked_at": "2026-12-01T19:03:43+00:00",
+      "checked_at": "2026-12-01T22:23:28+00:00",
       "previous_price": null,
       "delta": null,
       "min_price": null,
@@ -2932,7 +3077,7 @@
       "availability": "in_stock",
       "source": "live",
       "reason": null,
-      "checked_at": "2026-12-01T19:03:43+00:00",
+      "checked_at": "2026-12-01T22:23:28+00:00",
       "previous_price": null,
       "delta": null,
       "min_price": null,
@@ -2963,7 +3108,7 @@
       "availability": "in_stock",
       "source": "live",
       "reason": null,
-      "checked_at": "2026-12-01T19:03:43+00:00",
+      "checked_at": "2026-12-01T22:23:28+00:00",
       "previous_price": null,
       "delta": null,
       "min_price": null,
@@ -2994,7 +3139,7 @@
       "availability": "in_stock",
       "source": "live",
       "reason": null,
-      "checked_at": "2026-12-01T19:03:43+00:00",
+      "checked_at": "2026-12-01T22:23:28+00:00",
       "previous_price": null,
       "delta": null,
       "min_price": null,
@@ -3025,7 +3170,7 @@
       "availability": "in_stock",
       "source": "live",
       "reason": null,
-      "checked_at": "2026-12-01T19:03:44+00:00",
+      "checked_at": "2026-12-01T22:23:28+00:00",
       "previous_price": null,
       "delta": null,
       "min_price": null,
@@ -3087,7 +3232,7 @@
       "availability": "out_of_stock",
       "source": "refurb_scan",
       "reason": null,
-      "checked_at": "2026-12-01T19:02:29+00:00",
+      "checked_at": "2026-12-01T22:23:32+00:00",
       "previous_price": null,
       "delta": null,
       "min_price": null,
@@ -3118,7 +3263,7 @@
       "availability": "out_of_stock",
       "source": "refurb_scan",
       "reason": null,
-      "checked_at": "2026-12-01T19:02:29+00:00",
+      "checked_at": "2026-12-01T22:23:32+00:00",
       "previous_price": null,
       "delta": null,
       "min_price": null,
@@ -3149,7 +3294,7 @@
       "availability": "out_of_stock",
       "source": "refurb_scan",
       "reason": null,
-      "checked_at": "2026-12-01T19:02:29+00:00",
+      "checked_at": "2026-12-01T22:23:35+00:00",
       "previous_price": null,
       "delta": null,
       "min_price": null,
@@ -3180,7 +3325,7 @@
       "availability": "out_of_stock",
       "source": "refurb_scan",
       "reason": null,
-      "checked_at": "2026-12-01T19:02:29+00:00",
+      "checked_at": "2026-12-01T22:23:35+00:00",
       "previous_price": null,
       "delta": null,
       "min_price": null,
