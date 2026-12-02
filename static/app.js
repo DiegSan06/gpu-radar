@@ -1,4 +1,4 @@
-const UI_VERSION = "v3.2";
+const UI_VERSION = "v3.3";
 
 const state = {
   data: null,
@@ -960,7 +960,13 @@ function renderAll(triggerAlarm = false) {
         : `🛡️ Filtro PC activo: máx. ${prof.max_gpu_length_mm}×${prof.max_gpu_width_mm}mm · ≤${prof.max_psu_rec_watts}W`;
     els.pcCompatPill.title = rejList || "Descarta automáticamente gráficas que no caben en tu Nox Hummer MC 2.0 o piden >750W";
   }
-  els.lastUpdated.textContent = fmtTime(state.data.summary.last_updated);
+  const triggerMap = {
+    schedule: " (Auto 24/7)",
+    workflow_dispatch: " (Manual)",
+    push: " (Sync)",
+  };
+  const triggerSuffix = state.isCloudStatic ? (triggerMap[state.data.summary?.trigger] || "") : "";
+  els.lastUpdated.textContent = `${fmtTime(state.data.summary.last_updated)}${triggerSuffix}`;
   renderTelegramStatus(state.data);
   renderTrustView(state.data);
   renderModelChips(state.data);

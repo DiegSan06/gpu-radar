@@ -22,7 +22,7 @@
             <span id="runtime-mode-label">RADAR EN TIEMPO REAL</span>
           </div>
           <button class="badge badge-version" id="version-badge-btn" type="button" title="Haz clic para ver el registro de cambios">
-            🏷️ v3.2 · Registro de cambios
+            🏷️ v3.3 · Registro de cambios
           </button>
           <span class="badge badge-neutral" id="tg-top-pill">Telegram: comprobando…</span>
           <span class="badge badge-tray" id="pc-compat-pill" title="Filtro físico y eléctrico automático activo para tu PC">🛡️ Filtro PC: máx. 355×145mm · ≤750W</span>
@@ -408,7 +408,17 @@
       <div class="changelog-list">
         <article class="changelog-item current">
           <div class="changelog-head">
-            <span class="badge badge-best">v3.2 · Actual</span>
+            <span class="badge badge-best">v3.3 · Actual</span>
+            <span class="changelog-date">02/12/2026</span>
+          </div>
+          <ul>
+            <li>Solucionado el bloqueo del escaneo automático 24/7 en GitHub Actions: la memoria y el historial se guardan ahora en la rama aislada <code>radar-state</code> para que el bot nunca pise <code>main</code> ni desactive el reloj <code>cron</code> (<code>:07</code> y <code>:37</code>).</li>
+            <li>Etiqueta de origen junto a <strong>Última revisión</strong> (<code>Auto 24/7</code>, <code>Manual</code> o <code>Sync</code>) para comprobar de un vistazo que el bot automático ha trabajado solo.</li>
+          </ul>
+        </article>
+        <article class="changelog-item">
+          <div class="changelog-head">
+            <span class="badge badge-tray">v3.2</span>
             <span class="changelog-date">01/12/2026</span>
           </div>
           <ul>

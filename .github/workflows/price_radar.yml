@@ -2,8 +2,8 @@ name: Radar Chollos 24/7 (Telegram + GitHub Pages)
 
 on:
   schedule:
-    # Minutos fuera de hora punta (:13 y :43) para evitar los retrasos de GitHub en :00/:20/:30
-    - cron: "13,43 * * * *"
+    # Cada 30 min fuera de hora punta (:07 y :37 UTC) con rama main 100% libre de commits bot
+    - cron: "7,37 * * * *"
   workflow_dispatch:
     inputs:
       send_test_telegram:
@@ -52,22 +52,33 @@ jobs:
       - name: Instalar dependencias
         run: pip install -r requirements.txt
 
+      - name: Recuperar memoria previa (rama radar-state)
+        run: |
+          mkdir -p /tmp/radar-state
+          if git ls-remote --exit-code --heads origin radar-state >/dev/null 2>&1; then
+            git fetch --depth=1 origin radar-state
+            git show FETCH_HEAD:cloud_state.json > /tmp/radar-state/cloud_state.json || true
+          fi
+
       - name: Consultar tiendas, mandar alertas a Telegram y generar web
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           SEND_TELEGRAM_TEST: ${{ inputs.send_test_telegram }}
-        run: python tracker.py --cloud-run --docs-dir docs
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
+        run: python tracker.py --cloud-run --docs-dir docs --state-file /tmp/radar-state/cloud_state.json
 
-      - name: Guardar historial y memoria anti-spam en el repo
+      - name: Guardar historial y memoria anti-spam en rama radar-state
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/cloud_state.json docs/
-          if ! git diff --cached --quiet; then
-            git commit -m "chore(radar): actualizar precios en vivo [skip ci]"
-            git pull --rebase origin main || true
-            git push origin HEAD:main
+          if [ -f /tmp/radar-state/cloud_state.json ]; then
+            BLOB=$(git hash-object -w /tmp/radar-state/cloud_state.json)
+            TREE=$(printf "100644 blob %s\tcloud_state.json\n" "$BLOB" | git mktree)
+            COMMIT=$(GIT_AUTHOR_NAME="github-actions[bot]" \
+                     GIT_AUTHOR_EMAIL="41898282+github-actions[bot]@users.noreply.github.com" \
+                     GIT_COMMITTER_NAME="github-actions[bot]" \
+                     GIT_COMMITTER_EMAIL="41898282+github-actions[bot]@users.noreply.github.com" \
+                     git commit-tree "$TREE" -m "chore(state): actualizar memoria radar-state")
+            git push --force origin "$COMMIT:refs/heads/radar-state"
           fi
 
       - name: Configurar GitHub Pages

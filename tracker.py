@@ -30,7 +30,7 @@ TELEGRAM_PATH = BASE_DIR / "telegram.json"
 DB_PATH = BASE_DIR / "prices.db"
 CLOUD_STATE_PATH = BASE_DIR / "data" / "cloud_state.json"
 STATIC_DIR = BASE_DIR / "static"
-APP_VERSION = "v3.2"
+APP_VERSION = "v3.3"
 
 HEADERS = {
     "User-Agent": (
@@ -1722,6 +1722,7 @@ def get_dashboard_payload(
         "filtered_incompatible_count": len(rejected_list),
         "filtered_incompatible": rejected_list[:10],
         "last_updated": latest_ts,
+        "trigger": os.environ.get("GITHUB_EVENT_NAME", "cloud" if cloud_mode else "local"),
         "git_remote_ready": has_git_remote,
     }
 
@@ -1741,18 +1742,71 @@ def get_dashboard_payload(
     }
 
 
-def run_cloud_cycle(docs_dir: Path) -> dict[str, Any]:
+def _load_state_dict(path: Path | None) -> dict[str, Any]:
+    empty: dict[str, Any] = {"history": {}, "alerted": {}, "last_offers": {}}
+    if path is None or not path.is_file():
+        return empty
+    try:
+        loaded = json.loads(path.read_text(encoding="utf-8"))
+        if isinstance(loaded, dict):
+            return {
+                "history": dict(loaded.get("history", {})),
+                "alerted": dict(loaded.get("alerted", {})),
+                "last_offers": dict(loaded.get("last_offers", {})),
+            }
+    except Exception:
+        pass
+    return empty
+
+
+def _merge_cloud_states(base_state: dict[str, Any], extra_state: dict[str, Any]) -> dict[str, Any]:
+    merged_history: dict[str, list[dict[str, Any]]] = {}
+    all_hist_ids = set(base_state.get("history", {}).keys()) | set(extra_state.get("history", {}).keys())
+    for oid in all_hist_ids:
+        by_ts: dict[str, dict[str, Any]] = {}
+        for src in (base_state.get("history", {}).get(oid, []), extra_state.get("history", {}).get(oid, [])):
+            if not isinstance(src, list):
+                continue
+            for pt in src:
+                if isinstance(pt, dict) and pt.get("checked_at"):
+                    by_ts[str(pt["checked_at"])] = pt
+        merged_pts = sorted(by_ts.values(), key=lambda x: str(x.get("checked_at", "")))
+        if merged_pts:
+            merged_history[oid] = merged_pts[-40:]
+
+    merged_last: dict[str, dict[str, Any]] = {}
+    all_offer_ids = set(base_state.get("last_offers", {}).keys()) | set(extra_state.get("last_offers", {}).keys())
+    for oid in all_offer_ids:
+        a = base_state.get("last_offers", {}).get(oid)
+        b = extra_state.get("last_offers", {}).get(oid)
+        if isinstance(a, dict) and isinstance(b, dict):
+            ts_a = str(a.get("checked_at", ""))
+            ts_b = str(b.get("checked_at", ""))
+            merged_last[oid] = b if ts_b >= ts_a else a
+        elif isinstance(b, dict):
+            merged_last[oid] = b
+        elif isinstance(a, dict):
+            merged_last[oid] = a
+
+    has_branch_state = bool(extra_state.get("history") or extra_state.get("last_offers") or extra_state.get("alerted"))
+    merged_alerted: dict[str, Any] = (
+        dict(extra_state.get("alerted", {}))
+        if has_branch_state
+        else dict(base_state.get("alerted", {}))
+    )
+
+    return {
+        "history": merged_history,
+        "alerted": merged_alerted,
+        "last_offers": merged_last,
+    }
+
+
+def run_cloud_cycle(docs_dir: Path, state_file: Path | None = None) -> dict[str, Any]:
     CLOUD_STATE_PATH.parent.mkdir(parents=True, exist_ok=True)
-    state: dict[str, Any] = {"history": {}, "alerted": {}, "last_offers": {}}
-    if CLOUD_STATE_PATH.is_file():
-        try:
-            loaded = json.loads(CLOUD_STATE_PATH.read_text(encoding="utf-8"))
-            if isinstance(loaded, dict):
-                state["history"] = dict(loaded.get("history", {}))
-                state["alerted"] = dict(loaded.get("alerted", {}))
-                state["last_offers"] = dict(loaded.get("last_offers", {}))
-        except Exception:
-            state = {"history": {}, "alerted": {}, "last_offers": {}}
+    main_state = _load_state_dict(CLOUD_STATE_PATH)
+    branch_state = _load_state_dict(state_file)
+    state = _merge_cloud_states(main_state, branch_state)
 
     catalog = load_catalog()
     stores = catalog.get("stores", [])
@@ -1839,14 +1893,15 @@ def run_cloud_cycle(docs_dir: Path) -> dict[str, Any]:
         fresh_live_offers, external_alerted=state.get("alerted", {})
     )
 
-    CLOUD_STATE_PATH.write_text(
-        json.dumps(
-            {"history": history, "alerted": updated_alerted, "last_offers": last_offers_cache},
-            indent=2,
-            ensure_ascii=False,
-        ),
-        encoding="utf-8",
+    state_json = json.dumps(
+        {"history": history, "alerted": updated_alerted, "last_offers": last_offers_cache},
+        indent=2,
+        ensure_ascii=False,
     )
+    CLOUD_STATE_PATH.write_text(state_json, encoding="utf-8")
+    if state_file is not None:
+        state_file.parent.mkdir(parents=True, exist_ok=True)
+        state_file.write_text(state_json, encoding="utf-8")
 
     payload = get_dashboard_payload(
         preloaded_offers=offers,
@@ -1893,6 +1948,11 @@ def main() -> None:
     parser.add_argument("--cloud-run", action="store_true")
     parser.add_argument("--docs-dir", default=str(BASE_DIR / "docs"))
     parser.add_argument(
+        "--state-file",
+        default="",
+        help="Optional external state JSON path for radar-state branch",
+    )
+    parser.add_argument(
         "--send-test",
         action="store_true",
         help="Send a test Telegram notification during cloud workflow_dispatch",
@@ -1900,7 +1960,8 @@ def main() -> None:
     args = parser.parse_args()
 
     if args.cloud_run:
-        payload = run_cloud_cycle(Path(args.docs_dir))
+        ext_state = Path(args.state_file) if args.state_file else None
+        payload = run_cloud_cycle(Path(args.docs_dir), state_file=ext_state)
         print(
             f"[Cloud Run OK] Checked {payload['summary']['total_count']} offers "
             f"({payload['summary']['live_count']} live) at {payload['summary']['last_updated']}"
