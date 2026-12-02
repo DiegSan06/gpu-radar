@@ -9,9 +9,9 @@
       "perf_gain": "+115% FPS vs GTX 1660S",
       "perf_pct": 115,
       "msrp_ref": 389.0,
-      "tier": "Objetivo #1 Calidad/Precio 16GB",
-      "good_below": 429.0,
-      "steal_below": 369.0,
+      "tier": "Objetivo #1 Calidad/Precio ≤ 350€",
+      "good_below": 350.0,
+      "steal_below": 315.0,
       "match_all": ["9060", "xt", "16"],
       "match_exclude": ["pc ", "ordenador", "portatil", "portátil", "8gb", "8 gb"]
     },
@@ -24,9 +24,9 @@
       "perf_gain": "+130% FPS vs GTX 1660S",
       "perf_pct": 130,
       "msrp_ref": 449.0,
-      "tier": "Objetivo #1 NVIDIA 16GB",
-      "good_below": 469.0,
-      "steal_below": 399.0,
+      "tier": "Objetivo #1 NVIDIA 16GB ≤ 375€",
+      "good_below": 375.0,
+      "steal_below": 339.0,
       "match_all": ["5060", "ti", "16"],
       "match_exclude": ["pc ", "ordenador", "portatil", "portátil", "8gb", "8 gb"]
     },
@@ -39,9 +39,9 @@
       "perf_gain": "+75% FPS vs GTX 1660S",
       "perf_pct": 75,
       "msrp_ref": 289.0,
-      "tier": "Alternativa Económica 12GB",
-      "good_below": 299.0,
-      "steal_below": 249.0,
+      "tier": "Alternativa Económica 12GB ≤ 269€",
+      "good_below": 269.0,
+      "steal_below": 229.0,
       "match_all": ["b580", "12"],
       "match_exclude": ["pc ", "ordenador", "portatil", "portátil"]
     },
@@ -58,9 +58,9 @@
         { "pattern": "7800\\s*xt", "perf_pct": 150 }
       ],
       "msrp_ref": 499.0,
-      "tier": "Gama Superior · Caza ≤ 485€",
-      "good_below": 485.0,
-      "steal_below": 419.0,
+      "tier": "Gama Superior · Estirón ≤ 399€",
+      "good_below": 399.0,
+      "steal_below": 355.0,
       "match_any_sets": [
         ["9070", "gre"],
         ["7800", "xt"]
@@ -81,9 +81,9 @@
         { "pattern": "9070", "perf_pct": 190 }
       ],
       "msrp_ref": 629.0,
-      "tier": "Gama Alta · Ganga Reacond. ≤ 500€",
-      "good_below": 499.0,
-      "steal_below": 449.0,
+      "tier": "Gama Alta · Ganga Reacond. ≤ 400€",
+      "good_below": 400.0,
+      "steal_below": 375.0,
       "match_any_sets": [
         ["9070", "16"],
         ["7900", "xt"]
@@ -104,9 +104,9 @@
         { "pattern": "4070", "perf_pct": 145 }
       ],
       "msrp_ref": 599.0,
-      "tier": "Gama Alta · Ganga Reacond. ≤ 500€",
-      "good_below": 499.0,
-      "steal_below": 439.0,
+      "tier": "Gama Alta · Ganga Reacond. ≤ 400€",
+      "good_below": 400.0,
+      "steal_below": 369.0,
       "match_any_sets": [
         ["5070", "12"],
         ["4070", "12"]

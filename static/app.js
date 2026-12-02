@@ -1,4 +1,4 @@
-const UI_VERSION = "v3.7";
+const UI_VERSION = "v3.8";
 
 const state = {
   data: null,
@@ -172,16 +172,21 @@ function costPerFrame(offer) {
   return price / gain;
 }
 
-// Índice dinámico C/P adaptado a presupuesto estudiante (techo 500 €). Menor = mejor opción.
+// Índice dinámico C/P en 3 zonas: ideal ≤350 €, estirón 350-400 € (solo si hay salto grande), >400 € penalizado.
 function smartValueScore(offer) {
   const price = effectivePrice(offer);
   const cpf = costPerFrame(offer);
   if (price === null || !Number.isFinite(cpf) || price <= 0) return Infinity;
-  const budgetMax = state.data?.pc_profile?.max_budget_eur || 500;
-  const pocket = Math.pow(Math.max(price, 100) / 350, 0.25);
-  const overPen =
-    price <= budgetMax ? 1.0 : 1.0 + 1.5 * Math.pow((price - budgetMax) / budgetMax, 1.3);
-  return cpf * pocket * overPen;
+  const idealMax = state.data?.pc_profile?.ideal_budget_eur || 350;
+  const budgetMax = state.data?.pc_profile?.max_budget_eur || 400;
+  const pocket = Math.pow(Math.max(price, 100) / 300, 0.25);
+  let budgetPen = 1.0;
+  if (price > budgetMax) {
+    budgetPen = 1.12 + 1.8 * Math.pow((price - budgetMax) / budgetMax, 1.3);
+  } else if (price > idealMax) {
+    budgetPen = 1.0 + 0.12 * ((price - idealMax) / Math.max(budgetMax - idealMax, 1));
+  }
+  return cpf * pocket * budgetPen;
 }
 
 function compareByValue(a, b) {
@@ -260,7 +265,7 @@ function renderHeader() {
   if (state.category === "gpu") {
     els.heroTitle.textContent = "Radar Sniper · Tarjetas Gráficas (Nuevas & Reacond.)";
     els.heroSubtitle.textContent =
-      "Objetivo 1080p Ultra / 1440p + salto futuro AM5 · Techo ≤ 500 € · Ordenadas por Calidad/Precio";
+      "Objetivo ≤ 350 € (techo máx. 400 € solo si el salto es basto) · Orden Calidad/Precio";
     els.offersHeading.textContent =
       state.sortMode === "value"
         ? "Ofertas de Tarjetas Gráficas · Orden Calidad/Precio"
@@ -584,17 +589,21 @@ function renderOffers(data) {
     if (isGpu) {
       const cpf = costPerFrame(offer);
       const sv = smartValueScore(offer);
+      const idealMax = state.data?.pc_profile?.ideal_budget_eur || 350;
+      const budgetMax = state.data?.pc_profile?.max_budget_eur || 400;
       if (Number.isFinite(cpf) && Number.isFinite(sv)) {
         const score = Number.isFinite(bestSmartScore) ? Math.round((bestSmartScore / sv) * 100) : null;
         const scoreTxt = score !== null && !isOos ? `💎 C/P ${score}/100 · ` : "💎 ";
         const cpfFmt = cpf.toFixed(2).replace(".", ",");
-        valueHtml = `<span class="value-pill" title="Índice dinámico C/P (${score ?? "—"}/100): combina rendimiento por euro (${cpfFmt} € por cada +1% FPS vs GTX 1660S) y ajuste a tu presupuesto máximo de 500 €. Cuando una gráfica baje de precio o entre en ≤500 €, subirá automáticamente al Top 1.">${scoreTxt}${cpfFmt} €/+1% FPS</span>`;
+        valueHtml = `<span class="value-pill" title="Índice dinámico C/P (${score ?? "—"}/100): combina rendimiento por euro (${cpfFmt} € por cada +1% FPS vs GTX 1660S) con tu objetivo ideal de ${idealMax} € y techo máximo de ${budgetMax} €. Una gráfica de ${budgetMax} € solo adelanta a una de ${idealMax} € si el salto de FPS es grande.">${scoreTxt}${cpfFmt} €/+1% FPS</span>`;
       }
-      const budgetMax = state.data?.pc_profile?.max_budget_eur || 500;
-      budgetHtml =
-        total <= budgetMax
-          ? `<span>✅ En presupuesto (≤${budgetMax}€)</span>`
-          : `<span>⏳ +${Math.round(total - budgetMax)}€ sobre techo ${budgetMax}€</span>`;
+      if (total <= idealMax) {
+        budgetHtml = `<span>🎯 Objetivo ideal (≤${idealMax}€)</span>`;
+      } else if (total <= budgetMax) {
+        budgetHtml = `<span>⚡ Estirón ≤${budgetMax}€ (+${Math.round(total - idealMax)}€ vs ${idealMax}€)</span>`;
+      } else {
+        budgetHtml = `<span>⏳ +${Math.round(total - budgetMax)}€ sobre techo ${budgetMax}€</span>`;
+      }
     }
 
     let dimsText = "";
