@@ -1,4 +1,4 @@
-const UI_VERSION = "v3.4";
+const UI_VERSION = "v3.5";
 
 const state = {
   data: null,
@@ -933,17 +933,18 @@ function renderTelegramStatus(data) {
   // Local interactive server mode
   els.tgCloudInfo.hidden = true;
   if (tg.configured) {
-    const label = tg.enabled ? `Telegram: Activo (${tg.chat_label || "OK"})` : "Telegram: Pausado";
-    els.tgStatusBadge.textContent = tg.enabled ? `Conectado (${tg.chat_label || "OK"})` : "Pausado";
+    const label = tg.enabled ? "Telegram: Activo (Privado)" : "Telegram: Pausado";
+    els.tgStatusBadge.textContent = tg.enabled ? "Conectado (Privado)" : "Pausado";
     els.tgStatusBadge.className = `badge ${tg.enabled ? "badge-connected" : "badge-neutral"}`;
     els.tgTopPill.textContent = label;
     els.tgTopPill.className = `badge ${tg.enabled ? "badge-connected" : "badge-neutral"}`;
     if (els.tgLocalConnected) els.tgLocalConnected.hidden = false;
     if (els.tgLocalSummary) {
-      els.tgLocalSummary.textContent = `🔒 Credenciales privadas guardadas en local (${tg.masked_token || "••••"} · Chat: ${tg.chat_label || "OK"}). No hace falta volver a rellenarlas.`;
+      els.tgLocalSummary.textContent = "🔒 Credenciales privadas guardadas en tu PC (100% ocultas). No se suben a GitHub.";
     }
-    els.tgTokenInput.placeholder = `Token guardado (${tg.masked_token}) — vacío para mantener`;
-    els.tgChatInput.value = tg.chat_id || "";
+    els.tgTokenInput.placeholder = "Token guardado en privado — vacío para mantener";
+    els.tgChatInput.value = "";
+    els.tgChatInput.placeholder = "Chat ID guardado en privado — vacío para mantener";
     els.tgEnableToggle.checked = Boolean(tg.enabled);
     els.tgForm.hidden = !state.editingTgCreds;
     if (els.tgEditCredsBtn) {
@@ -968,15 +969,15 @@ function renderCronStatus(data) {
       els.cronCloudInfo.hidden = false;
       if (trigger === "auto_cron") {
         els.cronCloudInfo.innerHTML =
-          "🟢 <strong>Reloj Puntual 24/7 activo (cron-job.org).</strong> El último barrido llegó puntualmente por la cola rápida de GitHub Actions sin depender de la cola lenta gratuita.";
+          "🟢 <strong>Reloj Puntual 24/7 activo en privado.</strong> El último barrido automático se ejecutó puntualmente sin almacenar ni exponer ninguna clave en esta web pública.";
       } else {
         els.cronCloudInfo.innerHTML =
-          "⏱️ Si el reloj gratuito de GitHub se retrasa, abre tu web local (<code>127.0.0.1:8765</code>) y conecta <strong>cron-job.org</strong> (0 €) en 1 clic desde este panel para barridos exactos 24/7.";
+          "🔒 <strong>Reloj automático 24/7 gestionado en privado.</strong> Las claves y ajustes no residen ni se muestran en esta web pública.";
       }
     }
     if (els.cronLocalConnected) els.cronLocalConnected.hidden = true;
     if (els.cronForm) els.cronForm.hidden = true;
-    els.cronStatusBadge.textContent = trigger === "auto_cron" ? "🟢 Activo 24/7 ⚡" : "Cola GitHub";
+    els.cronStatusBadge.textContent = trigger === "auto_cron" ? "🟢 Activo 24/7 ⚡" : "Privado 24/7";
     els.cronStatusBadge.className = `badge ${trigger === "auto_cron" ? "badge-connected" : "badge-neutral"}`;
     return;
   }
@@ -987,12 +988,12 @@ function renderCronStatus(data) {
     els.cronStatusBadge.className = `badge ${cron.enabled ? "badge-connected" : "badge-neutral"}`;
     if (els.cronLocalConnected) els.cronLocalConnected.hidden = false;
     if (els.cronLocalSummary) {
-      els.cronLocalSummary.textContent = `🔒 Reloj Puntual 24/7 guardado en cron-job.org (Job #${cron.job_id} · cada ${cron.interval_min} min · claves ocultas).`;
+      els.cronLocalSummary.textContent = `🔒 Reloj Puntual 24/7 conectado (cada ${cron.interval_min} min · claves e IDs 100% ocultos).`;
     }
     if (els.cronEnableToggle) els.cronEnableToggle.checked = Boolean(cron.enabled);
     if (els.cronIntervalSelect) els.cronIntervalSelect.value = String(cron.interval_min || 20);
-    if (els.cronGhInput) els.cronGhInput.placeholder = `Token GitHub guardado (${cron.masked_gh}) — vacío para mantener`;
-    if (els.cronCjoInput) els.cronCjoInput.placeholder = `API Key cron-job.org guardada (${cron.masked_cjo}) — vacío para mantener`;
+    if (els.cronGhInput) els.cronGhInput.placeholder = "Token GitHub guardado en privado — vacío para mantener";
+    if (els.cronCjoInput) els.cronCjoInput.placeholder = "API Key guardada en privado — vacío para mantener";
     if (els.cronForm) els.cronForm.hidden = !state.editingCronCreds;
     if (els.cronEditBtn) els.cronEditBtn.textContent = state.editingCronCreds ? "Ocultar formulario" : "⚙️ Cambiar claves";
   } else {

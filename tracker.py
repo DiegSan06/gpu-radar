@@ -31,7 +31,7 @@ CRON_LOCAL_PATH = BASE_DIR / "cron_local.json"
 DB_PATH = BASE_DIR / "prices.db"
 CLOUD_STATE_PATH = BASE_DIR / "data" / "cloud_state.json"
 STATIC_DIR = BASE_DIR / "static"
-APP_VERSION = "v3.4"
+APP_VERSION = "v3.5"
 GITHUB_REPO_SLUG = "DiegSan06/gpu-radar"
 GITHUB_WORKFLOW_FILE = "radar_24_7.yml"
 
@@ -487,13 +487,14 @@ def _save_telegram_raw(data: dict[str, Any]) -> None:
 def get_telegram_public_status() -> dict[str, Any]:
     cfg = _load_telegram_raw()
     token = cfg["bot_token"]
-    masked = f"{token[:6]}...{token[-4:]}" if len(token) > 12 else ("••••" if token else "")
+    masked = "••••••••" if token else ""
+    is_conf = bool(token and cfg["chat_id"])
     return {
         "enabled": cfg["enabled"],
-        "configured": bool(token and cfg["chat_id"]),
+        "configured": is_conf,
         "masked_token": masked,
-        "chat_id": cfg["chat_id"],
-        "chat_label": cfg["chat_label"],
+        "chat_id": "",
+        "chat_label": "Privado" if is_conf else "",
     }
 
 
@@ -560,9 +561,7 @@ def send_telegram_message(text: str) -> None:
 
 def _mask_secret(val: str) -> str:
     s = str(val or "").strip()
-    if len(s) >= 10:
-        return f"{s[:5]}...{s[-4:]}"
-    return "••••" if s else ""
+    return "••••••••" if s else ""
 
 
 def _load_cron_local() -> dict[str, Any]:
@@ -606,7 +605,7 @@ def get_cron_public_status(cloud_mode: bool = False) -> dict[str, Any]:
         "configured": bool(gh and cjo and jid),
         "enabled": bool(cfg.get("enabled", False)),
         "interval_min": int(cfg.get("interval_min") or 20),
-        "job_id": jid,
+        "job_id": None,
         "masked_gh": _mask_secret(gh),
         "masked_cjo": _mask_secret(cjo),
     }

@@ -22,7 +22,7 @@
             <span id="runtime-mode-label">RADAR EN TIEMPO REAL</span>
           </div>
           <button class="badge badge-version" id="version-badge-btn" type="button" title="Haz clic para ver el registro de cambios">
-            🏷️ v3.4 · Registro de cambios
+            🏷️ v3.5 · Registro de cambios
           </button>
           <span class="badge badge-neutral" id="tg-top-pill">Telegram: comprobando…</span>
           <span class="badge badge-tray" id="pc-compat-pill" title="Filtro físico y eléctrico automático activo para tu PC">🛡️ Filtro PC: máx. 355×145mm · ≤750W</span>
@@ -280,7 +280,7 @@
             </div>
 
             <div id="cron-cloud-info" class="cloud-readonly-note" hidden>
-              ⏱️ Si notas que el temporizador gratuito de GitHub se retrasa, abre tu web local (<code>127.0.0.1:8765</code>) y conecta <strong>cron-job.org</strong> (0 €) en 1 clic desde este panel para disparos exactos 24/7.
+              🔒 <strong>Reloj automático 24/7 protegido en privado.</strong> Las claves y ajustes no residen ni se muestran en esta web pública.
             </div>
 
             <div id="cron-local-connected" class="tg-connected-box" hidden>
@@ -301,7 +301,7 @@
                 <p><strong>1️⃣</strong> <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">Crear Token GitHub ↗</a> — Solo repo <code>gpu-radar</code> → <em>Repository permissions</em> → <code>Actions: Read and write</code>.</p>
                 <p><strong>2️⃣</strong> <a href="https://console.cron-job.org/settings" target="_blank" rel="noopener noreferrer">Crear API Key gratis en cron-job.org ↗</a> — Cuenta gratis (sin tarjeta) → <em>Settings → API Keys</em>.</p>
               </div>
-              <input id="cron-gh-input" type="password" placeholder="GitHub Token (github_pat_... o ghp_...)" autocomplete="off" />
+              <input id="cron-gh-input" type="password" placeholder="Token privado de GitHub (solo en tu PC)" autocomplete="off" />
               <input id="cron-cjo-input" type="password" placeholder="API Key de cron-job.org" autocomplete="off" />
               <div class="tg-actions">
                 <select id="cron-interval-select" aria-label="Frecuencia del reloj 24/7">
@@ -452,7 +452,17 @@
       <div class="changelog-list">
         <article class="changelog-item current">
           <div class="changelog-head">
-            <span class="badge badge-best">v3.4 · Actual</span>
+            <span class="badge badge-best">v3.5 · Actual</span>
+            <span class="changelog-date">02/12/2026</span>
+          </div>
+          <ul>
+            <li>Blindaje extra de privacidad: eliminada cualquier mención a direcciones locales y ocultos al 100% los IDs y caracteres parciales de tokens incluso en vista local.</li>
+            <li>Corregido estilo CSS <code>[hidden]</code> para que en la web pública online nunca se muestren los formularios ni botones de uso local.</li>
+          </ul>
+        </article>
+        <article class="changelog-item">
+          <div class="changelog-head">
+            <span class="badge badge-tray">v3.4</span>
             <span class="changelog-date">02/12/2026</span>
           </div>
           <ul>
