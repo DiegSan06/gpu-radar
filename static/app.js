@@ -1,9 +1,10 @@
-const UI_VERSION = "v3.3";
+const UI_VERSION = "v3.4";
 
 const state = {
   data: null,
   isCloudStatic: false,
   editingTgCreds: false,
+  editingCronCreds: false,
   category: "gpu", // "gpu" | "psu" | "trust"
   groupFilter: "all",
   condFilter: "all",
@@ -69,6 +70,19 @@ const els = {
   tgTestBtn: document.getElementById("tg-test-btn"),
   tgEnableWrap: document.getElementById("tg-enable-wrap"),
   tgEnableToggle: document.getElementById("tg-enable-toggle"),
+  // External Cron Panel
+  cronStatusBadge: document.getElementById("cron-status-badge"),
+  cronCloudInfo: document.getElementById("cron-cloud-info"),
+  cronLocalConnected: document.getElementById("cron-local-connected"),
+  cronLocalSummary: document.getElementById("cron-local-summary"),
+  cronTriggerNowBtn: document.getElementById("cron-trigger-now-btn"),
+  cronEnableToggle: document.getElementById("cron-enable-toggle"),
+  cronEditBtn: document.getElementById("cron-edit-btn"),
+  cronForm: document.getElementById("cron-form"),
+  cronGhInput: document.getElementById("cron-gh-input"),
+  cronCjoInput: document.getElementById("cron-cjo-input"),
+  cronIntervalSelect: document.getElementById("cron-interval-select"),
+  cronSubmitBtn: document.getElementById("cron-submit-btn"),
   // Changelog Modal
   changelogModal: document.getElementById("changelog-modal"),
   closeChangelogBtn: document.getElementById("close-changelog-btn"),
@@ -945,6 +959,50 @@ function renderTelegramStatus(data) {
   }
 }
 
+function renderCronStatus(data) {
+  if (!els.cronStatusBadge) return;
+  const cron = data.cron_external || {};
+  const trigger = data.summary?.trigger || "";
+  if (state.isCloudStatic) {
+    if (els.cronCloudInfo) {
+      els.cronCloudInfo.hidden = false;
+      if (trigger === "auto_cron") {
+        els.cronCloudInfo.innerHTML =
+          "🟢 <strong>Reloj Puntual 24/7 activo (cron-job.org).</strong> El último barrido llegó puntualmente por la cola rápida de GitHub Actions sin depender de la cola lenta gratuita.";
+      } else {
+        els.cronCloudInfo.innerHTML =
+          "⏱️ Si el reloj gratuito de GitHub se retrasa, abre tu web local (<code>127.0.0.1:8765</code>) y conecta <strong>cron-job.org</strong> (0 €) en 1 clic desde este panel para barridos exactos 24/7.";
+      }
+    }
+    if (els.cronLocalConnected) els.cronLocalConnected.hidden = true;
+    if (els.cronForm) els.cronForm.hidden = true;
+    els.cronStatusBadge.textContent = trigger === "auto_cron" ? "🟢 Activo 24/7 ⚡" : "Cola GitHub";
+    els.cronStatusBadge.className = `badge ${trigger === "auto_cron" ? "badge-connected" : "badge-neutral"}`;
+    return;
+  }
+
+  if (els.cronCloudInfo) els.cronCloudInfo.hidden = true;
+  if (cron.configured) {
+    els.cronStatusBadge.textContent = cron.enabled ? `🟢 Activo (cada ${cron.interval_min}m)` : "Pausado";
+    els.cronStatusBadge.className = `badge ${cron.enabled ? "badge-connected" : "badge-neutral"}`;
+    if (els.cronLocalConnected) els.cronLocalConnected.hidden = false;
+    if (els.cronLocalSummary) {
+      els.cronLocalSummary.textContent = `🔒 Reloj Puntual 24/7 guardado en cron-job.org (Job #${cron.job_id} · cada ${cron.interval_min} min · claves ocultas).`;
+    }
+    if (els.cronEnableToggle) els.cronEnableToggle.checked = Boolean(cron.enabled);
+    if (els.cronIntervalSelect) els.cronIntervalSelect.value = String(cron.interval_min || 20);
+    if (els.cronGhInput) els.cronGhInput.placeholder = `Token GitHub guardado (${cron.masked_gh}) — vacío para mantener`;
+    if (els.cronCjoInput) els.cronCjoInput.placeholder = `API Key cron-job.org guardada (${cron.masked_cjo}) — vacío para mantener`;
+    if (els.cronForm) els.cronForm.hidden = !state.editingCronCreds;
+    if (els.cronEditBtn) els.cronEditBtn.textContent = state.editingCronCreds ? "Ocultar formulario" : "⚙️ Cambiar claves";
+  } else {
+    els.cronStatusBadge.textContent = "Sin configurar";
+    els.cronStatusBadge.className = "badge badge-neutral";
+    if (els.cronLocalConnected) els.cronLocalConnected.hidden = true;
+    if (els.cronForm) els.cronForm.hidden = false;
+  }
+}
+
 function renderAll(triggerAlarm = false) {
   if (!state.data) return;
   renderHeader();
@@ -961,13 +1019,16 @@ function renderAll(triggerAlarm = false) {
     els.pcCompatPill.title = rejList || "Descarta automáticamente gráficas que no caben en tu Nox Hummer MC 2.0 o piden >750W";
   }
   const triggerMap = {
-    schedule: " (Auto 24/7)",
+    auto_cron: " (Auto 24/7 ⚡)",
+    manual_local: " (Disparo Local)",
+    schedule: " (Auto GitHub)",
     workflow_dispatch: " (Manual)",
     push: " (Sync)",
   };
   const triggerSuffix = state.isCloudStatic ? (triggerMap[state.data.summary?.trigger] || "") : "";
   els.lastUpdated.textContent = `${fmtTime(state.data.summary.last_updated)}${triggerSuffix}`;
   renderTelegramStatus(state.data);
+  renderCronStatus(state.data);
   renderTrustView(state.data);
   renderModelChips(state.data);
   renderKpis(state.data);
@@ -1305,6 +1366,95 @@ els.tgEnableToggle.addEventListener("change", async (ev) => {
     showToast(err.message);
   }
 });
+
+if (els.cronForm) {
+  els.cronForm.addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    if (els.cronSubmitBtn) {
+      els.cronSubmitBtn.disabled = true;
+      els.cronSubmitBtn.textContent = "⏳ Conectando y disparando prueba…";
+    }
+    try {
+      const res = await fetch("/api/cron/setup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          gh_token: els.cronGhInput.value.trim(),
+          cjo_api_key: els.cronCjoInput.value.trim(),
+          interval_min: parseInt(els.cronIntervalSelect.value, 10) || 20,
+          enabled: true,
+          trigger_test: true,
+        }),
+      });
+      const body = await res.json();
+      if (!res.ok) throw new Error(body.error || "Error configurando cron-job.org");
+      state.data = body;
+      state.editingCronCreds = false;
+      els.cronGhInput.value = "";
+      els.cronCjoInput.value = "";
+      renderAll(false);
+      showToast("✅ Reloj 24/7 creado en cron-job.org y escaneo lanzado en GitHub Actions (~45s).");
+    } catch (err) {
+      showToast(err.message);
+    } finally {
+      if (els.cronSubmitBtn) {
+        els.cronSubmitBtn.disabled = false;
+        els.cronSubmitBtn.textContent = "⚡ Activar Reloj 24/7 y Probar";
+      }
+    }
+  });
+}
+
+if (els.cronEditBtn) {
+  els.cronEditBtn.addEventListener("click", () => {
+    state.editingCronCreds = !state.editingCronCreds;
+    if (state.data) renderCronStatus(state.data);
+  });
+}
+
+if (els.cronTriggerNowBtn) {
+  els.cronTriggerNowBtn.addEventListener("click", async () => {
+    els.cronTriggerNowBtn.disabled = true;
+    const orig = els.cronTriggerNowBtn.textContent;
+    els.cronTriggerNowBtn.textContent = "⏳ Disparando…";
+    try {
+      const res = await fetch("/api/cron/trigger", { method: "POST" });
+      const body = await res.json();
+      if (!res.ok) throw new Error(body.error || "Error lanzando escaneo en la nube");
+      showToast(body.message || "⚡ Escaneo lanzado en GitHub Actions");
+    } catch (err) {
+      showToast(err.message);
+    } finally {
+      els.cronTriggerNowBtn.disabled = false;
+      els.cronTriggerNowBtn.textContent = orig;
+    }
+  });
+}
+
+if (els.cronEnableToggle) {
+  els.cronEnableToggle.addEventListener("change", async (ev) => {
+    try {
+      const res = await fetch("/api/cron/setup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          gh_token: "",
+          cjo_api_key: "",
+          interval_min: parseInt(els.cronIntervalSelect?.value || "20", 10) || 20,
+          enabled: ev.target.checked,
+          trigger_test: false,
+        }),
+      });
+      const body = await res.json();
+      if (!res.ok) throw new Error(body.error || "Error actualizando estado del reloj");
+      state.data = body;
+      renderAll(false);
+      showToast(ev.target.checked ? "⏱️ Reloj Puntual 24/7 reactivado" : "⏱️ Reloj Puntual 24/7 pausado");
+    } catch (err) {
+      showToast(err.message);
+    }
+  });
+}
 
 function updateCountdownLabel() {
   if (state.intervalSec <= 0) {

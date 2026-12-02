@@ -16,6 +16,7 @@ from urllib.parse import parse_qs, urlparse
 from tracker import (
     add_custom_tracker_entry,
     classify_domain_trust,
+    configure_external_cron,
     configure_telegram,
     export_static_site,
     get_dashboard_payload,
@@ -25,6 +26,7 @@ from tracker import (
     save_manual_price,
     send_telegram_message,
     sync_changes_to_github,
+    trigger_cloud_workflow_now,
 )
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -251,6 +253,41 @@ class DashboardHandler(BaseHTTPRequestHandler):
                 self._send_json({"error": str(exc)}, status=HTTPStatus.BAD_REQUEST)
                 return
             self._send_json({"ok": True})
+            return
+
+        if parsed.path == "/api/cron/setup":
+            try:
+                data = self._read_json()
+                gh_token = str(data.get("gh_token", "")).strip()
+                cjo_api_key = str(data.get("cjo_api_key", "")).strip()
+                interval_min = int(data.get("interval_min", 20))
+                enabled = bool(data.get("enabled", True))
+                trigger_test = bool(data.get("trigger_test", True))
+                configure_external_cron(
+                    gh_token=gh_token,
+                    cjo_api_key=cjo_api_key,
+                    interval_min=interval_min,
+                    enabled=enabled,
+                    trigger_test=trigger_test,
+                )
+            except Exception as exc:
+                self._send_json({"error": str(exc)}, status=HTTPStatus.BAD_REQUEST)
+                return
+            self._send_json(get_dashboard_payload())
+            return
+
+        if parsed.path == "/api/cron/trigger":
+            try:
+                trigger_cloud_workflow_now(trigger_source="manual_local")
+            except Exception as exc:
+                self._send_json({"error": str(exc)}, status=HTTPStatus.BAD_REQUEST)
+                return
+            self._send_json(
+                {
+                    "ok": True,
+                    "message": "⚡ Escaneo en la nube disparado al instante. GitHub Pages se actualizará en ~45s.",
+                }
+            )
             return
 
         self.send_error(HTTPStatus.NOT_FOUND)

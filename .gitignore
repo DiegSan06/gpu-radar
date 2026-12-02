@@ -1,5 +1,6 @@
-# Secretos locales y base de datos local (NUNCA subir el token de Telegram)
+# Secretos locales y base de datos local (NUNCA subir el token de Telegram ni cron_local)
 telegram.json
+cron_local.json
 prices.db
 prices.db-journal
 __pycache__/

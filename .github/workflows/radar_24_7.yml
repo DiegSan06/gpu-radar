@@ -1,9 +1,9 @@
-name: Radar Chollos 24/7 (Telegram + GitHub Pages)
+name: Radar Sniper 24/7 (Telegram + GitHub Pages)
 
 on:
   schedule:
-    # Cada 30 min fuera de hora punta (:07 y :37 UTC) con rama main 100% libre de commits bot
-    - cron: "7,37 * * * *"
+    # Respaldo nativo de GitHub (:11 y :41 UTC) con workflow_id nuevo en main limpia
+    - cron: "11,41 * * * *"
   workflow_dispatch:
     inputs:
       send_test_telegram:
@@ -11,6 +11,11 @@ on:
         required: false
         default: false
         type: boolean
+      trigger_source:
+        description: "Origen del disparo (manual / auto_cron)"
+        required: false
+        default: "manual"
+        type: string
   push:
     branches: ["main"]
     paths:
@@ -19,7 +24,7 @@ on:
       - "alerts.json"
       - "data/cloud_state.json"
       - "static/**"
-      - ".github/workflows/price_radar.yml"
+      - ".github/workflows/radar_24_7.yml"
 
 permissions:
   contents: write
@@ -65,6 +70,7 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           SEND_TELEGRAM_TEST: ${{ inputs.send_test_telegram }}
+          TRIGGER_SOURCE: ${{ inputs.trigger_source }}
           GITHUB_EVENT_NAME: ${{ github.event_name }}
         run: python tracker.py --cloud-run --docs-dir docs --state-file /tmp/radar-state/cloud_state.json
 

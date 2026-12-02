@@ -22,7 +22,7 @@
             <span id="runtime-mode-label">RADAR EN TIEMPO REAL</span>
           </div>
           <button class="badge badge-version" id="version-badge-btn" type="button" title="Haz clic para ver el registro de cambios">
-            🏷️ v3.3 · Registro de cambios
+            🏷️ v3.4 · Registro de cambios
           </button>
           <span class="badge badge-neutral" id="tg-top-pill">Telegram: comprobando…</span>
           <span class="badge badge-tray" id="pc-compat-pill" title="Filtro físico y eléctrico automático activo para tu PC">🛡️ Filtro PC: máx. 355×145mm · ≤750W</span>
@@ -50,7 +50,7 @@
 
         <button class="btn-secondary" id="open-add-modal-btn" type="button">➕ Añadir / Gestionar Links</button>
         <button class="btn-secondary" id="cloud-push-btn" type="button" hidden title="Subir tus precios locales, links y umbrales a GitHub">☁️ Sincronizar GitHub</button>
-        <a class="btn-secondary" id="cloud-actions-btn" href="https://github.com/DiegSan06/gpu-radar/actions/workflows/price_radar.yml" target="_blank" rel="noopener noreferrer" hidden style="text-decoration:none" title="Abre GitHub Actions y pulsa 'Run workflow' para forzar un escaneo en la nube al instante">⚡ Forzar Escaneo Nube ↗</a>
+        <a class="btn-secondary" id="cloud-actions-btn" href="https://github.com/DiegSan06/gpu-radar/actions/workflows/radar_24_7.yml" target="_blank" rel="noopener noreferrer" hidden style="text-decoration:none" title="Abre GitHub Actions y pulsa 'Run workflow' para forzar un escaneo en la nube al instante">⚡ Forzar Escaneo Nube ↗</a>
 
         <button class="btn-primary" id="refresh-btn" type="button">
           <svg class="icon-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
@@ -269,6 +269,50 @@
               </div>
             </form>
           </section>
+
+          <section class="panel cron-panel" id="cron-panel" aria-label="Reloj Puntual 24/7">
+            <div class="panel-header">
+              <div>
+                <h2>⏱️ Reloj Puntual 24/7 (Anti-retrasos GitHub)</h2>
+                <p class="panel-sub">Garantiza barridos exactos cada 15–30 min aunque la cola gratuita de GitHub se sature</p>
+              </div>
+              <span class="badge badge-neutral" id="cron-status-badge">Solo GitHub</span>
+            </div>
+
+            <div id="cron-cloud-info" class="cloud-readonly-note" hidden>
+              ⏱️ Si notas que el temporizador gratuito de GitHub se retrasa, abre tu web local (<code>127.0.0.1:8765</code>) y conecta <strong>cron-job.org</strong> (0 €) en 1 clic desde este panel para disparos exactos 24/7.
+            </div>
+
+            <div id="cron-local-connected" class="tg-connected-box" hidden>
+              <p class="tg-ok-line" id="cron-local-summary">🔒 Reloj Puntual 24/7 activo en cron-job.org.</p>
+              <div class="tg-actions">
+                <button class="btn-primary btn-save-targets" id="cron-trigger-now-btn" type="button">🚀 Escaneo Nube Ahora</button>
+                <label class="toggle-wrap compact" id="cron-enable-wrap">
+                  <input type="checkbox" id="cron-enable-toggle" checked />
+                  <span class="toggle-slider"></span>
+                  <span class="toggle-text">Reloj activo</span>
+                </label>
+                <button class="btn-secondary" id="cron-edit-btn" type="button">⚙️ Cambiar claves</button>
+              </div>
+            </div>
+
+            <form class="tg-form" id="cron-form" hidden>
+              <div class="cron-steps-help">
+                <p><strong>1️⃣</strong> <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">Crear Token GitHub ↗</a> — Solo repo <code>gpu-radar</code> → <em>Repository permissions</em> → <code>Actions: Read and write</code>.</p>
+                <p><strong>2️⃣</strong> <a href="https://console.cron-job.org/settings" target="_blank" rel="noopener noreferrer">Crear API Key gratis en cron-job.org ↗</a> — Cuenta gratis (sin tarjeta) → <em>Settings → API Keys</em>.</p>
+              </div>
+              <input id="cron-gh-input" type="password" placeholder="GitHub Token (github_pat_... o ghp_...)" autocomplete="off" />
+              <input id="cron-cjo-input" type="password" placeholder="API Key de cron-job.org" autocomplete="off" />
+              <div class="tg-actions">
+                <select id="cron-interval-select" aria-label="Frecuencia del reloj 24/7">
+                  <option value="15">Cada 15 minutos</option>
+                  <option value="20" selected>Cada 20 minutos (Recomendado)</option>
+                  <option value="30">Cada 30 minutos</option>
+                </select>
+                <button class="btn-primary btn-save-targets" id="cron-submit-btn" type="submit">⚡ Activar Reloj 24/7 y Probar</button>
+              </div>
+            </form>
+          </section>
         </section>
       </main>
     </div>
@@ -408,7 +452,18 @@
       <div class="changelog-list">
         <article class="changelog-item current">
           <div class="changelog-head">
-            <span class="badge badge-best">v3.3 · Actual</span>
+            <span class="badge badge-best">v3.4 · Actual</span>
+            <span class="changelog-date">02/12/2026</span>
+          </div>
+          <ul>
+            <li>Sustituido el workflow congelado por un nuevo <code>radar_24_7.yml</code> con ID fresco en GitHub Actions.</li>
+            <li>Nuevo panel <strong>⏱️ Reloj Puntual 24/7</strong> en local: configura automáticamente <strong>cron-job.org</strong> (gratis) en 1 clic para disparar <code>workflow_dispatch</code> cada 15–30 min sin sufrir los retrasos ni bloqueos de la cola gratuita de GitHub.</li>
+            <li>Limpieza automática de datos privados en <code>docs/data/prices.json</code> también al exportar desde local.</li>
+          </ul>
+        </article>
+        <article class="changelog-item">
+          <div class="changelog-head">
+            <span class="badge badge-tray">v3.3</span>
             <span class="changelog-date">02/12/2026</span>
           </div>
           <ul>

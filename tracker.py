@@ -27,10 +27,13 @@ BASE_DIR = Path(__file__).resolve().parent
 STORES_PATH = BASE_DIR / "stores.json"
 ALERTS_PATH = BASE_DIR / "alerts.json"
 TELEGRAM_PATH = BASE_DIR / "telegram.json"
+CRON_LOCAL_PATH = BASE_DIR / "cron_local.json"
 DB_PATH = BASE_DIR / "prices.db"
 CLOUD_STATE_PATH = BASE_DIR / "data" / "cloud_state.json"
 STATIC_DIR = BASE_DIR / "static"
-APP_VERSION = "v3.3"
+APP_VERSION = "v3.4"
+GITHUB_REPO_SLUG = "DiegSan06/gpu-radar"
+GITHUB_WORKFLOW_FILE = "radar_24_7.yml"
 
 HEADERS = {
     "User-Agent": (
@@ -553,6 +556,213 @@ def send_telegram_message(text: str) -> None:
     )
     if not res.get("ok"):
         raise RuntimeError(res.get("description") or "Error enviando mensaje a Telegram")
+
+
+def _mask_secret(val: str) -> str:
+    s = str(val or "").strip()
+    if len(s) >= 10:
+        return f"{s[:5]}...{s[-4:]}"
+    return "••••" if s else ""
+
+
+def _load_cron_local() -> dict[str, Any]:
+    default_cfg: dict[str, Any] = {
+        "gh_token": "",
+        "cjo_api_key": "",
+        "job_id": None,
+        "interval_min": 20,
+        "enabled": False,
+    }
+    if not CRON_LOCAL_PATH.is_file():
+        return default_cfg
+    try:
+        loaded = json.loads(CRON_LOCAL_PATH.read_text(encoding="utf-8"))
+        if isinstance(loaded, dict):
+            return {**default_cfg, **loaded}
+    except Exception:
+        pass
+    return default_cfg
+
+
+def _save_cron_local(cfg: dict[str, Any]) -> None:
+    CRON_LOCAL_PATH.write_text(json.dumps(cfg, indent=2, ensure_ascii=False), encoding="utf-8")
+
+
+def get_cron_public_status(cloud_mode: bool = False) -> dict[str, Any]:
+    if cloud_mode:
+        return {
+            "configured": False,
+            "enabled": False,
+            "interval_min": 20,
+            "job_id": None,
+            "masked_gh": "",
+            "masked_cjo": "",
+        }
+    cfg = _load_cron_local()
+    gh = str(cfg.get("gh_token") or "").strip()
+    cjo = str(cfg.get("cjo_api_key") or "").strip()
+    jid = cfg.get("job_id")
+    return {
+        "configured": bool(gh and cjo and jid),
+        "enabled": bool(cfg.get("enabled", False)),
+        "interval_min": int(cfg.get("interval_min") or 20),
+        "job_id": jid,
+        "masked_gh": _mask_secret(gh),
+        "masked_cjo": _mask_secret(cjo),
+    }
+
+
+def trigger_cloud_workflow_now(gh_token: str = "", trigger_source: str = "manual_local") -> None:
+    token = (gh_token or "").strip() or str(_load_cron_local().get("gh_token") or "").strip()
+    if not token:
+        raise ValueError("Falta el Token de GitHub para lanzar el escaneo en la nube.")
+    url = f"https://api.github.com/repos/{GITHUB_REPO_SLUG}/actions/workflows/{GITHUB_WORKFLOW_FILE}/dispatches"
+    body = json.dumps({"ref": "main", "inputs": {"trigger_source": trigger_source}}).encode("utf-8")
+    req = urllib.request.Request(
+        url,
+        data=body,
+        method="POST",
+        headers={
+            "Authorization": f"Bearer {token}",
+            "Accept": "application/vnd.github+json",
+            "Content-Type": "application/json",
+            "X-GitHub-Api-Version": "2022-11-28",
+            "User-Agent": "RadarSniperGPU/3.4",
+        },
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            if resp.status not in (200, 201, 204):
+                raise RuntimeError(f"GitHub devolvió HTTP {resp.status}")
+    except urllib.error.HTTPError as exc:
+        err_body = ""
+        try:
+            err_body = exc.read().decode("utf-8", errors="ignore")
+        except Exception:
+            pass
+        if exc.code in (401, 403):
+            raise RuntimeError(
+                f"GitHub rechazó el Token (HTTP {exc.code}). Asegúrate de activar el permiso 'Actions: Read and write' solo para el repo {GITHUB_REPO_SLUG}."
+            ) from exc
+        if exc.code == 404:
+            raise RuntimeError(
+                f"No se encontró el workflow {GITHUB_WORKFLOW_FILE} (HTTP 404). Comprueba que el Token tiene acceso a {GITHUB_REPO_SLUG} y que v3.4 está subida a GitHub."
+            ) from exc
+        raise RuntimeError(f"Error de GitHub API (HTTP {exc.code}): {err_body[:160]}") from exc
+
+
+def _cronjob_api_request(method: str, path: str, api_key: str, payload: dict[str, Any] | None = None) -> dict[str, Any]:
+    url = f"https://api.cron-job.org{path}"
+    data = json.dumps(payload).encode("utf-8") if payload is not None else None
+    req = urllib.request.Request(
+        url,
+        data=data,
+        method=method,
+        headers={
+            "Authorization": f"Bearer {api_key}",
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+            "User-Agent": "RadarSniperGPU/3.4",
+        },
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            raw = resp.read().decode("utf-8", errors="ignore").strip()
+            return json.loads(raw) if raw else {}
+    except urllib.error.HTTPError as exc:
+        err_body = ""
+        try:
+            err_body = exc.read().decode("utf-8", errors="ignore")
+        except Exception:
+            pass
+        if exc.code in (401, 403):
+            raise RuntimeError("API Key de cron-job.org inválida o sin permisos (HTTP 401/403).") from exc
+        raise RuntimeError(f"Error de cron-job.org (HTTP {exc.code}): {err_body[:160]}") from exc
+
+
+def configure_external_cron(
+    gh_token: str,
+    cjo_api_key: str,
+    interval_min: int = 20,
+    enabled: bool = True,
+    trigger_test: bool = True,
+) -> dict[str, Any]:
+    prev = _load_cron_local()
+    final_gh = gh_token.strip() or str(prev.get("gh_token") or "").strip()
+    final_cjo = cjo_api_key.strip() or str(prev.get("cjo_api_key") or "").strip()
+    if not final_gh:
+        raise ValueError("Introduce tu GitHub Token (con permiso Actions: Read and write).")
+    if not final_cjo:
+        raise ValueError("Introduce tu API Key gratuita de cron-job.org.")
+
+    interval = interval_min if interval_min in (15, 20, 30) else 20
+    minutes_map = {
+        15: [4, 19, 34, 49],
+        20: [4, 24, 44],
+        30: [9, 39],
+    }
+
+    if trigger_test and enabled:
+        trigger_cloud_workflow_now(final_gh, trigger_source="auto_cron")
+
+    dispatch_url = f"https://api.github.com/repos/{GITHUB_REPO_SLUG}/actions/workflows/{GITHUB_WORKFLOW_FILE}/dispatches"
+    job_obj = {
+        "title": f"Radar Sniper GPU 24/7 ({GITHUB_REPO_SLUG})",
+        "url": dispatch_url,
+        "enabled": bool(enabled),
+        "saveResponses": True,
+        "requestMethod": 1,  # POST
+        "extendedData": {
+            "headers": {
+                "Authorization": f"Bearer {final_gh}",
+                "Accept": "application/vnd.github+json",
+                "Content-Type": "application/json",
+                "X-GitHub-Api-Version": "2022-11-28",
+                "User-Agent": "RadarSniperGPU-CronJob/3.4",
+            },
+            "body": json.dumps({"ref": "main", "inputs": {"trigger_source": "auto_cron"}}),
+        },
+        "schedule": {
+            "timezone": "Europe/Madrid",
+            "expiresAt": 0,
+            "hours": [-1],
+            "mdays": [-1],
+            "minutes": minutes_map[interval],
+            "months": [-1],
+            "wdays": [-1],
+        },
+    }
+
+    existing_id = prev.get("job_id")
+    list_res = _cronjob_api_request("GET", "/jobs", final_cjo)
+    jobs_list = list_res.get("jobs", []) if isinstance(list_res, dict) else []
+    found_id = None
+    for j in jobs_list:
+        if not isinstance(j, dict):
+            continue
+        if existing_id and j.get("jobId") == existing_id:
+            found_id = existing_id
+            break
+        if str(j.get("url", "")) == dispatch_url:
+            found_id = j.get("jobId")
+
+    if found_id is not None:
+        _cronjob_api_request("PATCH", f"/jobs/{found_id}", final_cjo, {"job": job_obj})
+        job_id = found_id
+    else:
+        created = _cronjob_api_request("PUT", "/jobs", final_cjo, {"job": job_obj})
+        job_id = created.get("jobId")
+
+    _save_cron_local(
+        {
+            "gh_token": final_gh,
+            "cjo_api_key": final_cjo,
+            "job_id": job_id,
+            "interval_min": interval,
+            "enabled": bool(enabled),
+        }
+    )
+    return get_cron_public_status(cloud_mode=False)
 
 
 def compute_alert_level(offer: StoreOffer, alerts: dict[str, dict[str, float]]) -> str:
@@ -1709,6 +1919,15 @@ def get_dashboard_payload(
     except Exception:
         git_sha = ""
 
+    raw_ev = os.environ.get("GITHUB_EVENT_NAME", "cloud" if cloud_mode else "local")
+    raw_src = os.environ.get("TRIGGER_SOURCE", "").strip()
+    if raw_ev == "workflow_dispatch" and raw_src == "auto_cron":
+        trigger_val = "auto_cron"
+    elif raw_ev == "workflow_dispatch" and raw_src == "manual_local":
+        trigger_val = "manual_local"
+    else:
+        trigger_val = raw_ev
+
     rejected_list = rejected_incompatible or []
     summary = {
         "best_gpu": asdict(in_stock_gpus[0]) if in_stock_gpus else None,
@@ -1722,7 +1941,7 @@ def get_dashboard_payload(
         "filtered_incompatible_count": len(rejected_list),
         "filtered_incompatible": rejected_list[:10],
         "last_updated": latest_ts,
-        "trigger": os.environ.get("GITHUB_EVENT_NAME", "cloud" if cloud_mode else "local"),
+        "trigger": trigger_val,
         "git_remote_ready": has_git_remote,
     }
 
@@ -1736,6 +1955,7 @@ def get_dashboard_payload(
         "trusted_stores": TRUSTED_STORES_DB,
         "alerts": alerts,
         "telegram": get_telegram_public_status(),
+        "cron_external": get_cron_public_status(cloud_mode=cloud_mode),
         "summary": summary,
         "offers": [asdict(o) for o in offers],
         "history": history_series,
@@ -1938,8 +2158,18 @@ def export_static_site(docs_dir: Path, payload: dict[str, Any]) -> None:
                 shutil.copy2(item, target)
 
     (docs_dir / ".nojekyll").write_text("", encoding="utf-8")
+    tg_orig = payload.get("telegram") or {}
+    public_payload = dict(payload)
+    public_payload["telegram"] = {
+        "enabled": bool(tg_orig.get("enabled")),
+        "configured": bool(tg_orig.get("configured")),
+        "masked_token": "",
+        "chat_id": "",
+        "chat_label": "GitHub Actions 24/7" if tg_orig.get("configured") else "",
+    }
+    public_payload["cron_external"] = get_cron_public_status(cloud_mode=True)
     (data_dir / "prices.json").write_text(
-        json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8"
+        json.dumps(public_payload, indent=2, ensure_ascii=False), encoding="utf-8"
     )
 
 
