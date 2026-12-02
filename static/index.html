@@ -22,7 +22,7 @@
             <span id="runtime-mode-label">RADAR EN TIEMPO REAL</span>
           </div>
           <button class="badge badge-version" id="version-badge-btn" type="button" title="Haz clic para ver el registro de cambios">
-            🏷️ v3.5 · Registro de cambios
+            🏷️ v3.6 · Registro de cambios
           </button>
           <span class="badge badge-neutral" id="tg-top-pill">Telegram: comprobando…</span>
           <span class="badge badge-tray" id="pc-compat-pill" title="Filtro físico y eléctrico automático activo para tu PC">🛡️ Filtro PC: máx. 355×145mm · ≤750W</span>
@@ -156,6 +156,11 @@
         <div class="model-chips" id="model-chips" role="group" aria-label="Filtrar por modelo"></div>
 
         <div class="toolbar-right">
+          <div class="segmented" id="sort-segmented" role="group" aria-label="Ordenar gráficas">
+            <button class="sort-btn active" data-sort="value" type="button" title="Ordena por mejor relación FPS ganados por cada euro (Calidad/Precio)">💎 Calidad/Precio</button>
+            <button class="sort-btn" data-sort="price" type="button" title="Ordena simplemente de más barata a más cara">💶 Precio</button>
+          </div>
+
           <div class="segmented" role="group" aria-label="Filtrar por condición">
             <button class="seg-btn active" data-cond="all" type="button">Todas</button>
             <button class="seg-btn" data-cond="Nueva" type="button">Nuevas</button>
@@ -452,7 +457,18 @@
       <div class="changelog-list">
         <article class="changelog-item current">
           <div class="changelog-head">
-            <span class="badge badge-best">v3.5 · Actual</span>
+            <span class="badge badge-best">v3.6 · Actual</span>
+            <span class="changelog-date">02/12/2026</span>
+          </div>
+          <ul>
+            <li>Las gráficas se ordenan por defecto por <strong>calidad/precio</strong> (€ por cada +1% de FPS ganado frente a tu GTX 1660S) con nota <strong>💎 C/P x/100</strong>, y nuevo botón rápido para alternar entre <strong>💎 Calidad/Precio</strong> y <strong>💶 Precio</strong>.</li>
+            <li>Rendimiento diferenciado por modelo dentro de cada gama (p. ej. RX 9070 vs 9070 XT, RTX 4070 vs 4070 Super vs 5070).</li>
+            <li>Se descartan los precios marcador de 9999 € que mostraban algunos reacondicionados agotados.</li>
+          </ul>
+        </article>
+        <article class="changelog-item">
+          <div class="changelog-head">
+            <span class="badge badge-tray">v3.5</span>
             <span class="changelog-date">02/12/2026</span>
           </div>
           <ul>

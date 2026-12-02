@@ -1,4 +1,4 @@
-const UI_VERSION = "v3.5";
+const UI_VERSION = "v3.6";
 
 const state = {
   data: null,
@@ -8,6 +8,7 @@ const state = {
   category: "gpu", // "gpu" | "psu" | "trust"
   groupFilter: "all",
   condFilter: "all",
+  sortMode: "value", // "value" (calidad/precio) | "price"
   includeShipping: true,
   intervalSec: 900,
   remainingSec: 900,
@@ -35,6 +36,7 @@ const els = {
   countdown: document.getElementById("countdown-label"),
   trackerView: document.getElementById("tracker-view"),
   trustView: document.getElementById("trust-view"),
+  sortSegmented: document.getElementById("sort-segmented"),
   shippingToggle: document.getElementById("shipping-toggle"),
   modelChips: document.getElementById("model-chips"),
   offersHeading: document.getElementById("offers-heading"),
@@ -144,6 +146,46 @@ function groupById(gid) {
   return (state.data?.groups || []).find((g) => g.id === gid) || null;
 }
 
+// --- Calidad/Precio (GPUs) ---
+// Rendimiento relativo: tu GTX 1660 Super = 100. Una gráfica con +155% = 255.
+function perfGainFor(offer) {
+  const grp = groupById(offer.group_id);
+  if (!grp || grp.category !== "gpu") return null;
+  const title = String(offer.title || "");
+  for (const v of grp.perf_variants || []) {
+    try {
+      if (new RegExp(v.pattern, "i").test(title)) return Number(v.perf_pct);
+    } catch {
+      // patrón inválido: ignorar
+    }
+  }
+  if (typeof grp.perf_pct === "number") return grp.perf_pct;
+  const m = String(grp.perf_gain || "").match(/\+(\d+)\s*%/);
+  return m ? Number(m[1]) : null;
+}
+
+// € que pagas por cada +1% de FPS extra sobre tu GTX 1660 Super. Menor = mejor calidad/precio.
+function costPerFrame(offer) {
+  const price = effectivePrice(offer);
+  const gain = perfGainFor(offer);
+  if (price === null || !gain || Number.isNaN(gain) || gain <= 0) return Infinity;
+  return price / gain;
+}
+
+function compareByValue(a, b) {
+  const ca = costPerFrame(a);
+  const cb = costPerFrame(b);
+  if (ca !== cb) return ca - cb;
+  return effectivePrice(a) - effectivePrice(b);
+}
+
+function compareForCategory(a, b) {
+  if (state.category === "gpu" && state.sortMode === "value") {
+    return compareByValue(a, b);
+  }
+  return effectivePrice(a) - effectivePrice(b);
+}
+
 function getOfferAlertLevel(offer) {
   if (offer.price === null || offer.availability === "out_of_stock") return "none";
   const grpAlert = state.data?.alerts?.[offer.group_id];
@@ -206,10 +248,14 @@ function renderHeader() {
   if (state.category === "gpu") {
     els.heroTitle.textContent = "Radar Sniper · Tarjetas Gráficas (Nuevas & Reacond.)";
     els.heroSubtitle.textContent =
-      "Objetivo 1080p Ultra / 1440p + salto futuro AM5 · Techo ≤ 500 € · Alertas doble nivel por modelo";
-    els.offersHeading.textContent = "Ofertas de Tarjetas Gráficas en Tiempo Real";
+      "Objetivo 1080p Ultra / 1440p + salto futuro AM5 · Techo ≤ 500 € · Ordenadas por Calidad/Precio";
+    els.offersHeading.textContent =
+      state.sortMode === "value"
+        ? "Ofertas de Tarjetas Gráficas · Orden Calidad/Precio"
+        : "Ofertas de Tarjetas Gráficas · Orden por Precio";
     els.trackerView.hidden = false;
     els.trustView.hidden = true;
+    if (els.sortSegmented) els.sortSegmented.hidden = false;
   } else if (state.category === "psu") {
     els.heroTitle.textContent = "Especial Reyes Magos · Fuentes 750W 80+ Gold ATX 3.1";
     els.heroSubtitle.textContent =
@@ -217,6 +263,7 @@ function renderHeader() {
     els.offersHeading.textContent = "Ofertas de Fuentes 750W Gold en Tiempo Real";
     els.trackerView.hidden = false;
     els.trustView.hidden = true;
+    if (els.sortSegmented) els.sortSegmented.hidden = true;
   } else {
     els.heroTitle.textContent = "🛡️ Guía y Verificador · Tiendas Oficiales vs. Marketplaces";
     els.heroSubtitle.textContent =
@@ -337,14 +384,14 @@ function renderKpis(data) {
   const catOffers = data.offers.filter((o) => o.category === state.category);
   const inStock = catOffers
     .filter((o) => o.price !== null && o.availability !== "out_of_stock")
-    .sort((a, b) => effectivePrice(a) - effectivePrice(b));
+    .sort(compareForCategory);
 
   const best = inStock[0] || null;
   const bestNew = inStock.find((o) => o.condition === "Nueva") || null;
   const bestReacond = inStock.find((o) => o.condition === "Reacondicionada") || null;
 
   document.getElementById("kpi-1-label").textContent =
-    state.category === "gpu" ? "Mejor GPU en Stock" : "Mejor Fuente en Stock";
+    state.category === "gpu" ? "Mejor Calidad/Precio en Stock" : "Mejor Fuente en Stock";
   document.getElementById("kpi-1-price").textContent = best ? fmtEur(effectivePrice(best)) : "€—";
   document.getElementById("kpi-1-badge").textContent = best ? best.condition : "—";
   document.getElementById("kpi-1-sub").textContent = best ? `${best.store} · ${best.title.slice(0, 25)}…` : "Sin stock";
@@ -353,7 +400,7 @@ function renderKpis(data) {
   l1.style.visibility = best ? "visible" : "hidden";
 
   document.getElementById("kpi-2-label").textContent =
-    state.category === "gpu" ? "Mejor Nueva en Stock" : "Mejor ATX 3.1 Nueva";
+    state.category === "gpu" ? "Mejor Nueva (Calidad/Precio)" : "Mejor ATX 3.1 Nueva";
   document.getElementById("kpi-2-price").textContent = bestNew ? fmtEur(effectivePrice(bestNew)) : "€—";
   document.getElementById("kpi-2-sub").textContent = bestNew
     ? `${bestNew.store} · ${(groupById(bestNew.group_id)?.short_name || "")}`
@@ -456,8 +503,14 @@ function renderOffers(data) {
       const aOos = a.availability === "out_of_stock" ? 1 : 0;
       const bOos = b.availability === "out_of_stock" ? 1 : 0;
       if (aOos !== bOos) return aOos - bOos;
-      return effectivePrice(a) - effectivePrice(b);
+      return compareForCategory(a, b);
     });
+
+  // Puntuación 0-100 relativa a la mejor calidad/precio en stock del listado actual
+  const isGpu = state.category === "gpu";
+  const bestCost = isGpu
+    ? Math.min(...priced.filter((o) => o.availability !== "out_of_stock").map(costPerFrame), Infinity)
+    : Infinity;
 
   const blockedOrPortals = filtered.filter((o) => o.status !== "ok" && o.price === null);
 
@@ -496,7 +549,9 @@ function renderOffers(data) {
           ? `<span class="stock-pill manual">Precio fijado</span>`
           : `<span class="stock-pill">En stock</span>`;
 
-    const winnerBadge = isWinner ? `<span class="badge badge-best">#1 Mejor Opción</span>` : "";
+    const winnerBadge = isWinner
+      ? `<span class="badge badge-best">${isGpu && state.sortMode === "value" ? "#1 Mejor Calidad/Precio" : "#1 Mejor Precio"}</span>`
+      : "";
     const alertBadge =
       lvl === "steal"
         ? `<span class="badge badge-steal">🚨 COMPRA INSTANTÁNEA</span>`
@@ -504,10 +559,24 @@ function renderOffers(data) {
           ? `<span class="badge badge-target">👀 BUEN PRECIO</span>`
           : "";
 
+    const gainPct = isGpu ? perfGainFor(offer) : null;
     const perfBadge =
-      grp?.perf_gain && state.category === "gpu"
-        ? `<span class="perf-pill">${grp.perf_gain}</span>`
-        : "";
+      gainPct !== null && isGpu
+        ? `<span class="perf-pill">+${gainPct}% FPS vs GTX 1660S</span>`
+        : grp?.perf_gain && isGpu
+          ? `<span class="perf-pill">${grp.perf_gain}</span>`
+          : "";
+
+    let valueHtml = "";
+    if (isGpu) {
+      const cpf = costPerFrame(offer);
+      if (Number.isFinite(cpf)) {
+        const score = Number.isFinite(bestCost) ? Math.round((bestCost / cpf) * 100) : null;
+        const scoreTxt = score !== null && !isOos ? `💎 C/P ${score}/100 · ` : "💎 ";
+        const cpfFmt = cpf.toFixed(2).replace(".", ",");
+        valueHtml = `<span class="value-pill" title="Pagas ${cpfFmt} € por cada +1% de FPS extra sobre tu GTX 1660 Super. Cuanto menor sea este número, más rendimiento real te llevas por cada euro invertido. 100/100 = la mejor relación calidad/precio en stock ahora mismo.">${scoreTxt}${cpfFmt} €/+1% FPS</span>`;
+      }
+    }
 
     let dimsText = "";
     if (offer.category === "gpu" && (offer.gpu_length_mm || offer.gpu_width_mm || offer.gpu_psu_w)) {
@@ -558,7 +627,7 @@ function renderOffers(data) {
           ${winnerBadge}
           ${alertBadge}
         </div>
-        <div class="offer-product-name">${offer.title} ${perfBadge}</div>
+        <div class="offer-product-name">${offer.title} ${perfBadge} ${valueHtml}</div>
         <div class="offer-meta">
           <span>${shipText}</span>
           ${dimsText}
@@ -1108,6 +1177,15 @@ document.querySelectorAll(".seg-btn").forEach((btn) => {
     document.querySelectorAll(".seg-btn").forEach((b) => b.classList.remove("active"));
     btn.classList.add("active");
     state.condFilter = btn.dataset.cond;
+    renderAll(false);
+  });
+});
+
+document.querySelectorAll(".sort-btn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".sort-btn").forEach((b) => b.classList.remove("active"));
+    btn.classList.add("active");
+    state.sortMode = btn.dataset.sort || "value";
     renderAll(false);
   });
 });

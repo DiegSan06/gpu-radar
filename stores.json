@@ -7,6 +7,7 @@
       "short_name": "RX 9060 XT 16GB",
       "specs": "16 GB GDDR6 · RDNA 4 · FSR 4 · +115% vs tu GTX 1660S · Cabe en tus 380 mm",
       "perf_gain": "+115% FPS vs GTX 1660S",
+      "perf_pct": 115,
       "msrp_ref": 389.0,
       "tier": "Objetivo #1 Calidad/Precio 16GB",
       "good_below": 429.0,
@@ -21,6 +22,7 @@
       "short_name": "RTX 5060 Ti 16GB",
       "specs": "16 GB GDDR7 · Blackwell · DLSS 4 · +130% vs tu GTX 1660S · Cabe en tus 380 mm",
       "perf_gain": "+130% FPS vs GTX 1660S",
+      "perf_pct": 130,
       "msrp_ref": 449.0,
       "tier": "Objetivo #1 NVIDIA 16GB",
       "good_below": 469.0,
@@ -35,6 +37,7 @@
       "short_name": "Intel Arc B580 12GB",
       "specs": "12 GB GDDR6 · Battlemage · XeSS 2 · +75% vs tu GTX 1660S · Opción estudiante",
       "perf_gain": "+75% FPS vs GTX 1660S",
+      "perf_pct": 75,
       "msrp_ref": 289.0,
       "tier": "Alternativa Económica 12GB",
       "good_below": 299.0,
@@ -49,6 +52,11 @@
       "short_name": "RX 9070 GRE / 7800 XT",
       "specs": "12–16 GB GDDR6 · +155% vs tu GTX 1660S · 1440p Ultra · Caza bajada o reacond.",
       "perf_gain": "+155% FPS vs GTX 1660S",
+      "perf_pct": 155,
+      "perf_variants": [
+        { "pattern": "9070\\s*gre", "perf_pct": 160 },
+        { "pattern": "7800\\s*xt", "perf_pct": 150 }
+      ],
       "msrp_ref": 499.0,
       "tier": "Gama Superior · Caza ≤ 485€",
       "good_below": 485.0,
@@ -66,6 +74,12 @@
       "short_name": "RX 9070 / XT / 7900XT",
       "specs": "16–20 GB GDDR6 · +190% vs tu GTX 1660S · Caza de reacondicionado / liquidación",
       "perf_gain": "+190% FPS vs GTX 1660S",
+      "perf_pct": 190,
+      "perf_variants": [
+        { "pattern": "9070\\s*xt\\b", "perf_pct": 220 },
+        { "pattern": "7900\\s*xt\\b", "perf_pct": 210 },
+        { "pattern": "9070", "perf_pct": 190 }
+      ],
       "msrp_ref": 629.0,
       "tier": "Gama Alta · Ganga Reacond. ≤ 500€",
       "good_below": 499.0,
@@ -83,6 +97,12 @@
       "short_name": "RTX 5070 / 4070(S) 12GB",
       "specs": "12 GB GDDR7/GDDR6X · +175% vs tu GTX 1660S · Caza de reacondicionado oficial",
       "perf_gain": "+175% FPS vs GTX 1660S",
+      "perf_pct": 175,
+      "perf_variants": [
+        { "pattern": "5070", "perf_pct": 180 },
+        { "pattern": "4070\\s*super", "perf_pct": 175 },
+        { "pattern": "4070", "perf_pct": 145 }
+      ],
       "msrp_ref": 599.0,
       "tier": "Gama Alta · Ganga Reacond. ≤ 500€",
       "good_below": 499.0,

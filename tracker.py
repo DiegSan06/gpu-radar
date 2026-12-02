@@ -31,7 +31,7 @@ CRON_LOCAL_PATH = BASE_DIR / "cron_local.json"
 DB_PATH = BASE_DIR / "prices.db"
 CLOUD_STATE_PATH = BASE_DIR / "data" / "cloud_state.json"
 STATIC_DIR = BASE_DIR / "static"
-APP_VERSION = "v3.5"
+APP_VERSION = "v3.6"
 GITHUB_REPO_SLUG = "DiegSan06/gpu-radar"
 GITHUB_WORKFLOW_FILE = "radar_24_7.yml"
 
@@ -1724,11 +1724,29 @@ def _enrich_with_stats(offers: list[StoreOffer]) -> list[StoreOffer]:
     return offers
 
 
+PLACEHOLDER_PRICE_EUR = 5000.0
+
+
+def _drop_placeholder_prices(offers: list[StoreOffer]) -> list[StoreOffer]:
+    """Discard fake 'sin precio' markers (e.g. PcComponentes Replay shows 9999 EUR when sold out)."""
+    cleaned: list[StoreOffer] = []
+    for o in offers:
+        if o.price is not None and o.price >= PLACEHOLDER_PRICE_EUR:
+            if o.id.startswith("dyn-"):
+                continue
+            o.price = None
+            o.status = "blocked"
+            o.availability = "unknown"
+            o.reason = "La tienda muestra un precio marcador (sin precio real) — abrir manualmente"
+        cleaned.append(o)
+    return cleaned
+
+
 def _partition_compatible(offers: list[StoreOffer]) -> tuple[list[StoreOffer], list[dict[str, str]]]:
     """Exclude GPUs that don't physically/electrically fit the user's PC build."""
     compatible: list[StoreOffer] = []
     rejected: list[dict[str, str]] = []
-    for o in offers:
+    for o in _drop_placeholder_prices(offers):
         if not o.compat_ok:
             rejected.append({"store": o.store, "title": o.title, "reason": o.compat_reason})
             continue
@@ -1858,18 +1876,45 @@ def get_dashboard_payload(
     else:
         offers = preloaded_offers
 
+    offers = _drop_placeholder_prices(offers)
+
     if not cloud_mode:
         offers = _enrich_with_stats(offers)
     else:
         for o in offers:
             _decorate_trust(o)
 
-    def _sort_key(o: StoreOffer) -> tuple[int, float]:
+    groups_map = {g["id"]: g for g in groups}
+
+    def _gpu_perf_gain_pct(o: StoreOffer) -> float | None:
+        grp = groups_map.get(o.group_id)
+        if not grp or grp.get("category") != "gpu":
+            return None
+        title = str(o.title or "")
+        for variant in grp.get("perf_variants") or []:
+            pat = variant.get("pattern")
+            if pat and re.search(pat, title, re.IGNORECASE):
+                return float(variant["perf_pct"])
+        if grp.get("perf_pct") is not None:
+            return float(grp["perf_pct"])
+        m = re.search(r"\+(\d+)\s*%", str(grp.get("perf_gain") or ""))
+        return float(m.group(1)) if m else None
+
+    def _offer_sort_metric(o: StoreOffer) -> float:
+        eff = float(o.price or 0.0) + float(o.shipping or 0.0)
+        if o.category == "gpu":
+            gain = _gpu_perf_gain_pct(o)
+            if gain and gain > 0:
+                return eff / gain
+        return eff
+
+    def _sort_key(o: StoreOffer) -> tuple[int, float, float]:
         if o.price is None:
-            return (2, 999999.0)
+            return (2, 999999.0, 999999.0)
+        metric = _offer_sort_metric(o)
         if o.availability == "out_of_stock":
-            return (1, o.price)
-        return (0, o.price)
+            return (1, metric, o.price)
+        return (0, metric, o.price)
 
     offers.sort(key=_sort_key)
 
@@ -2032,7 +2077,11 @@ def run_cloud_cycle(docs_dir: Path, state_file: Path | None = None) -> dict[str,
     groups = catalog.get("groups", [])
     feeds = catalog.get("refurb_feeds", [])
     alerts = load_alerts()
-    last_offers_cache: dict[str, dict[str, Any]] = dict(state.get("last_offers", {}))
+    last_offers_cache: dict[str, dict[str, Any]] = {
+        k: v
+        for k, v in state.get("last_offers", {}).items()
+        if isinstance(v, dict) and (v.get("price") is None or float(v["price"]) < PLACEHOLDER_PRICE_EUR)
+    }
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=min(12, max(4, len(stores)))) as pool:
         raw_offers = list(pool.map(fetch_store, stores))
