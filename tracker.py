@@ -31,7 +31,7 @@ CRON_LOCAL_PATH = BASE_DIR / "cron_local.json"
 DB_PATH = BASE_DIR / "prices.db"
 CLOUD_STATE_PATH = BASE_DIR / "data" / "cloud_state.json"
 STATIC_DIR = BASE_DIR / "static"
-APP_VERSION = "v3.6"
+APP_VERSION = "v3.7"
 GITHUB_REPO_SLUG = "DiegSan06/gpu-radar"
 GITHUB_WORKFLOW_FILE = "radar_24_7.yml"
 
@@ -60,6 +60,7 @@ PC_COMPAT_PROFILE: dict[str, Any] = {
     "hard_case_limit_mm": 380,
     "max_gpu_width_mm": 145,    # Phantom Spirit 120 EVO (157 mm) toca el lateral -> dejar margen para cable PCIe
     "max_psu_rec_watts": 750,   # Pensado para fuente 750W 80+ Gold ATX 3.1
+    "max_budget_eur": 500.0,    # Techo máximo de presupuesto estudiante para la GPU
     "motherboard": "ASUS TUF Gaming B550M-Plus (mATX · PCIe 4.0 x16)",
     "cpu": "AMD Ryzen 7 5700X",
     "cooler": "Thermalright Phantom Spirit 120 EVO",
@@ -1904,8 +1905,12 @@ def get_dashboard_payload(
         eff = float(o.price or 0.0) + float(o.shipping or 0.0)
         if o.category == "gpu":
             gain = _gpu_perf_gain_pct(o)
-            if gain and gain > 0:
-                return eff / gain
+            if gain and gain > 0 and eff > 0:
+                budget_max = float(PC_COMPAT_PROFILE.get("max_budget_eur", 500.0))
+                raw_cpf = eff / gain
+                pocket = (max(eff, 100.0) / 350.0) ** 0.25
+                over_pen = 1.0 if eff <= budget_max else 1.0 + 1.5 * (((eff - budget_max) / budget_max) ** 1.3)
+                return raw_cpf * pocket * over_pen
         return eff
 
     def _sort_key(o: StoreOffer) -> tuple[int, float, float]:

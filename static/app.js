@@ -1,4 +1,4 @@
-const UI_VERSION = "v3.6";
+const UI_VERSION = "v3.7";
 
 const state = {
   data: null,
@@ -172,10 +172,22 @@ function costPerFrame(offer) {
   return price / gain;
 }
 
+// Índice dinámico C/P adaptado a presupuesto estudiante (techo 500 €). Menor = mejor opción.
+function smartValueScore(offer) {
+  const price = effectivePrice(offer);
+  const cpf = costPerFrame(offer);
+  if (price === null || !Number.isFinite(cpf) || price <= 0) return Infinity;
+  const budgetMax = state.data?.pc_profile?.max_budget_eur || 500;
+  const pocket = Math.pow(Math.max(price, 100) / 350, 0.25);
+  const overPen =
+    price <= budgetMax ? 1.0 : 1.0 + 1.5 * Math.pow((price - budgetMax) / budgetMax, 1.3);
+  return cpf * pocket * overPen;
+}
+
 function compareByValue(a, b) {
-  const ca = costPerFrame(a);
-  const cb = costPerFrame(b);
-  if (ca !== cb) return ca - cb;
+  const sa = smartValueScore(a);
+  const sb = smartValueScore(b);
+  if (sa !== sb) return sa - sb;
   return effectivePrice(a) - effectivePrice(b);
 }
 
@@ -506,10 +518,10 @@ function renderOffers(data) {
       return compareForCategory(a, b);
     });
 
-  // Puntuación 0-100 relativa a la mejor calidad/precio en stock del listado actual
+  // Puntuación 0-100 relativa a la mejor calidad/precio dinámica en stock del listado actual
   const isGpu = state.category === "gpu";
-  const bestCost = isGpu
-    ? Math.min(...priced.filter((o) => o.availability !== "out_of_stock").map(costPerFrame), Infinity)
+  const bestSmartScore = isGpu
+    ? Math.min(...priced.filter((o) => o.availability !== "out_of_stock").map(smartValueScore), Infinity)
     : Infinity;
 
   const blockedOrPortals = filtered.filter((o) => o.status !== "ok" && o.price === null);
@@ -568,14 +580,21 @@ function renderOffers(data) {
           : "";
 
     let valueHtml = "";
+    let budgetHtml = "";
     if (isGpu) {
       const cpf = costPerFrame(offer);
-      if (Number.isFinite(cpf)) {
-        const score = Number.isFinite(bestCost) ? Math.round((bestCost / cpf) * 100) : null;
+      const sv = smartValueScore(offer);
+      if (Number.isFinite(cpf) && Number.isFinite(sv)) {
+        const score = Number.isFinite(bestSmartScore) ? Math.round((bestSmartScore / sv) * 100) : null;
         const scoreTxt = score !== null && !isOos ? `💎 C/P ${score}/100 · ` : "💎 ";
         const cpfFmt = cpf.toFixed(2).replace(".", ",");
-        valueHtml = `<span class="value-pill" title="Pagas ${cpfFmt} € por cada +1% de FPS extra sobre tu GTX 1660 Super. Cuanto menor sea este número, más rendimiento real te llevas por cada euro invertido. 100/100 = la mejor relación calidad/precio en stock ahora mismo.">${scoreTxt}${cpfFmt} €/+1% FPS</span>`;
+        valueHtml = `<span class="value-pill" title="Índice dinámico C/P (${score ?? "—"}/100): combina rendimiento por euro (${cpfFmt} € por cada +1% FPS vs GTX 1660S) y ajuste a tu presupuesto máximo de 500 €. Cuando una gráfica baje de precio o entre en ≤500 €, subirá automáticamente al Top 1.">${scoreTxt}${cpfFmt} €/+1% FPS</span>`;
       }
+      const budgetMax = state.data?.pc_profile?.max_budget_eur || 500;
+      budgetHtml =
+        total <= budgetMax
+          ? `<span>✅ En presupuesto (≤${budgetMax}€)</span>`
+          : `<span>⏳ +${Math.round(total - budgetMax)}€ sobre techo ${budgetMax}€</span>`;
     }
 
     let dimsText = "";
@@ -630,6 +649,7 @@ function renderOffers(data) {
         <div class="offer-product-name">${offer.title} ${perfBadge} ${valueHtml}</div>
         <div class="offer-meta">
           <span>${shipText}</span>
+          ${budgetHtml}
           ${dimsText}
           ${targetHint ? `<span>${targetHint}</span>` : ""}
           ${deltaHtml}
