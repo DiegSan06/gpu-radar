@@ -516,19 +516,37 @@ def _apply_geo_and_landed_pricing(offer: StoreOffer, meta_hint: dict[str, Any] |
         offer.landed_price = None
 
 
+def _offer_compare_key(o: StoreOffer, groups_by_id: dict[str, dict[str, Any]] | None = None) -> str:
+    """Apples-to-apples key: same group + same exact model variant (9070 vs 9070 XT, 4070 vs 5070) + same condition."""
+    if groups_by_id is None:
+        groups_by_id = {g["id"]: g for g in load_catalog().get("groups", [])}
+    grp = groups_by_id.get(o.group_id) or {}
+    variant = ""
+    for v in grp.get("perf_variants") or []:
+        pat = v.get("pattern")
+        if pat and re.search(pat, str(o.title or ""), re.IGNORECASE):
+            variant = pat
+            break
+    cond = "R" if o.condition == "Reacondicionada" else "N"
+    return f"{o.group_id}|{variant}|{cond}"
+
+
 def _annotate_vs_spain(offers: list[StoreOffer]) -> dict[str, float]:
-    """Compute best in-stock Spain landed price per group and annotate EU offers with difference."""
+    """Best in-stock Spain landed price per exact model variant + condition; annotate EU offers with the difference."""
+    groups_by_id = {g["id"]: g for g in load_catalog().get("groups", [])}
     best_es: dict[str, float] = {}
     for o in offers:
         if o.region == "ES" and o.price is not None and o.availability != "out_of_stock":
             es_total = o.landed_price if o.landed_price is not None else round(float(o.price) + float(o.shipping or 0.0), 2)
-            prev = best_es.get(o.group_id)
+            key = _offer_compare_key(o, groups_by_id)
+            prev = best_es.get(key)
             if prev is None or es_total < prev:
-                best_es[o.group_id] = es_total
+                best_es[key] = es_total
 
     for o in offers:
-        if o.region == "EU" and o.landed_price is not None and o.group_id in best_es:
-            o.vs_spain_diff = round(o.landed_price - best_es[o.group_id], 2)
+        key = _offer_compare_key(o, groups_by_id)
+        if o.region == "EU" and o.landed_price is not None and key in best_es:
+            o.vs_spain_diff = round(o.landed_price - best_es[key], 2)
         else:
             o.vs_spain_diff = None
     return best_es
@@ -995,14 +1013,16 @@ def _notify_telegram_if_triggered(
                 changed = True
             continue
 
-        # For EU offers, require saving >= 35 EUR vs best in-stock Spain offer (unless Spain has no stock)
-        es_ref = best_es.get(offer.group_id)
+        # EU anti-spam rule: only mute a foreign deal when Spain ALSO has the same exact model
+        # within your alert threshold (you already get that Spanish alert) and the saving is < 35 EUR.
+        # If Spain is expensive (e.g. 800 EUR) or has no stock, the EU deal ALWAYS alerts.
+        es_ref = best_es.get(_offer_compare_key(offer, groups_by_id)) if offer.region == "EU" else None
+        savings_vs_es = round(es_ref - eval_price, 2) if es_ref is not None else None
         if offer.region == "EU" and es_ref is not None:
-            savings_vs_es = round(es_ref - eval_price, 2)
-            if savings_vs_es < EU_MIN_SAVINGS_ALERT_EUR:
+            es_good_below = float(alerts.get(offer.group_id, {}).get("good_below", 0.0))
+            spain_also_cheap = es_ref <= es_good_below
+            if spain_also_cheap and savings_vs_es < EU_MIN_SAVINGS_ALERT_EUR:
                 continue
-        else:
-            savings_vs_es = round(es_ref - eval_price, 2) if (offer.region == "EU" and es_ref is not None) else None
 
         prev = alerted.get(offer.id)
         prev_lvl = prev.get("level") if isinstance(prev, dict) else ("good" if prev is not None else None)
