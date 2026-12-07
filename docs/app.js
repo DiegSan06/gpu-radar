@@ -1,10 +1,12 @@
-const UI_VERSION = "v3.8";
+const UI_VERSION = "v4.0";
 
 const state = {
   data: null,
   isCloudStatic: false,
   editingTgCreds: false,
   editingCronCreds: false,
+  region: "ES", // "ES" (Mercado España, default) | "EU" (Mercado Europa DE + PT)
+  countryFilter: "all", // "all" | "DE" | "PT"
   category: "gpu", // "gpu" | "psu" | "trust"
   groupFilter: "all",
   condFilter: "all",
@@ -36,8 +38,17 @@ const els = {
   countdown: document.getElementById("countdown-label"),
   trackerView: document.getElementById("tracker-view"),
   trustView: document.getElementById("trust-view"),
+  categoryTabsNav: document.getElementById("category-tabs-nav"),
+  tabGpuBtn: document.getElementById("tab-gpu-btn"),
+  tabGpuTitle: document.getElementById("tab-gpu-title"),
+  tabGpuSub: document.getElementById("tab-gpu-sub"),
+  tabPsuBtn: document.getElementById("tab-psu-btn"),
+  marketEsPill: document.getElementById("market-es-pill"),
+  marketEuPill: document.getElementById("market-eu-pill"),
+  euCountrySegmented: document.getElementById("eu-country-segmented"),
   sortSegmented: document.getElementById("sort-segmented"),
   shippingToggle: document.getElementById("shipping-toggle"),
+  shippingToggleText: document.getElementById("shipping-toggle-text"),
   modelChips: document.getElementById("model-chips"),
   offersHeading: document.getElementById("offers-heading"),
   offersList: document.getElementById("offers-list"),
@@ -134,12 +145,37 @@ function fmtTime(iso) {
   });
 }
 
-function effectivePrice(offer) {
+function offerRegion(offer) {
+  return offer.region || "ES";
+}
+
+function vatBasePrice(offer) {
   if (offer.price === null || offer.price === undefined) return null;
-  if (state.includeShipping && offer.shipping !== null && offer.shipping !== undefined) {
-    return Math.round((offer.price + offer.shipping) * 100) / 100;
+  if (offerRegion(offer) === "EU" && offer.vat_adjusted_price !== null && offer.vat_adjusted_price !== undefined) {
+    return offer.vat_adjusted_price;
   }
   return offer.price;
+}
+
+function effectivePrice(offer) {
+  const base = vatBasePrice(offer);
+  if (base === null || base === undefined) return null;
+  if (state.includeShipping && offer.shipping !== null && offer.shipping !== undefined) {
+    return Math.round((base + offer.shipping) * 100) / 100;
+  }
+  return base;
+}
+
+function bestSpainPriceForGroup(gid) {
+  if (!state.data?.offers) return null;
+  let best = null;
+  for (const o of state.data.offers) {
+    if (offerRegion(o) !== "ES") continue;
+    if (o.group_id !== gid || o.price === null || o.availability === "out_of_stock") continue;
+    const p = effectivePrice(o);
+    if (p !== null && (best === null || p < best)) best = p;
+  }
+  return best;
 }
 
 function groupById(gid) {
@@ -207,8 +243,15 @@ function getOfferAlertLevel(offer) {
   if (offer.price === null || offer.availability === "out_of_stock") return "none";
   const grpAlert = state.data?.alerts?.[offer.group_id];
   if (!grpAlert) return "none";
-  if (offer.price <= grpAlert.steal_below) return "steal";
-  if (offer.price <= grpAlert.good_below) return "good";
+  const isEu = offerRegion(offer) === "EU";
+  const evalPrice = isEu ? (offer.landed_price ?? effectivePrice(offer)) : offer.price;
+  if (evalPrice === null || evalPrice === undefined) return "none";
+  if (isEu) {
+    const esBest = bestSpainPriceForGroup(offer.group_id);
+    if (esBest !== null && esBest - evalPrice < 35) return "none";
+  }
+  if (evalPrice <= grpAlert.steal_below) return "steal";
+  if (evalPrice <= grpAlert.good_below) return "good";
   return "none";
 }
 
@@ -262,17 +305,73 @@ function showToast(msg) {
 }
 
 function renderHeader() {
+  const isEu = state.region === "EU";
+  if (els.tabPsuBtn) els.tabPsuBtn.hidden = isEu;
+  if (els.categoryTabsNav) {
+    els.categoryTabsNav.classList.toggle("two-tabs", isEu);
+    els.categoryTabsNav.classList.toggle("three-tabs", !isEu);
+  }
+  if (els.tabGpuTitle) {
+    els.tabGpuTitle.textContent = isEu
+      ? "GPUs Mercado Europa (🇩🇪 + 🇵🇹)"
+      : "Tarjetas Gráficas (GPUs España)";
+  }
+  if (els.tabGpuSub) {
+    els.tabGpuSub.textContent = isEu
+      ? "Caseking · Alternate · CompUniverse · Geizhals · Globaldata"
+      : "Nuevas + Reacondicionadas · 6 gamas";
+  }
+  if (els.shippingToggleText) {
+    els.shippingToggleText.textContent = isEu
+      ? "Precio Real en Madrid (IVA 21% + envío)"
+      : "Sumar envío a Madrid";
+  }
+
+  // Live savings summary pill on Europe market button
+  if (els.marketEuPill && state.data?.offers) {
+    let maxSave = 0;
+    const euInStock = state.data.offers.filter(
+      (o) => offerRegion(o) === "EU" && o.price !== null && o.availability !== "out_of_stock"
+    );
+    for (const o of euInStock) {
+      const esRef = bestSpainPriceForGroup(o.group_id);
+      const euTot = effectivePrice(o);
+      if (esRef !== null && euTot !== null && esRef - euTot > maxSave) {
+        maxSave = Math.round(esRef - euTot);
+      }
+    }
+    els.marketEuPill.textContent =
+      maxSave > 0 ? `🔥 Hasta -${maxSave}€ vs ES` : `${euInStock.length} ofertas UE`;
+  }
+  if (els.marketEsPill && state.data?.offers) {
+    const esInStock = state.data.offers.filter(
+      (o) => offerRegion(o) === "ES" && o.category === "gpu" && o.price !== null && o.availability !== "out_of_stock"
+    );
+    els.marketEsPill.textContent = `${esInStock.length} GPUs ES`;
+  }
+
   if (state.category === "gpu") {
-    els.heroTitle.textContent = "Radar Sniper · Tarjetas Gráficas (Nuevas & Reacond.)";
-    els.heroSubtitle.textContent =
-      "Objetivo ≤ 350 € (techo máx. 400 € solo si el salto es basto) · Orden Calidad/Precio";
-    els.offersHeading.textContent =
-      state.sortMode === "value"
-        ? "Ofertas de Tarjetas Gráficas · Orden Calidad/Precio"
-        : "Ofertas de Tarjetas Gráficas · Orden por Precio";
+    if (isEu) {
+      els.heroTitle.textContent = "🌍 Radar Europa (🇩🇪 Alemania + 🇵🇹 Portugal) · Precio Real en Madrid";
+      els.heroSubtitle.textContent =
+        "IVA ajustado al 21% español + envío internacional o reenviador (~20€) incluidos · 0 € Aduanas UE · Objetivo ≤ 350–400 €";
+      els.offersHeading.textContent =
+        state.sortMode === "value"
+          ? "Ofertas Europeas Puestas en Madrid · Orden Calidad/Precio"
+          : "Ofertas Europeas Puestas en Madrid · Orden por Precio Final";
+    } else {
+      els.heroTitle.textContent = "🇪🇸 Radar Sniper España · Tarjetas Gráficas (Nuevas & Reacond.)";
+      els.heroSubtitle.textContent =
+        "Objetivo ≤ 350 € (techo máx. 400 € solo si el salto es basto) · Orden Calidad/Precio · Garantía española 3 años";
+      els.offersHeading.textContent =
+        state.sortMode === "value"
+          ? "Ofertas en España · Orden Calidad/Precio"
+          : "Ofertas en España · Orden por Precio";
+    }
     els.trackerView.hidden = false;
     els.trustView.hidden = true;
     if (els.sortSegmented) els.sortSegmented.hidden = false;
+    if (els.euCountrySegmented) els.euCountrySegmented.hidden = !isEu;
   } else if (state.category === "psu") {
     els.heroTitle.textContent = "Especial Reyes Magos · Fuentes 750W 80+ Gold ATX 3.1";
     els.heroSubtitle.textContent =
@@ -281,12 +380,14 @@ function renderHeader() {
     els.trackerView.hidden = false;
     els.trustView.hidden = true;
     if (els.sortSegmented) els.sortSegmented.hidden = true;
+    if (els.euCountrySegmented) els.euCountrySegmented.hidden = true;
   } else {
-    els.heroTitle.textContent = "🛡️ Guía y Verificador · Tiendas Oficiales vs. Marketplaces";
+    els.heroTitle.textContent = "🛡️ Guía y Verificador · Tiendas Oficiales (España + UE) vs. Marketplaces";
     els.heroSubtitle.textContent =
-      "Comprueba al instante si una web es venta directa 100% segura o tiene vendedores externos ocultos";
+      "Comprueba al instante si una tienda española, alemana o portuguesa es venta directa segura o tiene marketplace";
     els.trackerView.hidden = true;
     els.trustView.hidden = false;
+    if (els.euCountrySegmented) els.euCountrySegmented.hidden = true;
   }
 
   if (state.isCloudStatic) {
@@ -398,11 +499,91 @@ function renderModelChips(data) {
 
 function renderKpis(data) {
   if (state.category === "trust") return;
-  const catOffers = data.offers.filter((o) => o.category === state.category);
+  const isEu = state.region === "EU";
+  const catOffers = data.offers.filter(
+    (o) =>
+      o.category === state.category &&
+      offerRegion(o) === state.region &&
+      (!isEu || state.countryFilter === "all" || o.country === state.countryFilter)
+  );
   const inStock = catOffers
     .filter((o) => o.price !== null && o.availability !== "out_of_stock")
     .sort(compareForCategory);
 
+  if (isEu) {
+    const best = inStock[0] || null;
+    const flagOf = (c) => (c === "DE" ? "🇩🇪" : c === "PT" ? "🇵🇹" : "🌍");
+
+    let bestSaver = null;
+    let bestSaveAmt = -Infinity;
+    for (const o of inStock) {
+      const esRef = bestSpainPriceForGroup(o.group_id);
+      const euTot = effectivePrice(o);
+      if (esRef !== null && euTot !== null) {
+        const diff = Math.round((esRef - euTot) * 100) / 100;
+        if (diff > bestSaveAmt) {
+          bestSaveAmt = diff;
+          bestSaver = o;
+        }
+      }
+    }
+
+    const bestDe = inStock.filter((o) => o.country === "DE").sort(compareForCategory)[0] || null;
+    const bestPt = inStock.filter((o) => o.country === "PT").sort(compareForCategory)[0] || null;
+
+    document.getElementById("kpi-1-label").textContent = "Mejor C/P Europa (En Madrid)";
+    document.getElementById("kpi-1-price").textContent = best ? fmtEur(effectivePrice(best)) : "€—";
+    document.getElementById("kpi-1-badge").textContent = best ? `${flagOf(best.country)} ${best.country}` : "—";
+    document.getElementById("kpi-1-sub").textContent = best
+      ? `${best.store} · ${best.title.slice(0, 24)}…`
+      : "Sin stock europeo";
+    const l1 = document.getElementById("kpi-1-link");
+    l1.href = best ? best.url : "#";
+    l1.style.visibility = best ? "visible" : "hidden";
+
+    document.getElementById("kpi-2-label").textContent = "Mayor Ahorro Hoy vs. España";
+    document.getElementById("kpi-2-price").textContent =
+      bestSaver && bestSaveAmt > 0
+        ? `-${fmtEur(bestSaveAmt)}`
+        : bestSaver
+          ? `+${fmtEur(Math.abs(bestSaveAmt))}`
+          : "€—";
+    document.getElementById("kpi-2-sub").textContent = bestSaver
+      ? `${flagOf(bestSaver.country)} ${bestSaver.store} (${fmtEur(effectivePrice(bestSaver))} en Madrid)`
+      : "Comparando con España…";
+    const l2 = document.getElementById("kpi-2-link");
+    l2.href = bestSaver ? bestSaver.url : "#";
+    l2.style.visibility = bestSaver ? "visible" : "hidden";
+
+    const countryPick = state.countryFilter === "PT" ? bestPt : (bestDe || bestPt);
+    document.getElementById("kpi-3-label").textContent =
+      state.countryFilter === "PT" ? "Mejor en 🇵🇹 Portugal (Madrid)" : "Mejor en 🇩🇪 Alemania (Madrid)";
+    document.getElementById("kpi-3-badge").textContent = countryPick ? `${flagOf(countryPick.country)} IVA 21%` : "UE";
+    document.getElementById("kpi-3-price").textContent = countryPick ? fmtEur(effectivePrice(countryPick)) : "Sin stock";
+    document.getElementById("kpi-3-sub").textContent = countryPick
+      ? `${countryPick.store} · Web ${fmtEur(countryPick.price)}`
+      : "Escaneando tiendas UE";
+    const l3 = document.getElementById("kpi-3-link");
+    l3.href = countryPick ? countryPick.url : "#";
+    l3.style.visibility = countryPick ? "visible" : "hidden";
+
+    const steals = inStock.filter((o) => getOfferAlertLevel(o) === "steal").length;
+    const goods = inStock.filter((o) => getOfferAlertLevel(o) === "good").length;
+    document.getElementById("kpi-live-count").textContent = `${inStock.length}/${catOffers.length} en stock UE`;
+    if (steals > 0) {
+      document.getElementById("kpi-alerts-active").textContent = `🚨 ${steals} CHOLLO${steals > 1 ? "S" : ""} UE`;
+      document.getElementById("kpi-alerts-note").textContent = "≤Umbral y ahorra ≥35€ frente a España";
+    } else if (goods > 0) {
+      document.getElementById("kpi-alerts-active").textContent = `👀 ${goods} Buen precio UE`;
+      document.getElementById("kpi-alerts-note").textContent = "≤400€ en Madrid y ahorra ≥35€ vs ES";
+    } else {
+      document.getElementById("kpi-alerts-active").textContent = "En espera";
+      document.getElementById("kpi-alerts-note").textContent = "Solo avisa si ≤400€ y ahorra ≥35€ vs ES";
+    }
+    return;
+  }
+
+  document.getElementById("kpi-3-badge").textContent = "OCASIÓN";
   const best = inStock[0] || null;
   const bestNew = inStock.find((o) => o.condition === "Nueva") || null;
   const bestReacond = inStock.find((o) => o.condition === "Reacondicionada") || null;
@@ -489,6 +670,8 @@ function renderTargetsEditor(data) {
 
 function getFilteredOffers(data) {
   return data.offers.filter((o) => {
+    if (offerRegion(o) !== state.region) return false;
+    if (state.region === "EU" && state.countryFilter !== "all" && o.country !== state.countryFilter) return false;
     if (o.category !== state.category) return false;
     if (state.groupFilter !== "all" && o.group_id !== state.groupFilter) return false;
     if (state.condFilter !== "all" && o.condition !== state.condFilter) return false;
@@ -627,12 +810,50 @@ function renderOffers(data) {
       deltaHtml = `<span class="${cls}">${arrow} ${fmtEur(Math.abs(offer.delta))}</span>`;
     }
 
-    const shipText =
+    const isEuCard = offerRegion(offer) === "EU";
+    const countryBadge = isEuCard
+      ? offer.country === "DE"
+        ? `<span class="flag-pill">🇩🇪 Alemania</span>`
+        : `<span class="flag-pill">🇵🇹 Portugal</span>`
+      : "";
+    const logisticsBadge = isEuCard
+      ? offer.requires_forwarder
+        ? `<span class="forwarder-pill" title="En Geizhals algunas tiendas alemanas baratas (como Mindfactory) no envían directo a particulares en España y usan reenviador como Mailboxde (~20€ ya sumados en el precio final)">📦 Puede pedir reenviador (~20€ incl.)</span>`
+        : `<span class="direct-eu-pill" title="Esta tienda europea envía directamente por mensajería a tu dirección de Madrid sin intermediarios">✈️ Envío directo a España</span>`
+      : "";
+
+    let savingsHtml = "";
+    if (isEuCard && isGpu && total !== null) {
+      const esRef = bestSpainPriceForGroup(offer.group_id);
+      if (esRef !== null) {
+        const saved = Math.round((esRef - total) * 100) / 100;
+        if (saved >= 35) {
+          savingsHtml = `<span class="savings-pill hot" title="Más barata ya puesta en Madrid (IVA 21% + envío incluidos) frente a la mejor en stock en España (${fmtEur(esRef)}). Supera los 35 € de margen recomendado para importar.">🔥 Ahorras ${fmtEur(saved)} vs España</span>`;
+        } else if (saved > 0) {
+          savingsHtml = `<span class="savings-pill mild" title="Ahorro pequeño frente a España (${fmtEur(esRef)}). Con menos de 35 € de diferencia suele compensar comprar en España por los 3 años de garantía local.">⚖️ Ahorras ${fmtEur(saved)} vs España (&lt;35€)</span>`;
+        } else if (saved < 0) {
+          savingsHtml = `<span class="savings-pill worse" title="Puesta en Madrid sale más cara que la mejor oferta actual en España (${fmtEur(esRef)}).">➕ ${fmtEur(Math.abs(saved))} más cara que España</span>`;
+        }
+      }
+    }
+
+    let shipText =
       offer.shipping !== null && offer.shipping !== undefined
         ? offer.shipping === 0
           ? "Envío gratis"
           : `+ ${fmtEur(offer.shipping)} envío`
         : "Envío s/d";
+
+    let priceSubText = state.includeShipping && offer.shipping ? `Base ${fmtEur(offer.price)}` : "IVA incl.";
+    if (isEuCard && offer.price !== null) {
+      const vatPct = Math.round((offer.local_vat || 0.19) * 100);
+      const vatAdj = vatBasePrice(offer);
+      const vatDiff = Math.round(((vatAdj ?? offer.price) - offer.price) * 100) / 100;
+      const vatSign = vatDiff >= 0 ? "+" : "-";
+      const shipLbl = offer.requires_forwarder ? "reenviador" : "envío";
+      shipText = `Web ${fmtEur(offer.price)} (IVA ${vatPct}%) · ${vatSign}${fmtEur(Math.abs(vatDiff))} ajuste IVA 21% · +${fmtEur(offer.shipping || 0)} ${shipLbl}`;
+      priceSubText = state.includeShipping ? "Total en Madrid (IVA 21% + envío)" : `IVA 21% (${fmtEur(offer.price)} en web)`;
+    }
 
     const targetHint = targets
       ? `Objetivos: 👀 ≤${Math.round(targets.good_below)}€ · 🚨 ≤${Math.round(targets.steal_below)}€`
@@ -647,7 +868,9 @@ function renderOffers(data) {
       <div>
         <div class="offer-title-row">
           <span class="rank-num">#${idx + 1}</span>
+          ${countryBadge}
           <span class="store-name">${offer.store}</span>
+          ${logisticsBadge}
           ${trustBadgeHtml(offer)}
           ${grp ? `<span class="badge badge-tray">${grp.short_name}</span>` : ""}
           ${condBadge}
@@ -655,7 +878,7 @@ function renderOffers(data) {
           ${winnerBadge}
           ${alertBadge}
         </div>
-        <div class="offer-product-name">${offer.title} ${perfBadge} ${valueHtml}</div>
+        <div class="offer-product-name">${offer.title} ${perfBadge} ${valueHtml} ${savingsHtml}</div>
         <div class="offer-meta">
           <span>${shipText}</span>
           ${budgetHtml}
@@ -668,7 +891,7 @@ function renderOffers(data) {
       <div class="offer-right">
         <div class="price-stack">
           <div class="price-main">${fmtEur(total)}</div>
-          <div class="price-sub">${state.includeShipping && offer.shipping ? `Base ${fmtEur(offer.price)}` : "IVA incl."}</div>
+          <div class="price-sub">${priceSubText}</div>
         </div>
         <a class="btn-store" href="${offer.url}" target="_blank" rel="noopener noreferrer">Abrir ↗</a>
         ${delBtnHtml}
@@ -1215,6 +1438,30 @@ document.querySelectorAll(".sort-btn").forEach((btn) => {
     document.querySelectorAll(".sort-btn").forEach((b) => b.classList.remove("active"));
     btn.classList.add("active");
     state.sortMode = btn.dataset.sort || "value";
+    renderAll(false);
+  });
+});
+
+document.querySelectorAll(".market-btn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".market-btn").forEach((b) => b.classList.remove("active"));
+    btn.classList.add("active");
+    state.region = btn.dataset.region || "ES";
+    state.groupFilter = "all";
+    if (state.region === "EU" && state.category === "psu") {
+      state.category = "gpu";
+      document.querySelectorAll(".cat-tab").forEach((t) => t.classList.remove("active"));
+      if (els.tabGpuBtn) els.tabGpuBtn.classList.add("active");
+    }
+    renderAll(false);
+  });
+});
+
+document.querySelectorAll(".country-btn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".country-btn").forEach((b) => b.classList.remove("active"));
+    btn.classList.add("active");
+    state.countryFilter = btn.dataset.country || "all";
     renderAll(false);
   });
 });

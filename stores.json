@@ -12,8 +12,11 @@
       "tier": "Objetivo #1 Calidad/Precio ≤ 350€",
       "good_below": 350.0,
       "steal_below": 315.0,
-      "match_all": ["9060", "xt", "16"],
-      "match_exclude": ["pc ", "ordenador", "portatil", "portátil", "8gb", "8 gb"]
+      "match_any_sets": [
+        ["9060", "xt", "16"],
+        ["9060", "xt", "16384"]
+      ],
+      "match_exclude": ["pc ", "gaming-pc", "gaming pc", "ordenador", "portatil", "portátil", "8gb", "8 gb", "8g ", "8192"]
     },
     {
       "id": "rtx-5060-ti-16g",
@@ -27,8 +30,11 @@
       "tier": "Objetivo #1 NVIDIA 16GB ≤ 375€",
       "good_below": 375.0,
       "steal_below": 339.0,
-      "match_all": ["5060", "ti", "16"],
-      "match_exclude": ["pc ", "ordenador", "portatil", "portátil", "8gb", "8 gb"]
+      "match_any_sets": [
+        ["5060", "ti", "16"],
+        ["5060", "ti", "16384"]
+      ],
+      "match_exclude": ["pc ", "gaming-pc", "gaming pc", "ordenador", "portatil", "portátil", "8gb", "8 gb", "8g ", "8192"]
     },
     {
       "id": "arc-b580-12g",
@@ -42,8 +48,11 @@
       "tier": "Alternativa Económica 12GB ≤ 269€",
       "good_below": 269.0,
       "steal_below": 229.0,
-      "match_all": ["b580", "12"],
-      "match_exclude": ["pc ", "ordenador", "portatil", "portátil"]
+      "match_any_sets": [
+        ["b580", "12"],
+        ["b580", "12288"]
+      ],
+      "match_exclude": ["pc ", "gaming-pc", "gaming pc", "pro b", "ordenador", "portatil", "portátil"]
     },
     {
       "id": "rx-9070-gre-12g",
@@ -65,7 +74,7 @@
         ["9070", "gre"],
         ["7800", "xt"]
       ],
-      "match_exclude": ["pc ", "ordenador", "portatil", "portátil"]
+      "match_exclude": ["pc ", "gaming-pc", "gaming pc", "ordenador", "portatil", "portátil"]
     },
     {
       "id": "rx-9070-16g",
@@ -86,9 +95,10 @@
       "steal_below": 375.0,
       "match_any_sets": [
         ["9070", "16"],
+        ["9070", "16384"],
         ["7900", "xt"]
       ],
-      "match_exclude": ["gre", "xtx", "pc ", "ordenador", "portatil", "portátil"]
+      "match_exclude": ["gre", "xtx", "ai pro", "pc ", "gaming-pc", "gaming pc", "ordenador", "portatil", "portátil"]
     },
     {
       "id": "rtx-5070-12g",
@@ -109,9 +119,11 @@
       "steal_below": 369.0,
       "match_any_sets": [
         ["5070", "12"],
-        ["4070", "12"]
+        ["5070", "12288"],
+        ["4070", "12"],
+        ["4070", "12288"]
       ],
-      "match_exclude": ["5070 ti", "4070 ti", "pc ", "ordenador", "portatil", "portátil"]
+      "match_exclude": ["5070 ti", "4070 ti", "rtx 5000", "ada generation", "pc ", "gaming-pc", "gaming pc", "ordenador", "portatil", "portátil"]
     },
     {
       "id": "psu-corsair-rm750e",
@@ -602,6 +614,111 @@
       "url": "https://www.neobyte.es/cooler-master-elite-gold-750-fuente-de-alimentacion-750w-42395.html",
       "shipping_default": 5.89,
       "accent": "#0284c7"
+    },
+    {
+      "id": "ck-de-9060xt-hell16",
+      "group_id": "rx-9060-xt-16g",
+      "category": "gpu",
+      "region": "EU",
+      "country": "DE",
+      "store": "Caseking.de",
+      "title": "PowerColor Hellhound Radeon RX 9060 XT OC 16GB",
+      "condition": "Nueva",
+      "url": "https://www.caseking.de/powercolor-hellhound-radeon-rx-9060-xt-oc-grafikkarte-16384-mb-gddr6/GCPC-071.html",
+      "shipping_default": 11.99,
+      "accent": "#ec4899"
+    },
+    {
+      "id": "ck-de-9060xt-pulse16",
+      "group_id": "rx-9060-xt-16g",
+      "category": "gpu",
+      "region": "EU",
+      "country": "DE",
+      "store": "Caseking.de",
+      "title": "Sapphire Pulse Radeon RX 9060 XT Gaming OC 16GB",
+      "condition": "Nueva",
+      "url": "https://www.caseking.de/sapphire-pulse-radeon-rx-9060-xt-gaming-oc-grafikkarte-16384-mb-gddr6/GCSP-272.html",
+      "shipping_default": 11.99,
+      "accent": "#ec4899"
+    },
+    {
+      "id": "ck-de-5060ti-ventus16",
+      "group_id": "rtx-5060-ti-16g",
+      "category": "gpu",
+      "region": "EU",
+      "country": "DE",
+      "store": "Caseking.de",
+      "title": "MSI GeForce RTX 5060 Ti Ventus 3X OC 16GB",
+      "condition": "Nueva",
+      "url": "https://www.caseking.de/msi-geforce-rtx-5060-ti-ventus-3x-oc-16384-mb-gddr7/GCMC-414.html",
+      "shipping_default": 11.99,
+      "accent": "#ec4899"
+    },
+    {
+      "id": "ck-de-5070-trio12",
+      "group_id": "rtx-5070-12g",
+      "category": "gpu",
+      "region": "EU",
+      "country": "DE",
+      "store": "Caseking.de",
+      "title": "MSI GeForce RTX 5070 12G Gaming Trio OC 12GB",
+      "condition": "Nueva",
+      "url": "https://www.caseking.de/msi-geforce-rtx-5070-12g-gaming-trio-oc-12288-mb-gddr7/GCMC-408.html",
+      "shipping_default": 11.99,
+      "accent": "#ec4899"
+    },
+    {
+      "id": "alt-de-9060xt-prime16",
+      "group_id": "rx-9060-xt-16g",
+      "category": "gpu",
+      "region": "EU",
+      "country": "DE",
+      "store": "Alternate.de",
+      "title": "ASUS Radeon RX 9060 XT PRIME OC 16GB",
+      "condition": "Nueva",
+      "url": "https://www.alternate.de/ASUS/Radeon-RX-9060-XT-PRIME-OC-16GB-Grafikkarte/html/product/100131186",
+      "shipping_default": 14.90,
+      "accent": "#ef4444"
+    },
+    {
+      "id": "cu-de-9060xt-pulse16",
+      "group_id": "rx-9060-xt-16g",
+      "category": "gpu",
+      "region": "EU",
+      "country": "DE",
+      "store": "Computeruniverse",
+      "title": "Sapphire Radeon PULSE RX 9060 XT 16GB",
+      "condition": "Nueva",
+      "url": "https://www.computeruniverse.net/de/p/2E01-7LG",
+      "shipping_default": 19.90,
+      "accent": "#3b82f6"
+    },
+    {
+      "id": "gh-de-9060xt-nitro16",
+      "group_id": "rx-9060-xt-16g",
+      "category": "gpu",
+      "region": "EU",
+      "country": "DE",
+      "requires_forwarder": true,
+      "store": "Geizhals.de",
+      "title": "Sapphire Nitro+ Radeon RX 9060 XT 16GB (Comparador DE)",
+      "condition": "Nueva",
+      "url": "https://geizhals.de/sapphire-nitro-radeon-rx-9060-xt-11350-01-20g-a3509246.html",
+      "shipping_default": 19.90,
+      "accent": "#eab308"
+    },
+    {
+      "id": "gd-pt-9060xt-pulse16",
+      "group_id": "rx-9060-xt-16g",
+      "category": "gpu",
+      "region": "EU",
+      "country": "PT",
+      "store": "Globaldata.pt",
+      "title": "Sapphire Radeon RX 9060 XT Pulse 16GB",
+      "condition": "Nueva",
+      "url": "https://www.globaldata.pt/grafica-sapphire-radeon-rx-9060-xt-pulse-16gb-gddr6/11350-03-20G.html",
+      "shipping_default": 9.90,
+      "accent": "#10b981"
     }
   ],
   "refurb_feeds": [
@@ -671,6 +788,188 @@
       "url": "https://lifeinformatica.com/productos-reacondicionados/",
       "shipping_default": 6.5,
       "accent": "#fb923c"
+    },
+    {
+      "id": "feed-eu-ck-9060xt16",
+      "region": "EU",
+      "country": "DE",
+      "store": "Caseking.de",
+      "title": "Caseking Alemania · RX 9060 XT 16GB",
+      "kind": "auto",
+      "condition": "Nueva",
+      "target_group": "rx-9060-xt-16g",
+      "keyword_filter": "",
+      "max_per_group": 3,
+      "url": "https://www.caseking.de/pc-komponenten/grafikkarten/amd/rx-9000/radeon-rx-9060-xt-16gb",
+      "shipping_default": 11.99,
+      "accent": "#ec4899"
+    },
+    {
+      "id": "feed-eu-ck-amd",
+      "region": "EU",
+      "country": "DE",
+      "store": "Caseking.de",
+      "title": "Caseking Alemania · Radeon RX 9070 GRE / 9070 / XT",
+      "kind": "auto",
+      "condition": "Nueva",
+      "target_group": "auto",
+      "keyword_filter": "",
+      "max_per_group": 3,
+      "url": "https://www.caseking.de/pc-komponenten/grafikkarten/amd",
+      "shipping_default": 11.99,
+      "accent": "#ec4899"
+    },
+    {
+      "id": "feed-eu-ck-5060ti16",
+      "region": "EU",
+      "country": "DE",
+      "store": "Caseking.de",
+      "title": "Caseking Alemania · RTX 5060 Ti 16GB",
+      "kind": "auto",
+      "condition": "Nueva",
+      "target_group": "rtx-5060-ti-16g",
+      "keyword_filter": "",
+      "max_per_group": 3,
+      "url": "https://www.caseking.de/pc-komponenten/grafikkarten/nvidia/rtx-5000/geforce-rtx-5060-ti-16gb",
+      "shipping_default": 11.99,
+      "accent": "#ec4899"
+    },
+    {
+      "id": "feed-eu-ck-5070",
+      "region": "EU",
+      "country": "DE",
+      "store": "Caseking.de",
+      "title": "Caseking Alemania · RTX 5070 12GB",
+      "kind": "auto",
+      "condition": "Nueva",
+      "target_group": "rtx-5070-12g",
+      "keyword_filter": "",
+      "max_per_group": 3,
+      "url": "https://www.caseking.de/pc-komponenten/grafikkarten/nvidia/rtx-5000/geforce-rtx-5070",
+      "shipping_default": 11.99,
+      "accent": "#ec4899"
+    },
+    {
+      "id": "feed-eu-gh-amd16",
+      "region": "EU",
+      "country": "DE",
+      "requires_forwarder": true,
+      "store": "Geizhals.de",
+      "title": "Geizhals Alemania · Suelo RX 9060 XT / 9070",
+      "kind": "auto",
+      "condition": "Nueva",
+      "target_group": "auto",
+      "keyword_filter": "",
+      "max_per_group": 3,
+      "url": "https://geizhals.de/?fs=radeon+rx+9060+xt+16gb&hloc=de&cat=gra16_512",
+      "shipping_default": 19.90,
+      "accent": "#eab308"
+    },
+    {
+      "id": "feed-eu-gh-nv16",
+      "region": "EU",
+      "country": "DE",
+      "requires_forwarder": true,
+      "store": "Geizhals.de",
+      "title": "Geizhals Alemania · Suelo RTX 5060 Ti 16GB / 5070",
+      "kind": "auto",
+      "condition": "Nueva",
+      "target_group": "auto",
+      "keyword_filter": "",
+      "max_per_group": 3,
+      "url": "https://geizhals.de/?fs=geforce+rtx+5060+ti+16gb&hloc=de&cat=gra16_512",
+      "shipping_default": 19.90,
+      "accent": "#eab308"
+    },
+    {
+      "id": "feed-eu-gd-9060xt",
+      "region": "EU",
+      "country": "PT",
+      "store": "Globaldata.pt",
+      "title": "Globaldata Portugal · RX 9060 XT 16GB",
+      "kind": "auto",
+      "condition": "Nueva",
+      "target_group": "auto",
+      "keyword_filter": "",
+      "max_per_group": 3,
+      "url": "https://www.globaldata.pt/componentes/placas-graficas/placas-graficas-amd/radeon-rx-9060-xt",
+      "shipping_default": 9.90,
+      "accent": "#10b981"
+    },
+    {
+      "id": "feed-eu-gd-9070gre",
+      "region": "EU",
+      "country": "PT",
+      "store": "Globaldata.pt",
+      "title": "Globaldata Portugal · RX 9070 GRE 12GB",
+      "kind": "auto",
+      "condition": "Nueva",
+      "target_group": "rx-9070-gre-12g",
+      "keyword_filter": "",
+      "max_per_group": 3,
+      "url": "https://www.globaldata.pt/componentes/placas-graficas/placas-graficas-amd/radeon-rx-9070-gre",
+      "shipping_default": 9.90,
+      "accent": "#10b981"
+    },
+    {
+      "id": "feed-eu-gd-9070xt",
+      "region": "EU",
+      "country": "PT",
+      "store": "Globaldata.pt",
+      "title": "Globaldata Portugal · RX 9070 / 9070 XT",
+      "kind": "auto",
+      "condition": "Nueva",
+      "target_group": "rx-9070-16g",
+      "keyword_filter": "",
+      "max_per_group": 3,
+      "url": "https://www.globaldata.pt/componentes/placas-graficas/placas-graficas-amd/radeon-rx-9070-xt",
+      "shipping_default": 9.90,
+      "accent": "#10b981"
+    },
+    {
+      "id": "feed-eu-gd-5060ti",
+      "region": "EU",
+      "country": "PT",
+      "store": "Globaldata.pt",
+      "title": "Globaldata Portugal · RTX 5060 Ti 16GB",
+      "kind": "auto",
+      "condition": "Nueva",
+      "target_group": "auto",
+      "keyword_filter": "",
+      "max_per_group": 3,
+      "url": "https://www.globaldata.pt/componentes/placas-graficas/placas-graficas-nvidia/geforce-rtx-5060-ti",
+      "shipping_default": 9.90,
+      "accent": "#10b981"
+    },
+    {
+      "id": "feed-eu-gd-5070",
+      "region": "EU",
+      "country": "PT",
+      "store": "Globaldata.pt",
+      "title": "Globaldata Portugal · RTX 5070 12GB",
+      "kind": "auto",
+      "condition": "Nueva",
+      "target_group": "rtx-5070-12g",
+      "keyword_filter": "",
+      "max_per_group": 3,
+      "url": "https://www.globaldata.pt/componentes/placas-graficas/placas-graficas-nvidia/geforce-rtx-5070",
+      "shipping_default": 9.90,
+      "accent": "#10b981"
+    },
+    {
+      "id": "feed-eu-gd-intel",
+      "region": "EU",
+      "country": "PT",
+      "store": "Globaldata.pt",
+      "title": "Globaldata Portugal · Intel Arc B580 12GB",
+      "kind": "auto",
+      "condition": "Nueva",
+      "target_group": "auto",
+      "keyword_filter": "",
+      "max_per_group": 3,
+      "url": "https://www.globaldata.pt/componentes/placas-graficas/placas-graficas-intel",
+      "shipping_default": 9.90,
+      "accent": "#10b981"
     }
   ]
 }

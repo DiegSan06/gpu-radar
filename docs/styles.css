@@ -495,7 +495,8 @@ h1 {
 }
 
 .seg-btn,
-.sort-btn {
+.sort-btn,
+.country-btn {
   border: none;
   background: transparent;
   color: var(--text-muted);
@@ -508,7 +509,8 @@ h1 {
 }
 
 .seg-btn.active,
-.sort-btn.active {
+.sort-btn.active,
+.country-btn.active {
   background: rgba(255, 255, 255, 0.1);
   color: var(--text);
 }
@@ -1562,6 +1564,139 @@ h1 {
   border: 1px solid rgba(168, 85, 247, 0.35);
   margin-left: 6px;
   cursor: help;
+}
+
+/* === v4.0 Dual-Market Spain / Europe Switcher & Badges === */
+.market-switcher {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.market-btn {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 13px 18px;
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-muted);
+  text-align: left;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.market-btn:hover {
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+
+.market-btn.active {
+  background: linear-gradient(135deg, rgba(56, 189, 248, 0.18), rgba(34, 197, 94, 0.1));
+  border-color: rgba(56, 189, 248, 0.58);
+  color: var(--text);
+  box-shadow: 0 8px 24px rgba(56, 189, 248, 0.15);
+}
+
+.market-flag {
+  font-size: 1.7rem;
+  line-height: 1;
+}
+
+.market-btn-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.market-btn-text strong {
+  display: block;
+  font-family: "Space Grotesk", "Inter", sans-serif;
+  font-size: 1rem;
+}
+
+.market-btn-text small {
+  display: block;
+  font-size: 0.77rem;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.category-tabs.two-tabs {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+}
+
+.flag-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(56, 189, 248, 0.14);
+  color: #bae6fd;
+  border: 1px solid rgba(56, 189, 248, 0.35);
+}
+
+.forwarder-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(245, 158, 11, 0.16);
+  color: #fde68a;
+  border: 1px solid rgba(245, 158, 11, 0.42);
+}
+
+.direct-eu-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(34, 197, 94, 0.12);
+  color: #bbf7d0;
+  border: 1px solid rgba(34, 197, 94, 0.32);
+}
+
+.savings-pill {
+  display: inline-block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  margin-left: 6px;
+}
+
+.savings-pill.hot {
+  background: rgba(34, 197, 94, 0.2);
+  color: #86efac;
+  border: 1px solid rgba(34, 197, 94, 0.5);
+}
+
+.savings-pill.mild {
+  background: rgba(245, 158, 11, 0.15);
+  color: #fde68a;
+  border: 1px solid rgba(245, 158, 11, 0.38);
+}
+
+.savings-pill.worse {
+  background: rgba(148, 163, 184, 0.12);
+  color: #94a3b8;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+}
+
+@media (max-width: 860px) {
+  .market-switcher {
+    grid-template-columns: 1fr;
+  }
 }
 
 .cron-steps-help a:hover {

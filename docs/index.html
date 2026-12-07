@@ -22,7 +22,7 @@
             <span id="runtime-mode-label">RADAR EN TIEMPO REAL</span>
           </div>
           <button class="badge badge-version" id="version-badge-btn" type="button" title="Haz clic para ver el registro de cambios">
-            🏷️ v3.8 · Registro de cambios
+            🏷️ v4.0 · Registro de cambios
           </button>
           <span class="badge badge-neutral" id="tg-top-pill">Telegram: comprobando…</span>
           <span class="badge badge-tray" id="pc-compat-pill" title="Filtro físico y eléctrico automático activo para tu PC">🛡️ Filtro PC: máx. 355×145mm · ≤750W</span>
@@ -62,16 +62,36 @@
       </div>
     </header>
 
+    <!-- 2 Top-Level Market Switcher (España default vs Europa) -->
+    <section class="market-switcher" aria-label="Seleccionar mercado">
+      <button class="market-btn active" data-region="ES" type="button">
+        <span class="market-flag">🇪🇸</span>
+        <div class="market-btn-text">
+          <strong>Mercado España</strong>
+          <small>Tiendas nacionales · Garantía 3 años en España · Envío 24/48h</small>
+        </div>
+        <span class="badge badge-best" id="market-es-pill">Principal</span>
+      </button>
+      <button class="market-btn" data-region="EU" type="button">
+        <span class="market-flag">🌍</span>
+        <div class="market-btn-text">
+          <strong>Mercado Europa (🇩🇪 Alemania + 🇵🇹 Portugal)</strong>
+          <small>Precio REAL puesto en Madrid (IVA 21% ajustado + envío/reenviador) y ahorro vs. España</small>
+        </div>
+        <span class="badge badge-connected" id="market-eu-pill">0 € Aduanas UE</span>
+      </button>
+    </section>
+
     <!-- 3 Top-Level Tabs -->
-    <nav class="category-tabs three-tabs" aria-label="Navegación principal">
-      <button class="cat-tab active" data-category="gpu" type="button">
+    <nav class="category-tabs three-tabs" id="category-tabs-nav" aria-label="Navegación principal">
+      <button class="cat-tab active" id="tab-gpu-btn" data-category="gpu" type="button">
         <span class="cat-icon">🎮</span>
         <div>
-          <strong>Tarjetas Gráficas (GPUs)</strong>
-          <small>Nuevas + Reacondicionadas · 6 gamas</small>
+          <strong id="tab-gpu-title">Tarjetas Gráficas (GPUs)</strong>
+          <small id="tab-gpu-sub">Nuevas + Reacondicionadas · 6 gamas</small>
         </div>
       </button>
-      <button class="cat-tab" data-category="psu" type="button">
+      <button class="cat-tab" id="tab-psu-btn" data-category="psu" type="button">
         <span class="cat-icon">👑</span>
         <div>
           <strong>Fuentes 750W Gold ATX 3.1</strong>
@@ -156,6 +176,12 @@
         <div class="model-chips" id="model-chips" role="group" aria-label="Filtrar por modelo"></div>
 
         <div class="toolbar-right">
+          <div class="segmented" id="eu-country-segmented" role="group" aria-label="Filtrar país europeo" hidden>
+            <button class="country-btn active" data-country="all" type="button">🌍 Todos</button>
+            <button class="country-btn" data-country="DE" type="button">🇩🇪 Alemania</button>
+            <button class="country-btn" data-country="PT" type="button">🇵🇹 Portugal</button>
+          </div>
+
           <div class="segmented" id="sort-segmented" role="group" aria-label="Ordenar gráficas">
             <button class="sort-btn active" data-sort="value" type="button" title="Ordena por mejor relación FPS ganados por cada euro (Calidad/Precio)">💎 Calidad/Precio</button>
             <button class="sort-btn" data-sort="price" type="button" title="Ordena simplemente de más barata a más cara">💶 Precio</button>
@@ -170,7 +196,7 @@
           <label class="toggle-wrap">
             <input type="checkbox" id="shipping-toggle" checked />
             <span class="toggle-slider"></span>
-            <span class="toggle-text">Sumar envío a Madrid</span>
+            <span class="toggle-text" id="shipping-toggle-text">Sumar envío a Madrid</span>
           </label>
         </div>
       </section>
@@ -457,7 +483,18 @@
       <div class="changelog-list">
         <article class="changelog-item current">
           <div class="changelog-head">
-            <span class="badge badge-best">v3.8 · Actual</span>
+            <span class="badge badge-best">v4.0 · Actual</span>
+            <span class="changelog-date">07/12/2026</span>
+          </div>
+          <ul>
+            <li>Doble interfaz de mercado: <strong>🇪🇸 Mercado España</strong> (por defecto) y nueva pestaña <strong>🌍 Mercado Europa (🇩🇪 Alemania + 🇵🇹 Portugal)</strong> con rastreo en vivo de Caseking.de, Alternate.de, Computeruniverse, Geizhals.de y Globaldata.pt.</li>
+            <li>Cálculo automático del <strong>Precio Real puesto en Madrid</strong> (ajuste de IVA 19%→21% en Alemania o descuento 23%→21% en Portugal + gastos de envío o ~20 € de reenviador si aplica) y etiqueta en vivo de <strong>ahorro frente a España</strong>.</li>
+            <li>Alertas inteligentes en Telegram para Europa: solo te avisa si baja de tus ≤350–400 € puesta en Madrid <strong>y además ahorra ≥35 € respecto a España</strong>.</li>
+          </ul>
+        </article>
+        <article class="changelog-item">
+          <div class="changelog-head">
+            <span class="badge badge-tray">v3.8</span>
             <span class="changelog-date">02/12/2026</span>
           </div>
           <ul>

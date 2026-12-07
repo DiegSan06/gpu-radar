@@ -13,6 +13,7 @@ import shutil
 import sqlite3
 import subprocess
 import threading
+import time
 import urllib.error
 import urllib.request
 from dataclasses import asdict, dataclass
@@ -31,7 +32,9 @@ CRON_LOCAL_PATH = BASE_DIR / "cron_local.json"
 DB_PATH = BASE_DIR / "prices.db"
 CLOUD_STATE_PATH = BASE_DIR / "data" / "cloud_state.json"
 STATIC_DIR = BASE_DIR / "static"
-APP_VERSION = "v3.8"
+APP_VERSION = "v4.0"
+SPAIN_VAT_RATE = 0.21
+EU_MIN_SAVINGS_ALERT_EUR = 35.0
 GITHUB_REPO_SLUG = "DiegSan06/gpu-radar"
 GITHUB_WORKFLOW_FILE = "radar_24_7.yml"
 
@@ -80,6 +83,18 @@ PC_COMPAT_PROFILE: dict[str, Any] = {
         "rtx 5090",
         "rtx 5080",
         "rx 7900 xtx",
+        "komplettsystem",
+        "aufrüstkit",
+        "upgrade-kit",
+        "gaming-pc",
+        "ryzen ",
+        "core i5",
+        "core i7",
+        "core i9",
+        "core ultra",
+        "notebook",
+        "laptop",
+        "computador",
     ],
 }
 
@@ -183,6 +198,83 @@ TRUSTED_STORES_DB: list[dict[str, Any]] = [
         "new_warranty": "Distribuidor oficial europeo de marcas top (Sapphire, Lian Li, Thermalright, Phanteks).",
         "refurb_note": "Unidades B-Stock revisadas oficialmente.",
         "warning": "Sin marketplace externo.",
+    },
+    {
+        "domain": "caseking.de",
+        "name": "Caseking Alemania 🇩🇪",
+        "trust_tier": "direct",
+        "type_label": "🟢 Gigante Oficial Alemán · Envío Directo a España",
+        "shipping_default": 11.99,
+        "accent": "#ec4899",
+        "new_warranty": "Garantía europea oficial (2 años tienda + hasta 3 años fabricante) con envío directo DHL/UPS a España.",
+        "refurb_note": "B-Stock revisado en su sede central de Berlín.",
+        "warning": "En el pago recalcula el IVA del 19% alemán al 21% español (el radar ya te lo suma automáticamente).",
+    },
+    {
+        "domain": "alternate.de",
+        "name": "Alternate Alemania 🇩🇪",
+        "trust_tier": "direct",
+        "type_label": "🟢 Distribuidor Oficial Alemán · Venta Directa",
+        "shipping_default": 14.90,
+        "accent": "#ef4444",
+        "new_warranty": "Uno de los mayores distribuidores de hardware de Europa central (Linden, Alemania).",
+        "refurb_note": "Sección Outlet testada oficialmente.",
+        "warning": "Sin vendedores externos. Revisa al tramitar si envía directo o deriva a Alternate.es.",
+    },
+    {
+        "domain": "computeruniverse.net",
+        "name": "Computeruniverse 🇩🇪",
+        "trust_tier": "direct",
+        "type_label": "🟢 Tienda Oficial Alemana · Exportación Directa UE",
+        "shipping_default": 19.90,
+        "accent": "#3b82f6",
+        "new_warranty": "Garantía oficial europea y envíos directos habituales a España por DHL/UPS.",
+        "refurb_note": "Unidades reacondicionadas marcadas como B-Ware.",
+        "warning": "Sin marketplace externo; el envío internacional ronda 18-25 € (ya sumado en el radar).",
+    },
+    {
+        "domain": "globaldata.pt",
+        "name": "Globaldata Portugal 🇵🇹",
+        "trust_tier": "direct",
+        "type_label": "🟢 Tienda Oficial Portuguesa (Grupo Caseking) · Envío Ibérico",
+        "shipping_default": 9.90,
+        "accent": "#10b981",
+        "new_warranty": "3 años de garantía legal en Portugal/UE y envío rápido a España en 24/72h.",
+        "refurb_note": "Open-box revisado por su propio servicio técnico en Lisboa/Oporto.",
+        "warning": "En Portugal el IVA es del 23%; al enviar a España baja al 21% (-1,6% a tu favor, ya calculado).",
+    },
+    {
+        "domain": "pcdiga.com",
+        "name": "PCDIGA Portugal 🇵🇹",
+        "trust_tier": "direct",
+        "type_label": "🟢 Tienda Líder en Portugal · Venta Directa",
+        "shipping_default": 11.90,
+        "accent": "#f97316",
+        "new_warranty": "3 años de garantía legal europea; mayor tienda de informática de Portugal.",
+        "refurb_note": "Reacondicionados propios testados.",
+        "warning": "Venta directa sin terceros (verifica disponibilidad de envío ibérico en el carrito).",
+    },
+    {
+        "domain": "geizhals.de",
+        "name": "Geizhals Alemania 🇩🇪 (Comparador)",
+        "trust_tier": "hybrid",
+        "type_label": "🟡 Comparador Oficial #1 de Alemania · Revisar Tienda Destino",
+        "shipping_default": 19.90,
+        "accent": "#eab308",
+        "new_warranty": "Muestra el precio más bajo entre decenas de tiendas alemanas verificadas.",
+        "refurb_note": "Solo lista unidades nuevas salvo que busques B-Ware.",
+        "warning": "Algunas tiendas baratas (como Mindfactory) no envían directo a España y requieren reenviador (~20 € vía Mailboxde, ya incluidos en el cálculo del radar).",
+    },
+    {
+        "domain": "amazon.de",
+        "name": "Amazon Alemania 🇩🇪",
+        "trust_tier": "hybrid",
+        "type_label": "🟡 Amazon Europeo · Seguro SI vende y envía Amazon",
+        "shipping_default": 9.90,
+        "accent": "#facc15",
+        "new_warranty": "Postventa excelente con envío directo a España y etiqueta de devolución fácil.",
+        "refurb_note": "Amazon Retourenkauf (Segunda Mano) muy fiable si envía Amazon.",
+        "warning": "Compra SOLO si indica 'Verkauf und Versand durch Amazon' (descarta vendedores externos).",
     },
     {
         "domain": "pccomponentes.com",
@@ -362,6 +454,84 @@ class StoreOffer:
     gpu_psu_w: int | None = None
     compat_ok: bool = True
     compat_reason: str = ""
+    region: str = "ES"
+    country: str = "ES"
+    local_vat: float = 0.21
+    vat_adjusted_price: float | None = None
+    landed_price: float | None = None
+    requires_forwarder: bool = False
+    vs_spain_diff: float | None = None
+
+
+def _apply_geo_and_landed_pricing(offer: StoreOffer, meta_hint: dict[str, Any] | None = None) -> None:
+    """Resolve country, EU VAT adjustment to Spain's 21%, and final Madrid landed cost."""
+    host = urlparse(offer.url).netloc.lower().removeprefix("www.")
+    hint = meta_hint or {}
+
+    country = str(hint.get("country") or "").upper()
+    region = str(hint.get("region") or "").upper()
+    req_fwd = bool(hint.get("requires_forwarder", False))
+
+    if not country:
+        if (
+            host.endswith(".de")
+            or host in {"computeruniverse.net", "geizhals.eu", "mindfactory.de", "caseking.de", "alternate.de"}
+        ):
+            country = "DE"
+        elif host.endswith(".pt") or host in {"pcdiga.com", "globaldata.pt"}:
+            country = "PT"
+        else:
+            country = offer.country if offer.country in {"DE", "PT"} else "ES"
+
+    if not region:
+        region = "EU" if country in {"DE", "PT"} else "ES"
+
+    if "geizhals." in host or "mindfactory." in host:
+        req_fwd = True
+
+    vat_map = {"ES": 0.21, "DE": 0.19, "PT": 0.23}
+    local_vat = vat_map.get(country, 0.21)
+
+    offer.region = region
+    offer.country = country
+    offer.local_vat = local_vat
+    offer.requires_forwarder = req_fwd
+
+    if offer.shipping is None and region == "EU":
+        if req_fwd:
+            offer.shipping = 19.90
+        elif country == "DE":
+            offer.shipping = 12.90
+        elif country == "PT":
+            offer.shipping = 9.90
+
+    if offer.price is not None:
+        if abs(local_vat - SPAIN_VAT_RATE) < 1e-6:
+            offer.vat_adjusted_price = round(float(offer.price), 2)
+        else:
+            offer.vat_adjusted_price = round(float(offer.price) * ((1.0 + SPAIN_VAT_RATE) / (1.0 + local_vat)), 2)
+        offer.landed_price = round(offer.vat_adjusted_price + float(offer.shipping or 0.0), 2)
+    else:
+        offer.vat_adjusted_price = None
+        offer.landed_price = None
+
+
+def _annotate_vs_spain(offers: list[StoreOffer]) -> dict[str, float]:
+    """Compute best in-stock Spain landed price per group and annotate EU offers with difference."""
+    best_es: dict[str, float] = {}
+    for o in offers:
+        if o.region == "ES" and o.price is not None and o.availability != "out_of_stock":
+            es_total = o.landed_price if o.landed_price is not None else round(float(o.price) + float(o.shipping or 0.0), 2)
+            prev = best_es.get(o.group_id)
+            if prev is None or es_total < prev:
+                best_es[o.group_id] = es_total
+
+    for o in offers:
+        if o.region == "EU" and o.landed_price is not None and o.group_id in best_es:
+            o.vs_spain_diff = round(o.landed_price - best_es[o.group_id], 2)
+        else:
+            o.vs_spain_diff = None
+    return best_es
 
 
 def load_catalog() -> dict[str, Any]:
@@ -772,9 +942,14 @@ def compute_alert_level(offer: StoreOffer, alerts: dict[str, dict[str, float]]) 
     grp = alerts.get(offer.group_id)
     if not grp:
         return "none"
-    if offer.price <= grp["steal_below"]:
+    eval_price = (
+        offer.landed_price
+        if (offer.region == "EU" and offer.landed_price is not None)
+        else offer.price
+    )
+    if eval_price <= grp["steal_below"]:
         return "steal"
-    if offer.price <= grp["good_below"]:
+    if eval_price <= grp["good_below"]:
         return "good"
     return "none"
 
@@ -788,12 +963,14 @@ def _decorate_trust(offer: StoreOffer) -> None:
 def _notify_telegram_if_triggered(
     offers: list[StoreOffer],
     external_alerted: dict[str, Any] | None = None,
+    best_es_override: dict[str, float] | None = None,
 ) -> dict[str, Any]:
     cfg = _load_telegram_raw()
     alerted: dict[str, Any] = (
         dict(external_alerted) if external_alerted is not None else dict(cfg.get("alerted", {}))
     )
 
+    best_es = best_es_override if best_es_override is not None else _annotate_vs_spain(offers)
     alerts = load_alerts()
     groups_by_id = {g["id"]: g for g in load_catalog().get("groups", [])}
 
@@ -801,14 +978,31 @@ def _notify_telegram_if_triggered(
     good_lines: list[str] = []
     changed = False
 
+    flag_map = {"ES": "🇪🇸", "DE": "🇩🇪", "PT": "🇵🇹"}
+
     for offer in offers:
+        _apply_geo_and_landed_pricing(offer)
         lvl = compute_alert_level(offer, alerts)
         offer.alert_level = lvl
-        if lvl == "none" or offer.price is None:
+        eval_price = (
+            offer.landed_price
+            if (offer.region == "EU" and offer.landed_price is not None)
+            else offer.price
+        )
+        if lvl == "none" or eval_price is None:
             if offer.id in alerted:
                 del alerted[offer.id]
                 changed = True
             continue
+
+        # For EU offers, require saving >= 35 EUR vs best in-stock Spain offer (unless Spain has no stock)
+        es_ref = best_es.get(offer.group_id)
+        if offer.region == "EU" and es_ref is not None:
+            savings_vs_es = round(es_ref - eval_price, 2)
+            if savings_vs_es < EU_MIN_SAVINGS_ALERT_EUR:
+                continue
+        else:
+            savings_vs_es = round(es_ref - eval_price, 2) if (offer.region == "EU" and es_ref is not None) else None
 
         prev = alerted.get(offer.id)
         prev_lvl = prev.get("level") if isinstance(prev, dict) else ("good" if prev is not None else None)
@@ -821,22 +1015,35 @@ def _notify_telegram_if_triggered(
         should_fire = (
             prev_price is None
             or (lvl == "steal" and prev_lvl != "steal")
-            or (offer.price < prev_price - 0.99)
+            or (eval_price < prev_price - 0.99)
         )
         if should_fire:
             grp = groups_by_id.get(offer.group_id, {})
             grp_name = grp.get("short_name", offer.group_id)
             targets = alerts.get(offer.group_id, {})
-            ship_note = (
-                "envío gratis"
-                if offer.shipping == 0
-                else (f"+ {offer.shipping:.2f}€ envío" if offer.shipping else "envío s/d")
-            )
+            flag = flag_map.get(offer.country, "🌍")
             cond_tag = " [REACONDICIONADA]" if offer.condition == "Reacondicionada" else ""
-            mkt_warn = " ⚠️(Revisar vendedor directo)" if offer.trust_tier == "hybrid" else ""
+            mkt_warn = " ⚠️(Revisar vendedor)" if offer.trust_tier == "hybrid" else ""
+            if offer.region == "EU":
+                vat_diff = round((offer.vat_adjusted_price or offer.price) - offer.price, 2)
+                vat_sign = "+" if vat_diff >= 0 else ""
+                fwd_txt = " 📦(con ~20€ reenviador)" if offer.requires_forwarder else ""
+                sav_txt = f" | 🔥 Ahorras {savings_vs_es:.0f}€ vs España" if savings_vs_es is not None else ""
+                price_line = (
+                    f"  💰 {eval_price:.2f} € PUESTO EN MADRID (Web: {offer.price:.2f}€ · {vat_sign}{vat_diff:.2f}€ IVA 21% · +{offer.shipping or 0:.2f}€ envío){fwd_txt}{sav_txt}\n"
+                    f"  🎯 Umbral: ≤ {targets.get(lvl + '_below', 0):.0f} €"
+                )
+            else:
+                ship_note = (
+                    "envío gratis"
+                    if offer.shipping == 0
+                    else (f"+ {offer.shipping:.2f}€ envío" if offer.shipping else "envío s/d")
+                )
+                price_line = f"  💰 {offer.price:.2f} € ({ship_note}) | Umbral: ≤ {targets.get(lvl + '_below', 0):.0f} €"
+
             entry = (
-                f"• [{grp_name}]{cond_tag} {offer.store}{mkt_warn} — {offer.title}\n"
-                f"  💰 {offer.price:.2f} € ({ship_note}) | Umbral: ≤ {targets.get(lvl + '_below', 0):.0f} €\n"
+                f"• {flag} [{grp_name}]{cond_tag} {offer.store}{mkt_warn} — {offer.title}\n"
+                f"{price_line}\n"
                 f"  🔗 {offer.url}"
             )
             if lvl == "steal":
@@ -844,7 +1051,7 @@ def _notify_telegram_if_triggered(
             else:
                 good_lines.append(entry)
 
-            alerted[offer.id] = {"level": lvl, "price": offer.price}
+            alerted[offer.id] = {"level": lvl, "price": eval_price}
             changed = True
 
     if changed and external_alerted is None:
@@ -905,9 +1112,35 @@ def _normalize_availability(raw: str | None) -> str:
     if not raw:
         return "unknown"
     lower = raw.lower()
-    if any(x in lower for x in ("outofstock", "out of stock", "agotado", "sin stock", "soldout", "discontinued")):
+    if any(
+        x in lower
+        for x in (
+            "outofstock",
+            "out of stock",
+            "agotado",
+            "sin stock",
+            "soldout",
+            "discontinued",
+            "nicht verfügbar",
+            "ausverkauft",
+            "esgotado",
+            "sem stock",
+        )
+    ):
         return "out_of_stock"
-    if any(x in lower for x in ("instock", "in stock", "disponible", "en stock")):
+    if any(
+        x in lower
+        for x in (
+            "instock",
+            "in stock",
+            "limitedavailability",
+            "disponible",
+            "en stock",
+            "lagernd",
+            "auf lager",
+            "em stock",
+        )
+    ):
         return "in_stock"
     return "unknown"
 
@@ -955,6 +1188,10 @@ def _verify_html_availability(soup: BeautifulSoup, url: str, current_avail: str)
         and "en stock" not in t
         for t in stock_texts
     )
+
+    # Geizhals single-SKU offer list check
+    if "geizhals." in host:
+        return "in_stock" if len(soup.select(".offer, [id^='offer__']")) > 0 else current_avail
 
     # Coolmod specifically emits InStock in JSON-LD even when sold out (no 'Añadir a la cesta' button + 'No disponible')
     if "coolmod.com" in host:
@@ -1191,6 +1428,7 @@ def fetch_store(store: dict[str, Any]) -> StoreOffer:
         custom=is_custom,
     )
     _decorate_trust(base_offer)
+    _apply_geo_and_landed_pricing(base_offer, store)
 
     try:
         raw = _open_html(store["url"], timeout=15)
@@ -1254,6 +1492,7 @@ def fetch_store(store: dict[str, Any]) -> StoreOffer:
     base_offer.shipping = shipping
     base_offer.availability = avail
     base_offer.source = "live"
+    _apply_geo_and_landed_pricing(base_offer, store)
     return base_offer
 
 
@@ -1277,9 +1516,12 @@ def scan_refurb_or_search_feed(
     groups: list[dict[str, Any]],
     existing_urls: set[str],
 ) -> list[StoreOffer]:
-    """Universal scanner for refurbished pages AND user-added search/category URLs."""
+    """Universal scanner for refurbished pages, EU category listings, Geizhals, AND user-added search URLs."""
     checked_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
     found: list[StoreOffer] = []
+    is_geizhals = "geizhals." in feed["url"].lower()
+    if is_geizhals:
+        time.sleep(0.75)
     try:
         raw = _open_html(feed["url"], timeout=15)
     except Exception:
@@ -1359,6 +1601,24 @@ def scan_refurb_or_search_feed(
                     avail_raw = str(inline_offer.get("availability", "")) if isinstance(inline_offer, dict) else ""
                     candidates.append((name, urljoin(feed["url"], href), val, _normalize_availability(avail_raw) == "out_of_stock"))
 
+    # 5) Geizhals.de comparator listings (exact SKUs only — skip multi-VRAM -v*.html variant groups)
+    if is_geizhals:
+        for art in soup.select("article.galleryview__item, .listview__item"):
+            a = art.select_one("a.galleryview__name-link, a.listview__name-link")
+            p = art.select_one("a.galleryview__price-link, .listview__price-link")
+            if a and a.get("href") and p:
+                clean_href = urljoin(feed["url"], a["href"].split("#")[0])
+                if re.search(r"-v\d+\.html$", clean_href):
+                    continue
+                name = a.get_text(" ", strip=True)
+                val = _parse_float(p.get_text(" ", strip=True))
+                candidates.append((name, clean_href, val, False))
+
+    # Sort candidates so cheapest in-stock offers per tier are picked first
+    candidates.sort(key=lambda c: (1 if c[3] else 0, c[2] if c[2] is not None else 999999.0))
+    max_per_group = int(feed.get("max_per_group", 10))
+    group_counts: dict[str, int] = {}
+
     default_ship = feed.get("shipping_default")
     ship_val = round(float(default_ship), 2) if default_ship is not None else None
 
@@ -1376,12 +1636,16 @@ def scan_refurb_or_search_feed(
         )
         if not grp:
             continue
+        if group_counts.get(grp["id"], 0) >= max_per_group:
+            continue
         # Early title-level compatibility filter before even fetching sub-pages
         title_ok, _, _, _, _ = check_gpu_compatibility(name, grp["category"])
         if not title_ok:
             continue
         existing_urls.add(href)
-        if val is not None and val >= 35.0:
+        min_valid = 140.0 if grp["category"] == "gpu" else 35.0
+        if val is not None and val >= min_valid:
+            group_counts[grp["id"]] = group_counts.get(grp["id"], 0) + 1
             short_hash = hashlib.sha1(href.encode("utf-8")).hexdigest()[:8]
             off = StoreOffer(
                 id=f"dyn-{short_hash}",
@@ -1401,8 +1665,10 @@ def scan_refurb_or_search_feed(
                 custom=is_custom,
             )
             _decorate_trust(off)
+            _apply_geo_and_landed_pricing(off, feed)
             found.append(off)
         elif val is None and len(matched_without_price) < 6:
+            group_counts[grp["id"]] = group_counts.get(grp["id"], 0) + 1
             matched_without_price.append((name, href, grp))
 
     # Follow up to 6 matched ItemList URLs (like Coolmod Reacondicionados) to read exact JSON-LD price & stock!
@@ -1422,6 +1688,9 @@ def scan_refurb_or_search_feed(
                     "shipping_default": ship_val,
                     "accent": feed.get("accent", "#a855f7"),
                     "custom": is_custom,
+                    "region": feed.get("region", ""),
+                    "country": feed.get("country", ""),
+                    "requires_forwarder": feed.get("requires_forwarder", False),
                 }
             )
             if sub.status == "ok" and sub.price is not None:
@@ -1730,10 +1999,17 @@ PLACEHOLDER_PRICE_EUR = 5000.0
 
 
 def _drop_placeholder_prices(offers: list[StoreOffer]) -> list[StoreOffer]:
-    """Discard fake 'sin precio' markers (e.g. PcComponentes Replay shows 9999 EUR when sold out)."""
+    """Discard fake 'sin precio' markers (9999 EUR), financing quotes (<140 EUR GPU), or prebuilt PCs."""
     cleaned: list[StoreOffer] = []
     for o in offers:
-        if o.price is not None and o.price >= PLACEHOLDER_PRICE_EUR:
+        if o.category == "gpu":
+            ok_title, _, _, _, reason = check_gpu_compatibility(o.title, o.category)
+            if not ok_title:
+                o.compat_ok = False
+                o.compat_reason = reason
+                if o.id.startswith("dyn-"):
+                    continue
+        if o.price is not None and (o.price >= PLACEHOLDER_PRICE_EUR or (o.category == "gpu" and o.price < 140.0)):
             if o.id.startswith("dyn-"):
                 continue
             o.price = None
@@ -1879,12 +2155,21 @@ def get_dashboard_payload(
         offers = preloaded_offers
 
     offers = _drop_placeholder_prices(offers)
+    stores_by_id = {s["id"]: s for s in stores}
+    for o in offers:
+        _apply_geo_and_landed_pricing(o, stores_by_id.get(o.id))
 
     if not cloud_mode:
         offers = _enrich_with_stats(offers)
+        for o in offers:
+            _apply_geo_and_landed_pricing(o, stores_by_id.get(o.id))
+            o.alert_level = compute_alert_level(o, alerts)
     else:
         for o in offers:
             _decorate_trust(o)
+            o.alert_level = compute_alert_level(o, alerts)
+
+    _annotate_vs_spain(offers)
 
     groups_map = {g["id"]: g for g in groups}
 
@@ -1903,7 +2188,11 @@ def get_dashboard_payload(
         return float(m.group(1)) if m else None
 
     def _offer_sort_metric(o: StoreOffer) -> float:
-        eff = float(o.price or 0.0) + float(o.shipping or 0.0)
+        eff = (
+            float(o.landed_price)
+            if o.landed_price is not None
+            else (float(o.price or 0.0) + float(o.shipping or 0.0))
+        )
         if o.category == "gpu":
             gain = _gpu_perf_gain_pct(o)
             if gain and gain > 0 and eff > 0:
@@ -1924,9 +2213,10 @@ def get_dashboard_payload(
         if o.price is None:
             return (2, 999999.0, 999999.0)
         metric = _offer_sort_metric(o)
+        eff_tie = o.landed_price if o.landed_price is not None else o.price
         if o.availability == "out_of_stock":
-            return (1, metric, o.price)
-        return (0, metric, o.price)
+            return (1, metric, eff_tie)
+        return (0, metric, eff_tie)
 
     offers.sort(key=_sort_key)
 
@@ -1958,9 +2248,12 @@ def get_dashboard_payload(
                     ]
 
     latest_ts = max((o.checked_at for o in offers if o.checked_at), default="")
-    in_stock_gpus = [o for o in offers if o.category == "gpu" and o.price is not None and o.availability != "out_of_stock"]
-    in_stock_psus = [o for o in offers if o.category == "psu" and o.price is not None and o.availability != "out_of_stock"]
-    reacond_offers = [o for o in offers if o.condition == "Reacondicionada" and o.price is not None and o.availability != "out_of_stock"]
+    in_stock_gpus = [o for o in offers if o.region == "ES" and o.category == "gpu" and o.price is not None and o.availability != "out_of_stock"]
+    in_stock_eu_gpus = [o for o in offers if o.region == "EU" and o.category == "gpu" and o.price is not None and o.availability != "out_of_stock"]
+    in_stock_psus = [o for o in offers if o.region == "ES" and o.category == "psu" and o.price is not None and o.availability != "out_of_stock"]
+    reacond_offers = [o for o in offers if o.region == "ES" and o.condition == "Reacondicionada" and o.price is not None and o.availability != "out_of_stock"]
+    eu_savings_candidates = [o for o in in_stock_eu_gpus if o.vs_spain_diff is not None and o.vs_spain_diff < 0]
+    best_eu_saver = min(eu_savings_candidates, key=lambda x: float(x.vs_spain_diff)) if eu_savings_candidates else None
 
     has_git_remote = False
     if not cloud_mode:
@@ -1987,6 +2280,8 @@ def get_dashboard_payload(
     rejected_list = rejected_incompatible or []
     summary = {
         "best_gpu": asdict(in_stock_gpus[0]) if in_stock_gpus else None,
+        "best_eu_gpu": asdict(in_stock_eu_gpus[0]) if in_stock_eu_gpus else None,
+        "best_eu_saver": asdict(best_eu_saver) if best_eu_saver else None,
         "best_psu": asdict(in_stock_psus[0]) if in_stock_psus else None,
         "best_reacond": asdict(reacond_offers[0]) if reacond_offers else None,
         "active_steals": sum(1 for o in offers if o.alert_level == "steal"),
@@ -2140,11 +2435,13 @@ def run_cloud_cycle(docs_dir: Path, state_file: Path | None = None) -> dict[str,
             raw_offers.append(restored)
 
     offers, rejected = _partition_compatible(raw_offers)
+    stores_by_id = {s["id"]: s for s in stores}
 
     history: dict[str, list[dict[str, Any]]] = dict(state.get("history", {}))
     fresh_live_offers: list[StoreOffer] = []
     for offer in offers:
         _decorate_trust(offer)
+        _apply_geo_and_landed_pricing(offer, stores_by_id.get(offer.id))
         pts = list(history.get(offer.id, []))
         if offer.price is not None:
             if offer.source != "cached_local":
@@ -2168,9 +2465,13 @@ def run_cloud_cycle(docs_dir: Path, state_file: Path | None = None) -> dict[str,
             offer.max_price = round(max(all_vals), 2)
         offer.alert_level = compute_alert_level(offer, alerts)
 
+    best_es_cloud = _annotate_vs_spain(offers)
+
     # Only send Telegram alerts on freshly verified live offers (never duplicate-alert stale cached snapshots)
     updated_alerted = _notify_telegram_if_triggered(
-        fresh_live_offers, external_alerted=state.get("alerted", {})
+        fresh_live_offers,
+        external_alerted=state.get("alerted", {}),
+        best_es_override=best_es_cloud,
     )
 
     state_json = json.dumps(
