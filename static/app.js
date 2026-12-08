@@ -1,4 +1,4 @@
-const UI_VERSION = "v4.0";
+const UI_VERSION = "v4.1";
 
 const state = {
   data: null,

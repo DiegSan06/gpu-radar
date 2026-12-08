@@ -32,7 +32,7 @@ CRON_LOCAL_PATH = BASE_DIR / "cron_local.json"
 DB_PATH = BASE_DIR / "prices.db"
 CLOUD_STATE_PATH = BASE_DIR / "data" / "cloud_state.json"
 STATIC_DIR = BASE_DIR / "static"
-APP_VERSION = "v4.0"
+APP_VERSION = "v4.1"
 SPAIN_VAT_RATE = 0.21
 EU_MIN_SAVINGS_ALERT_EUR = 35.0
 GITHUB_REPO_SLUG = "DiegSan06/gpu-radar"
@@ -978,6 +978,31 @@ def _decorate_trust(offer: StoreOffer) -> None:
     offer.trust_note = info.get("type_label", "")
 
 
+def _extract_alerted_entry(val: Any) -> tuple[str | None, float | None]:
+    if isinstance(val, dict) and val.get("price") is not None:
+        return str(val.get("level") or "good"), round(float(val["price"]), 2)
+    if isinstance(val, (int, float)):
+        return "good", round(float(val), 2)
+    return None, None
+
+
+def _fetch_remote_cloud_alerted() -> dict[str, Any]:
+    """Fetch latest cloud radar-state alerted memory so local daemon never re-notifies cloud-alerted deals."""
+    url = f"https://raw.githubusercontent.com/{GITHUB_REPO_SLUG}/radar-state/cloud_state.json?t={int(time.time())}"
+    req = urllib.request.Request(
+        url,
+        headers={"User-Agent": "RadarSniperGPU/4.1", "Cache-Control": "no-cache"},
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=3) as resp:
+            data = json.loads(resp.read().decode("utf-8", errors="ignore"))
+            if isinstance(data, dict) and isinstance(data.get("alerted"), dict):
+                return dict(data["alerted"])
+    except Exception:
+        pass
+    return {}
+
+
 def _notify_telegram_if_triggered(
     offers: list[StoreOffer],
     external_alerted: dict[str, Any] | None = None,
@@ -996,6 +1021,21 @@ def _notify_telegram_if_triggered(
     good_lines: list[str] = []
     changed = False
 
+    if external_alerted is None and os.environ.get("RADAR_SKIP_REMOTE_ALERTED") != "1":
+        remote_alerted = _fetch_remote_cloud_alerted()
+        for oid, rval in remote_alerted.items():
+            r_lvl, r_price = _extract_alerted_entry(rval)
+            if r_price is None:
+                continue
+            l_lvl, l_price = _extract_alerted_entry(alerted.get(oid))
+            if (
+                l_price is None
+                or r_price < l_price - 0.01
+                or (abs(r_price - l_price) <= 0.01 and r_lvl == "steal" and l_lvl != "steal")
+            ):
+                alerted[oid] = {"level": r_lvl or "good", "price": r_price}
+                changed = True
+
     flag_map = {"ES": "🇪🇸", "DE": "🇩🇪", "PT": "🇵🇹"}
 
     for offer in offers:
@@ -1003,12 +1043,33 @@ def _notify_telegram_if_triggered(
         lvl = compute_alert_level(offer, alerts)
         offer.alert_level = lvl
         eval_price = (
-            offer.landed_price
-            if (offer.region == "EU" and offer.landed_price is not None)
-            else offer.price
+            round(
+                float(
+                    offer.landed_price
+                    if (offer.region == "EU" and offer.landed_price is not None)
+                    else offer.price
+                ),
+                2,
+            )
+            if offer.price is not None
+            else None
         )
-        if lvl == "none" or eval_price is None:
-            if offer.id in alerted:
+        # Never wipe alerted memory on transient timeouts, blocks, cached snapshots, or stock flickers
+        if (
+            offer.status != "ok"
+            or offer.price is None
+            or eval_price is None
+            or offer.source == "cached_local"
+            or offer.availability == "out_of_stock"
+        ):
+            continue
+
+        prev_lvl, prev_price = _extract_alerted_entry(alerted.get(offer.id))
+
+        # Only clear alerted memory when a live, in-stock offer genuinely rises out of deal territory
+        # AND its price actually changed (>= 0.50 EUR vs the notified price)
+        if lvl == "none":
+            if offer.id in alerted and (prev_price is None or abs(eval_price - prev_price) >= 0.50):
                 del alerted[offer.id]
                 changed = True
             continue
@@ -1024,19 +1085,15 @@ def _notify_telegram_if_triggered(
             if spain_also_cheap and savings_vs_es < EU_MIN_SAVINGS_ALERT_EUR:
                 continue
 
-        prev = alerted.get(offer.id)
-        prev_lvl = prev.get("level") if isinstance(prev, dict) else ("good" if prev is not None else None)
-        prev_price = (
-            float(prev.get("price"))
-            if isinstance(prev, dict) and prev.get("price") is not None
-            else (float(prev) if isinstance(prev, (int, float)) else None)
-        )
-
-        should_fire = (
-            prev_price is None
-            or (lvl == "steal" and prev_lvl != "steal")
-            or (eval_price < prev_price - 0.99)
-        )
+        same_price = prev_price is not None and abs(eval_price - prev_price) < 0.05
+        if same_price:
+            should_fire = False
+        else:
+            should_fire = (
+                prev_price is None
+                or (eval_price <= round(prev_price - 1.00, 2))
+                or (lvl == "steal" and prev_lvl != "steal" and eval_price < round(prev_price - 0.05, 2))
+            )
         if should_fire:
             grp = groups_by_id.get(offer.group_id, {})
             grp_name = grp.get("short_name", offer.group_id)
@@ -1308,12 +1365,27 @@ def _detect_bot_block(title: str, html_text: str) -> str | None:
     return None
 
 
+_HOST_SEMAPHORES_LOCK = threading.Lock()
+_HOST_SEMAPHORES: dict[str, threading.Semaphore] = {}
+
+
+def _get_host_semaphore(url: str) -> threading.Semaphore:
+    host = urlparse(url).netloc.lower().removeprefix("www.") or "default"
+    with _HOST_SEMAPHORES_LOCK:
+        sem = _HOST_SEMAPHORES.get(host)
+        if sem is None:
+            sem = threading.Semaphore(3)
+            _HOST_SEMAPHORES[host] = sem
+        return sem
+
+
 def _open_html(url: str, timeout: int = 15) -> str:
     cj = http.cookiejar.CookieJar()
     opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(cj))
     opener.addheaders = list(HEADERS.items())
-    with opener.open(url, timeout=timeout) as resp:
-        return resp.read().decode("utf-8", errors="replace")
+    with _get_host_semaphore(url):
+        with opener.open(url, timeout=timeout) as resp:
+            return resp.read().decode("utf-8", errors="replace")
 
 
 def _extract_gpu_specs(text: str) -> tuple[int | None, int | None, int | None]:

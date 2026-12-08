@@ -22,7 +22,7 @@
             <span id="runtime-mode-label">RADAR EN TIEMPO REAL</span>
           </div>
           <button class="badge badge-version" id="version-badge-btn" type="button" title="Haz clic para ver el registro de cambios">
-            🏷️ v4.0 · Registro de cambios
+            🏷️ v4.1 · Registro de cambios
           </button>
           <span class="badge badge-neutral" id="tg-top-pill">Telegram: comprobando…</span>
           <span class="badge badge-tray" id="pc-compat-pill" title="Filtro físico y eléctrico automático activo para tu PC">🛡️ Filtro PC: máx. 355×145mm · ≤750W</span>
@@ -483,7 +483,17 @@
       <div class="changelog-list">
         <article class="changelog-item current">
           <div class="changelog-head">
-            <span class="badge badge-best">v4.0 · Actual</span>
+            <span class="badge badge-best">v4.1 · Actual</span>
+            <span class="changelog-date">08/12/2026</span>
+          </div>
+          <ul>
+            <li><strong>Filtro anti-duplicados estricto en Telegram:</strong> si ya se te avisó de una oferta a un precio exacto, nunca se vuelve a notificar aunque la tienda tarde en responder (timeout), parpadee el stock o cambien los umbrales; solo avisa de nuevo si el precio baja de verdad.</li>
+            <li><strong>Memoria sincronizada Nube ↔ Local:</strong> el servidor local lee el estado de alertas ya notificadas en la nube 24/7 para evitar avisos duplicados y limita peticiones simultáneas por tienda (evitando timeouts en LDLC).</li>
+          </ul>
+        </article>
+        <article class="changelog-item">
+          <div class="changelog-head">
+            <span class="badge badge-tray">v4.0</span>
             <span class="changelog-date">07/12/2026</span>
           </div>
           <ul>
