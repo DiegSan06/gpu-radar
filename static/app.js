@@ -1,4 +1,20 @@
-const UI_VERSION = "v4.1";
+const UI_VERSION = "v5.0";
+
+const KEEPA_PALETTE = [
+  "#38bdf8", "#22c55e", "#f59e0b", "#a855f7", "#fb7185",
+  "#2dd4bf", "#f97316", "#818cf8", "#a3e635", "#e879f9",
+  "#facc15", "#60a5fa", "#34d399", "#f43f5e", "#c084fc",
+  "#fb923c", "#4ade80", "#22d3ee", "#f472b6", "#fde047",
+];
+
+function loadSavedFavorites() {
+  try {
+    const raw = JSON.parse(localStorage.getItem("radar_favorites") || "[]");
+    return new Set(Array.isArray(raw) ? raw.map(String) : []);
+  } catch {
+    return new Set();
+  }
+}
 
 const state = {
   data: null,
@@ -12,12 +28,37 @@ const state = {
   condFilter: "all",
   sortMode: "value", // "value" (calidad/precio) | "price"
   includeShipping: true,
+  searchQuery: "",
+  storeFilter: "all",
+  favOnly: false,
+  showArchivedCards: false,
+  favorites: loadSavedFavorites(),
   intervalSec: 900,
   remainingSec: 900,
   refreshing: false,
   soundEnabled: localStorage.getItem("radar_alarm_sound") !== "false",
   lastAlertSignature: "",
   bannerDismissedSignature: "",
+  keepa: {
+    mode: "offers", // "offers" | "groups" | "es_eu"
+    range: "all", // "24h" | "3d" | "7d" | "1M" | "3M" | "6M" | "1A" | "all"
+    guideMode: "smart", // "smart" | "fit" | "off"
+    showArchived: false,
+    boxZoomMode: false,
+    expanded: false,
+    collapsed: false,
+    selectPreset: "top8", // "top8" | "all" | "none" | "favs" | "custom"
+    enabledIds: new Set(),
+    soloId: null,
+    hoverId: null,
+    seriesQuery: "",
+    viewX: null, // [minMs, maxMs]
+    viewY: null, // [minEur, maxEur]
+    drag: null,
+    mouse: null,
+    lastLayout: null,
+    cachedSeries: [],
+  },
 };
 
 const els = {
@@ -59,9 +100,36 @@ const els = {
   cloudReadonlyNote: document.getElementById("cloud-readonly-note"),
   manualPanel: document.getElementById("manual-panel"),
   manualList: document.getElementById("manual-list"),
-  chart: document.getElementById("history-chart"),
+  // Keepa Interactive Chart (v5.0)
+  keepaPanel: document.getElementById("keepa-panel"),
+  keepaBody: document.getElementById("keepa-body"),
+  keepaSubtitle: document.getElementById("keepa-subtitle"),
+  keepaActiveBadge: document.getElementById("keepa-active-badge"),
+  keepaModeSeg: document.getElementById("keepa-mode-seg"),
+  keepaRangeSeg: document.getElementById("keepa-range-seg"),
+  keepaBoxZoomBtn: document.getElementById("keepa-boxzoom-btn"),
+  keepaGuidesBtn: document.getElementById("keepa-guides-btn"),
+  keepaArchivedBtn: document.getElementById("keepa-archived-btn"),
+  keepaArchivedCount: document.getElementById("keepa-archived-count"),
+  keepaResetBtn: document.getElementById("keepa-reset-btn"),
+  keepaExpandBtn: document.getElementById("keepa-expand-btn"),
+  keepaCollapseBtn: document.getElementById("keepa-collapse-btn"),
+  keepaLegendToolbar: document.getElementById("keepa-legend-toolbar"),
+  keepaSeriesSearch: document.getElementById("keepa-series-search"),
+  keepaSelTop: document.getElementById("keepa-sel-top"),
+  keepaSelAll: document.getElementById("keepa-sel-all"),
+  keepaSelNone: document.getElementById("keepa-sel-none"),
+  keepaSelFavs: document.getElementById("keepa-sel-favs"),
+  chartWrap: document.getElementById("chart-wrap"),
+  chartCanvas: document.getElementById("history-chart-canvas"),
   chartLegend: document.getElementById("chart-legend"),
   chartTooltip: document.getElementById("chart-tooltip"),
+  // Offer List Filters (v5.0)
+  offersSearchInput: document.getElementById("offers-search-input"),
+  offersStoreSelect: document.getElementById("offers-store-select"),
+  offersFavOnlyBtn: document.getElementById("offers-fav-only-btn"),
+  offersArchivedBtn: document.getElementById("offers-archived-btn"),
+  offersArchivedCount: document.getElementById("offers-archived-count"),
   toast: document.getElementById("toast"),
   alertBanner: document.getElementById("alert-banner"),
   alertBannerIcon: document.getElementById("alert-banner-icon"),
@@ -164,6 +232,61 @@ function effectivePrice(offer) {
     return Math.round((base + offer.shipping) * 100) / 100;
   }
   return base;
+}
+
+function chartPointPrice(meta, rawPrice) {
+  if (rawPrice === null || rawPrice === undefined || Number.isNaN(Number(rawPrice))) return null;
+  let val = Number(rawPrice);
+  if (offerRegion(meta) === "EU") {
+    const localVat = Number(meta.local_vat || (meta.country === "PT" ? 0.23 : 0.19));
+    val = val * (1.21 / (1 + localVat));
+  }
+  if (state.includeShipping && meta.shipping !== null && meta.shipping !== undefined) {
+    val += Number(meta.shipping);
+  }
+  return Math.round(val * 100) / 100;
+}
+
+function saveFavorites() {
+  try {
+    localStorage.setItem("radar_favorites", JSON.stringify([...state.favorites]));
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+function toggleFavorite(offerId) {
+  if (state.favorites.has(offerId)) {
+    state.favorites.delete(offerId);
+  } else {
+    state.favorites.add(offerId);
+  }
+  saveFavorites();
+  renderAll(false);
+}
+
+function seriesColorFor(id, index) {
+  if (typeof index === "number" && index >= 0 && index < KEEPA_PALETTE.length) {
+    return KEEPA_PALETTE[index];
+  }
+  let hash = 0;
+  const s = String(id || "");
+  for (let i = 0; i < s.length; i++) {
+    hash = ((hash << 5) - hash + s.charCodeAt(i)) | 0;
+  }
+  return KEEPA_PALETTE[Math.abs(hash) % KEEPA_PALETTE.length];
+}
+
+function fmtDateFull(msOrIso) {
+  const d = typeof msOrIso === "number" ? new Date(msOrIso) : new Date(msOrIso);
+  if (Number.isNaN(d.getTime())) return String(msOrIso || "");
+  return d.toLocaleString("es-ES", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
 }
 
 function bestSpainPriceForGroup(gid) {
@@ -478,6 +601,8 @@ function renderModelChips(data) {
   allBtn.textContent = state.category === "gpu" ? "Todas las GPUs" : "Todas las Fuentes";
   allBtn.addEventListener("click", () => {
     state.groupFilter = "all";
+    state.keepa.viewY = null;
+    state.keepa.soloId = null;
     renderAll(false);
   });
   els.modelChips.appendChild(allBtn);
@@ -491,6 +616,8 @@ function renderModelChips(data) {
     btn.textContent = `${g.short_name}${stealTxt}`;
     btn.addEventListener("click", () => {
       state.groupFilter = g.id;
+      state.keepa.viewY = null;
+      state.keepa.soloId = null;
       renderAll(false);
     });
     els.modelChips.appendChild(btn);
@@ -669,7 +796,7 @@ function renderTargetsEditor(data) {
 }
 
 function getFilteredOffers(data) {
-  return data.offers.filter((o) => {
+  return (data.offers || []).filter((o) => {
     if (offerRegion(o) !== state.region) return false;
     if (state.region === "EU" && state.countryFilter !== "all" && o.country !== state.countryFilter) return false;
     if (o.category !== state.category) return false;
@@ -677,6 +804,29 @@ function getFilteredOffers(data) {
     if (state.condFilter !== "all" && o.condition !== state.condFilter) return false;
     return true;
   });
+}
+
+function getFilteredArchivedOffers(data) {
+  return (data.archived_offers || []).filter((o) => {
+    if (offerRegion(o) !== state.region) return false;
+    if (state.region === "EU" && state.countryFilter !== "all" && o.country !== state.countryFilter) return false;
+    if (o.category !== state.category) return false;
+    if (state.groupFilter !== "all" && o.group_id !== state.groupFilter) return false;
+    if (state.condFilter !== "all" && o.condition !== state.condFilter) return false;
+    return true;
+  });
+}
+
+function matchesCardSearchFilters(o) {
+  if (state.storeFilter !== "all" && o.store !== state.storeFilter) return false;
+  if (state.favOnly && !state.favorites.has(o.id)) return false;
+  if (state.searchQuery) {
+    const q = state.searchQuery.toLowerCase();
+    const grpName = groupById(o.group_id)?.short_name || "";
+    const hay = `${o.title || ""} ${o.store || ""} ${grpName} ${o.country || ""}`.toLowerCase();
+    if (!hay.includes(q)) return false;
+  }
+  return true;
 }
 
 function trustBadgeHtml(offer) {
@@ -695,9 +845,35 @@ function trustBadgeHtml(offer) {
 
 function renderOffers(data) {
   if (state.category === "trust") return;
-  const filtered = getFilteredOffers(data);
+  const baseFiltered = getFilteredOffers(data);
+  const archivedFiltered = getFilteredArchivedOffers(data);
 
-  const priced = filtered
+  // Update Store filter dropdown dynamically for the active region/category
+  if (els.offersStoreSelect) {
+    const storesSet = new Set();
+    baseFiltered.forEach((o) => { if (o.store) storesSet.add(o.store); });
+    archivedFiltered.forEach((o) => { if (o.store) storesSet.add(o.store); });
+    const sortedStores = [...storesSet].sort((a, b) => a.localeCompare(b, "es"));
+    const curVal = state.storeFilter;
+    els.offersStoreSelect.innerHTML = `<option value="all">🏪 Todas las tiendas (${sortedStores.length})</option>`;
+    sortedStores.forEach((st) => {
+      const opt = document.createElement("option");
+      opt.value = st;
+      opt.textContent = st;
+      els.offersStoreSelect.appendChild(opt);
+    });
+    if (curVal !== "all" && storesSet.has(curVal)) {
+      els.offersStoreSelect.value = curVal;
+    } else {
+      state.storeFilter = "all";
+      els.offersStoreSelect.value = "all";
+    }
+  }
+  if (els.offersArchivedCount) els.offersArchivedCount.textContent = String(archivedFiltered.length);
+  if (els.offersFavOnlyBtn) els.offersFavOnlyBtn.classList.toggle("active", state.favOnly);
+  if (els.offersArchivedBtn) els.offersArchivedBtn.classList.toggle("active", state.showArchivedCards);
+
+  const rankedActive = baseFiltered
     .filter((o) => o.price !== null)
     .sort((a, b) => {
       const aOos = a.availability === "out_of_stock" ? 1 : 0;
@@ -706,34 +882,58 @@ function renderOffers(data) {
       return compareForCategory(a, b);
     });
 
+  // Preserve true rank (#1, #2, ...) before pinning Favorites to the top
+  const rankMap = new Map();
+  rankedActive.forEach((o, i) => rankMap.set(o.id, i + 1));
+
   // Puntuación 0-100 relativa a la mejor calidad/precio dinámica en stock del listado actual
   const isGpu = state.category === "gpu";
   const bestSmartScore = isGpu
-    ? Math.min(...priced.filter((o) => o.availability !== "out_of_stock").map(smartValueScore), Infinity)
+    ? Math.min(...rankedActive.filter((o) => o.availability !== "out_of_stock").map(smartValueScore), Infinity)
     : Infinity;
 
-  const blockedOrPortals = filtered.filter((o) => o.status !== "ok" && o.price === null);
+  let priced = rankedActive.filter(matchesCardSearchFilters);
+  // Pin ⭐ Favoritas to the top of in-stock cards
+  priced.sort((a, b) => {
+    const aOos = a.availability === "out_of_stock" ? 1 : 0;
+    const bOos = b.availability === "out_of_stock" ? 1 : 0;
+    if (aOos !== bOos) return aOos - bOos;
+    const aFav = state.favorites.has(a.id) ? 0 : 1;
+    const bFav = state.favorites.has(b.id) ? 0 : 1;
+    if (aFav !== bFav) return aFav - bFav;
+    return (rankMap.get(a.id) || 999) - (rankMap.get(b.id) || 999);
+  });
 
-  els.offersCount.textContent = `${priced.length} ofertas`;
+  const archivedCards = state.showArchivedCards
+    ? archivedFiltered.filter((o) => o.price !== null && matchesCardSearchFilters(o))
+    : [];
+
+  const allCardsToRender = [...priced, ...archivedCards];
+  const blockedOrPortals = baseFiltered.filter((o) => o.status !== "ok" && o.price === null);
+
+  els.offersCount.textContent = archivedCards.length
+    ? `${priced.length} activas · ${archivedCards.length} retiradas`
+    : `${priced.length} ofertas`;
   els.offersList.innerHTML = "";
 
-  if (!priced.length) {
-    els.offersList.innerHTML = `<p class="panel-sub">No hay ofertas con precio para este filtro ahora mismo.</p>`;
+  if (!allCardsToRender.length) {
+    els.offersList.innerHTML = `<p class="panel-sub">No hay ofertas que coincidan con este filtro ahora mismo.</p>`;
   }
 
-  let firstInStockMarked = false;
-  priced.forEach((offer, idx) => {
-    const isOos = offer.availability === "out_of_stock";
-    const isWinner = !isOos && !firstInStockMarked;
-    if (isWinner) firstInStockMarked = true;
+  allCardsToRender.forEach((offer) => {
+    const isArchived = Boolean(offer.archived);
+    const isOos = isArchived || offer.availability === "out_of_stock";
+    const trueRank = rankMap.get(offer.id) || null;
+    const isWinner = !isArchived && !isOos && trueRank === 1;
+    const isFav = state.favorites.has(offer.id);
 
     const total = effectivePrice(offer);
     const grp = groupById(offer.group_id);
-    const lvl = getOfferAlertLevel(offer);
+    const lvl = isArchived ? "none" : getOfferAlertLevel(offer);
     const targets = data.alerts?.[offer.group_id];
 
     const card = document.createElement("article");
-    card.className = `offer-card${isWinner ? " is-winner" : ""}${isOos ? " is-oos" : ""}${lvl === "steal" ? " is-steal" : ""}`;
+    card.className = `offer-card${isWinner ? " is-winner" : ""}${isOos ? " is-oos" : ""}${isArchived ? " is-archived" : ""}${isFav ? " is-fav" : ""}${lvl === "steal" ? " is-steal" : ""}`;
     card.style.setProperty("--accent", offer.accent || "#38bdf8");
 
     const condBadge =
@@ -741,14 +941,17 @@ function renderOffers(data) {
         ? `<span class="badge badge-reacond">REACONDICIONADA</span>`
         : `<span class="badge badge-box">NUEVA</span>`;
 
-    const stockBadge = isOos
-      ? `<span class="stock-pill oos">Agotado · Vigilando stock</span>`
-      : offer.source === "cached_local"
-        ? `<span class="stock-pill manual" title="${offer.reason || "Último dato sincronizado desde tu PC"}">💾 Caché local</span>`
-        : offer.source === "manual"
-          ? `<span class="stock-pill manual">Precio fijado</span>`
-          : `<span class="stock-pill">En stock</span>`;
+    const stockBadge = isArchived
+      ? `<span class="badge badge-archived">⛔ RETIRADA · ${fmtTime(offer.discontinued_at || offer.checked_at)}</span>`
+      : isOos
+        ? `<span class="stock-pill oos">Agotado · Vigilando stock</span>`
+        : offer.source === "cached_local"
+          ? `<span class="stock-pill manual" title="${offer.reason || "Último dato sincronizado desde tu PC"}">💾 Caché local</span>`
+          : offer.source === "manual"
+            ? `<span class="stock-pill manual">Precio fijado</span>`
+            : `<span class="stock-pill">En stock</span>`;
 
+    const favBadge = isFav ? `<span class="badge badge-fav">⭐ FIJADA</span>` : "";
     const winnerBadge = isWinner
       ? `<span class="badge badge-best">${isGpu && state.sortMode === "value" ? "#1 Mejor Calidad/Precio" : "#1 Mejor Precio"}</span>`
       : "";
@@ -767,9 +970,14 @@ function renderOffers(data) {
           ? `<span class="perf-pill">${grp.perf_gain}</span>`
           : "";
 
+    const histLowBadge =
+      !isArchived && offer.is_historical_low
+        ? `<span class="hist-low-pill" title="Precio más bajo registrado en el historial de esta oferta">📉 Mínimo histórico hoy</span>`
+        : "";
+
     let valueHtml = "";
     let budgetHtml = "";
-    if (isGpu) {
+    if (isGpu && !isArchived) {
       const cpf = costPerFrame(offer);
       const sv = smartValueScore(offer);
       const idealMax = state.data?.pc_profile?.ideal_budget_eur || 350;
@@ -789,6 +997,17 @@ function renderOffers(data) {
       }
     }
 
+    let keepaStatsHtml = "";
+    if (offer.min_price !== null && offer.min_price !== undefined) {
+      const minAdj = chartPointPrice(offer, offer.min_price);
+      const maxAdj = offer.max_price !== null && offer.max_price !== undefined ? chartPointPrice(offer, offer.max_price) : null;
+      const avgAdj = offer.avg_price_30d !== null && offer.avg_price_30d !== undefined ? chartPointPrice(offer, offer.avg_price_30d) : null;
+      const parts = [`📊 Mín. ${fmtEur(minAdj)}`];
+      if (avgAdj !== null) parts.push(`Media 30d ${fmtEur(avgAdj)}`);
+      if (maxAdj !== null && maxAdj !== minAdj) parts.push(`Máx. ${fmtEur(maxAdj)}`);
+      keepaStatsHtml = `<span>${parts.join(" · ")}</span>`;
+    }
+
     let dimsText = "";
     if (offer.category === "gpu" && (offer.gpu_length_mm || offer.gpu_width_mm || offer.gpu_psu_w)) {
       const parts = [];
@@ -804,7 +1023,7 @@ function renderOffers(data) {
     }
 
     let deltaHtml = "";
-    if (offer.delta !== null && offer.delta !== undefined && offer.delta !== 0) {
+    if (!isArchived && offer.delta !== null && offer.delta !== undefined && offer.delta !== 0) {
       const cls = offer.delta < 0 ? "delta-down" : "delta-up";
       const arrow = offer.delta < 0 ? "▼" : "▲";
       deltaHtml = `<span class="${cls}">${arrow} ${fmtEur(Math.abs(offer.delta))}</span>`;
@@ -823,7 +1042,7 @@ function renderOffers(data) {
       : "";
 
     let savingsHtml = "";
-    if (isEuCard && isGpu && total !== null) {
+    if (isEuCard && isGpu && !isArchived && total !== null) {
       const esRef = bestSpainPriceForGroup(offer.group_id);
       if (esRef !== null) {
         const saved = Math.round((esRef - total) * 100) / 100;
@@ -844,7 +1063,11 @@ function renderOffers(data) {
           : `+ ${fmtEur(offer.shipping)} envío`
         : "Envío s/d";
 
-    let priceSubText = state.includeShipping && offer.shipping ? `Base ${fmtEur(offer.price)}` : "IVA incl.";
+    let priceSubText = isArchived
+      ? "Último precio visto"
+      : state.includeShipping && offer.shipping
+        ? `Base ${fmtEur(offer.price)}`
+        : "IVA incl.";
     if (isEuCard && offer.price !== null) {
       const vatPct = Math.round((offer.local_vat || 0.19) * 100);
       const vatAdj = vatBasePrice(offer);
@@ -852,22 +1075,30 @@ function renderOffers(data) {
       const vatSign = vatDiff >= 0 ? "+" : "-";
       const shipLbl = offer.requires_forwarder ? "reenviador" : "envío";
       shipText = `Web ${fmtEur(offer.price)} (IVA ${vatPct}%) · ${vatSign}${fmtEur(Math.abs(vatDiff))} ajuste IVA 21% · +${fmtEur(offer.shipping || 0)} ${shipLbl}`;
-      priceSubText = state.includeShipping ? "Total en Madrid (IVA 21% + envío)" : `IVA 21% (${fmtEur(offer.price)} en web)`;
+      priceSubText = isArchived
+        ? "Último precio en Madrid"
+        : state.includeShipping
+          ? "Total en Madrid (IVA 21% + envío)"
+          : `IVA 21% (${fmtEur(offer.price)} en web)`;
     }
 
-    const targetHint = targets
-      ? `Objetivos: 👀 ≤${Math.round(targets.good_below)}€ · 🚨 ≤${Math.round(targets.steal_below)}€`
-      : "";
+    const targetHint =
+      !isArchived && targets
+        ? `Objetivos: 👀 ≤${Math.round(targets.good_below)}€ · 🚨 ≤${Math.round(targets.steal_below)}€`
+        : "";
 
     const delBtnHtml =
-      offer.custom && !state.isCloudStatic
+      offer.custom && !state.isCloudStatic && !isArchived
         ? `<button class="btn-del-mini" data-del-id="${offer.id}" title="Eliminar este enlace">🗑️</button>`
         : "";
+
+    const rankText = trueRank ? `#${trueRank}` : "⛔";
 
     card.innerHTML = `
       <div>
         <div class="offer-title-row">
-          <span class="rank-num">#${idx + 1}</span>
+          <span class="rank-num">${rankText}</span>
+          ${favBadge}
           ${countryBadge}
           <span class="store-name">${offer.store}</span>
           ${logisticsBadge}
@@ -878,14 +1109,15 @@ function renderOffers(data) {
           ${winnerBadge}
           ${alertBadge}
         </div>
-        <div class="offer-product-name">${offer.title} ${perfBadge} ${valueHtml} ${savingsHtml}</div>
+        <div class="offer-product-name">${offer.title} ${perfBadge} ${valueHtml} ${histLowBadge} ${savingsHtml}</div>
         <div class="offer-meta">
           <span>${shipText}</span>
+          ${keepaStatsHtml}
           ${budgetHtml}
           ${dimsText}
           ${targetHint ? `<span>${targetHint}</span>` : ""}
           ${deltaHtml}
-          <span>Rev. ${fmtTime(offer.checked_at)}</span>
+          <span>${isArchived ? `Dejó de venderse: ${fmtDateFull(offer.discontinued_at || offer.checked_at)}` : `Rev. ${fmtTime(offer.checked_at)}`}</span>
         </div>
       </div>
       <div class="offer-right">
@@ -893,11 +1125,23 @@ function renderOffers(data) {
           <div class="price-main">${fmtEur(total)}</div>
           <div class="price-sub">${priceSubText}</div>
         </div>
-        <a class="btn-store" href="${offer.url}" target="_blank" rel="noopener noreferrer">Abrir ↗</a>
-        ${delBtnHtml}
+        <div class="card-action-btns">
+          <button class="btn-icon-action${isFav ? " is-fav-active" : ""}" data-fav-id="${offer.id}" type="button" title="${isFav ? "Quitar de Favoritas" : "Fijar arriba y en la gráfica (Favorita)"}">⭐</button>
+          <button class="btn-icon-action" data-chart-id="${offer.id}" type="button" title="Aislar esta gráfica en el historial Keepa">📈</button>
+          <a class="btn-store" href="${offer.url}" target="_blank" rel="noopener noreferrer">Abrir ↗</a>
+          ${delBtnHtml}
+        </div>
       </div>
     `;
 
+    const favBtn = card.querySelector("[data-fav-id]");
+    if (favBtn) {
+      favBtn.addEventListener("click", () => toggleFavorite(offer.id));
+    }
+    const chartBtn = card.querySelector("[data-chart-id]");
+    if (chartBtn) {
+      chartBtn.addEventListener("click", () => focusOfferInKeepa(offer));
+    }
     const delBtn = card.querySelector("[data-del-id]");
     if (delBtn) {
       delBtn.addEventListener("click", () => handleDeleteEntry(offer.id));
@@ -963,107 +1207,1112 @@ function renderOffers(data) {
   });
 }
 
-function renderChart(data) {
-  if (state.category === "trust") return;
-  const svg = els.chart;
+// === KEEPA INTERACTIVE CANVAS 2D ENGINE (v5.0) ===
+function focusOfferInKeepa(offer) {
+  state.keepa.mode = "offers";
+  state.keepa.soloId = offer.id;
+  state.keepa.collapsed = false;
+  if (offer.archived) state.keepa.showArchived = true;
+  state.keepa.viewX = null;
+  state.keepa.viewY = null;
+  document.querySelectorAll(".kmode-btn").forEach((b) => b.classList.toggle("active", b.dataset.kmode === "offers"));
+  if (els.keepaBody) els.keepaBody.hidden = false;
+  if (els.keepaCollapseBtn) els.keepaCollapseBtn.textContent = "▼";
+  renderChart(state.data);
+  if (els.keepaPanel) {
+    els.keepaPanel.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+  showToast(`📈 Mostrando solo: ${offer.store} — ${offer.title.slice(0, 34)}`);
+}
+
+function parsePointsForOffer(meta, rawPts) {
+  const pts = [];
+  for (const p of rawPts || []) {
+    if (!p || !p.checked_at) continue;
+    const t = Date.parse(p.checked_at);
+    if (Number.isNaN(t)) continue;
+    const price = p.price !== null && p.price !== undefined ? chartPointPrice(meta, p.price) : null;
+    pts.push({
+      t,
+      price,
+      avail: p.avail || p.availability || "in_stock",
+      source: p.source || "live",
+      checked_at: p.checked_at,
+    });
+  }
+  pts.sort((a, b) => a.t - b.t);
+  return pts;
+}
+
+function buildEnvelopeSeries(id, label, color, offerList, historyMap) {
+  const perOffer = [];
+  const allTimes = new Set();
+  for (const o of offerList) {
+    const pts = parsePointsForOffer(o, historyMap[o.id]);
+    if (!pts.length) continue;
+    perOffer.push({ meta: o, pts });
+    pts.forEach((p) => allTimes.add(p.t));
+  }
+  if (!perOffer.length) return null;
+  const sortedT = [...allTimes].sort((a, b) => a - b);
+  const envPts = [];
+  let prevP = null;
+  for (const t of sortedT) {
+    let bestP = null;
+    for (const item of perOffer) {
+      // Find latest point <= t
+      let last = null;
+      for (let i = item.pts.length - 1; i >= 0; i--) {
+        if (item.pts[i].t <= t) {
+          last = item.pts[i];
+          break;
+        }
+      }
+      if (!last || last.price === null || last.avail === "out_of_stock" || last.avail === "discontinued") continue;
+      if (bestP === null || last.price < bestP) bestP = last.price;
+    }
+    if (bestP !== null && (prevP === null || Math.abs(bestP - prevP) >= 0.01 || t === sortedT[sortedT.length - 1])) {
+      envPts.push({ t, price: bestP, avail: "in_stock", checked_at: new Date(t).toISOString() });
+      prevP = bestP;
+    }
+  }
+  if (!envPts.length) return null;
+  const prices = envPts.map((p) => p.price);
+  const latest = envPts[envPts.length - 1].price;
+  return {
+    id,
+    label,
+    shortLabel: label,
+    store: label,
+    color,
+    archived: false,
+    discontinuedAtMs: null,
+    discontinuedAtIso: "",
+    latestPrice: latest,
+    minPrice: Math.min(...prices),
+    maxPrice: Math.max(...prices),
+    avgPrice30d: Math.round((prices.reduce((a, b) => a + b, 0) / prices.length) * 100) / 100,
+    pts: envPts,
+  };
+}
+
+function buildKeepaSeries(data) {
+  const historyMap = data.history || {};
+  const mode = state.keepa.mode;
+
+  if (mode === "groups") {
+    const groups = (data.groups || []).filter((g) => g.category === state.category);
+    const activeBase = getFilteredOffers(data).filter((o) => o.price !== null);
+    const res = [];
+    groups.forEach((g, idx) => {
+      const grpOffers = activeBase.filter((o) => o.group_id === g.id);
+      const env = buildEnvelopeSeries(`grp:${g.id}`, g.short_name, seriesColorFor(g.id, idx), grpOffers, historyMap);
+      if (env) res.push(env);
+    });
+    return res;
+  }
+
+  if (mode === "es_eu") {
+    const allCat = (data.offers || []).filter(
+      (o) =>
+        o.category === state.category &&
+        o.price !== null &&
+        (state.groupFilter === "all" || o.group_id === state.groupFilter) &&
+        (state.condFilter === "all" || o.condition === state.condFilter)
+    );
+    const esOffers = allCat.filter((o) => offerRegion(o) === "ES");
+    const euOffers = allCat.filter((o) => offerRegion(o) === "EU");
+    const grpTitle = state.groupFilter !== "all" ? ` (${groupById(state.groupFilter)?.short_name || ""})` : "";
+    const res = [];
+    const esEnv = buildEnvelopeSeries("cmp:ES", `🇪🇸 Mejor en España${grpTitle}`, "#22c55e", esOffers, historyMap);
+    const euEnv = buildEnvelopeSeries("cmp:EU", `🌍 Mejor en Europa (Madrid)${grpTitle}`, "#38bdf8", euOffers, historyMap);
+    if (esEnv) res.push(esEnv);
+    if (euEnv) res.push(euEnv);
+    return res;
+  }
+
+  // Default "offers" mode: ALL matching active offers + archived offers when toggled or soloed
+  const activeOffers = getFilteredOffers(data)
+    .filter((o) => o.price !== null)
+    .sort((a, b) => {
+      const aOos = a.availability === "out_of_stock" ? 1 : 0;
+      const bOos = b.availability === "out_of_stock" ? 1 : 0;
+      if (aOos !== bOos) return aOos - bOos;
+      return compareForCategory(a, b);
+    });
+
+  const archivedOffers = getFilteredArchivedOffers(data).filter((o) => o.price !== null);
+  const includeArch = state.keepa.showArchived || archivedOffers.some((a) => a.id === state.keepa.soloId);
+
+  const combined = includeArch ? [...activeOffers, ...archivedOffers] : activeOffers;
+  const series = [];
+  combined.forEach((o, idx) => {
+    let pts = parsePointsForOffer(o, historyMap[o.id]);
+    if (!pts.length && o.price !== null && o.checked_at) {
+      const t = Date.parse(o.checked_at);
+      if (!Number.isNaN(t)) {
+        pts = [{ t, price: effectivePrice(o), avail: o.availability || "in_stock", checked_at: o.checked_at }];
+      }
+    }
+    if (!pts.length) return;
+    const numericPrices = pts.filter((p) => p.price !== null).map((p) => p.price);
+    const flagPrefix = offerRegion(o) === "EU" ? (o.country === "DE" ? "🇩🇪 " : "🇵🇹 ") : "";
+    const discIso = o.archived ? o.discontinued_at || o.checked_at || "" : "";
+    const discMs = discIso ? Date.parse(discIso) : null;
+    series.push({
+      id: o.id,
+      label: `${flagPrefix}${o.store} · ${o.title}`,
+      shortLabel: `${flagPrefix}${o.store} · ${o.title.slice(0, 26)}${o.title.length > 26 ? "…" : ""}`,
+      store: o.store,
+      title: o.title,
+      groupId: o.group_id,
+      color: seriesColorFor(o.id, idx),
+      archived: Boolean(o.archived),
+      discontinuedAtMs: discMs && !Number.isNaN(discMs) ? discMs : null,
+      discontinuedAtIso: discIso,
+      latestPrice: effectivePrice(o),
+      minPrice: numericPrices.length ? Math.min(...numericPrices) : effectivePrice(o),
+      maxPrice: numericPrices.length ? Math.max(...numericPrices) : effectivePrice(o),
+      avgPrice30d:
+        o.avg_price_30d !== null && o.avg_price_30d !== undefined
+          ? chartPointPrice(o, o.avg_price_30d)
+          : numericPrices.length
+            ? Math.round((numericPrices.reduce((a, b) => a + b, 0) / numericPrices.length) * 100) / 100
+            : null,
+      pts,
+    });
+  });
+  return series;
+}
+
+function isSeriesEnabled(s, idx) {
+  const k = state.keepa;
+  if (k.soloId) return s.id === k.soloId;
+  if (k.mode !== "offers") {
+    if (k.selectPreset === "custom") return k.enabledIds.has(s.id);
+    if (k.selectPreset === "none") return false;
+    return true;
+  }
+  if (k.selectPreset === "all") return true;
+  if (k.selectPreset === "none") return false;
+  if (k.selectPreset === "favs") return state.favorites.has(s.id);
+  if (k.selectPreset === "custom") return k.enabledIds.has(s.id);
+  // Default "top8": top 8 active + ALL favorites + archived if user explicitly toggled 👻 Retiradas
+  if (state.favorites.has(s.id)) return true;
+  if (s.archived && k.showArchived) return true;
+  return !s.archived && idx < 8;
+}
+
+function stepValueAtTime(series, tMs) {
+  const pts = series.pts;
+  if (!pts.length) return null;
+  if (tMs < pts[0].t) return null;
+  if (series.archived && series.discontinuedAtMs && tMs > series.discontinuedAtMs) {
+    const lastValid = [...pts].reverse().find((p) => p.price !== null);
+    return {
+      price: lastValid ? lastValid.price : series.latestPrice,
+      avail: "discontinued",
+      afterDiscontinued: true,
+      atT: series.discontinuedAtMs,
+    };
+  }
+  let chosen = pts[0];
+  for (let i = 0; i < pts.length; i++) {
+    if (pts[i].t <= tMs) {
+      chosen = pts[i];
+    } else {
+      break;
+    }
+  }
+  if (chosen.price === null) {
+    const fallback = [...pts].reverse().find((p) => p.t <= tMs && p.price !== null);
+    return {
+      price: fallback ? fallback.price : null,
+      avail: chosen.avail || "out_of_stock",
+      afterDiscontinued: chosen.avail === "discontinued",
+      atT: chosen.t,
+    };
+  }
+  return {
+    price: chosen.price,
+    avail: chosen.avail || "in_stock",
+    afterDiscontinued: chosen.avail === "discontinued",
+    atT: chosen.t,
+  };
+}
+
+function getKeepaGuides() {
+  if (!state.data || state.keepa.guideMode === "off") return [];
+  const guides = [];
+  if (state.category === "gpu") {
+    const ideal = state.data.pc_profile?.ideal_budget_eur || 350;
+    const maxB = state.data.pc_profile?.max_budget_eur || 400;
+    guides.push({ price: ideal, label: `🎯 Objetivo ideal ${ideal}€`, color: "#22c55e" });
+    guides.push({ price: maxB, label: `⚡ Techo máx. ${maxB}€`, color: "#f59e0b" });
+    if (state.groupFilter !== "all" && state.data.alerts?.[state.groupFilter]) {
+      const a = state.data.alerts[state.groupFilter];
+      if (a.steal_below && a.steal_below !== ideal && a.steal_below !== maxB) {
+        guides.push({ price: a.steal_below, label: `🚨 Chollo ≤${Math.round(a.steal_below)}€`, color: "#ef4444" });
+      }
+    }
+  } else if (state.category === "psu") {
+    const al = state.data.alerts || {};
+    if (state.groupFilter !== "all" && al[state.groupFilter]) {
+      guides.push({ price: al[state.groupFilter].good_below, label: `👀 Buen precio ≤${Math.round(al[state.groupFilter].good_below)}€`, color: "#38bdf8" });
+      guides.push({ price: al[state.groupFilter].steal_below, label: `🚨 Chollo ≤${Math.round(al[state.groupFilter].steal_below)}€`, color: "#ef4444" });
+    } else {
+      guides.push({ price: 95, label: "👀 Buen precio ~95€", color: "#38bdf8" });
+      guides.push({ price: 75, label: "🚨 Chollo ≤75€", color: "#ef4444" });
+    }
+  }
+  return guides;
+}
+
+function getRangeWindowMs(enabledSeries) {
+  const now = Date.now();
+  let earliest = now - 24 * 3600 * 1000;
+  let found = false;
+  for (const s of enabledSeries) {
+    if (s.pts.length) {
+      if (!found || s.pts[0].t < earliest) {
+        earliest = s.pts[0].t;
+        found = true;
+      }
+    }
+  }
+  const rangeMap = {
+    "24h": 1 * 86400000,
+    "3d": 3 * 86400000,
+    "7d": 7 * 86400000,
+    "1M": 30 * 86400000,
+    "3M": 90 * 86400000,
+    "6M": 180 * 86400000,
+    "1A": 365 * 86400000,
+  };
+  const r = state.keepa.range;
+  if (r === "all") {
+    const span = Math.max(3600 * 1000, now - earliest);
+    return [earliest - span * 0.02, now + span * 0.015];
+  }
+  const dur = rangeMap[r] || 7 * 86400000;
+  return [now - dur, now + dur * 0.015];
+}
+
+function fmtAxisDate(ms, spanMs) {
+  const d = new Date(ms);
+  if (spanMs <= 2 * 86400000) {
+    return d.toLocaleString("es-ES", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+  }
+  if (spanMs <= 20 * 86400000) {
+    return d.toLocaleString("es-ES", { day: "2-digit", month: "2-digit", hour: "2-digit" }) + "h";
+  }
+  if (spanMs <= 200 * 86400000) {
+    return d.toLocaleDateString("es-ES", { day: "2-digit", month: "short" });
+  }
+  return d.toLocaleDateString("es-ES", { month: "short", year: "2-digit" });
+}
+
+function renderKeepaLegend(allSeries) {
   const legend = els.chartLegend;
-  svg.innerHTML = "";
+  if (!legend) return;
   legend.innerHTML = "";
+  const q = (state.keepa.seriesQuery || "").trim().toLowerCase();
 
-  const visibleOffers = getFilteredOffers(data).filter((o) => o.price !== null);
-  const visibleIds = new Set(visibleOffers.map((o) => o.id));
-  const offerMap = Object.fromEntries(visibleOffers.map((o) => [o.id, o]));
+  let enabledCount = 0;
+  allSeries.forEach((s, idx) => {
+    const on = isSeriesEnabled(s, idx);
+    if (on) enabledCount += 1;
+    if (q && !s.label.toLowerCase().includes(q)) return;
 
-  const seriesEntries = Object.entries(data.history || {})
-    .filter(([id, pts]) => visibleIds.has(id) && pts.length > 0)
-    .slice(0, 8);
+    const chip = document.createElement("div");
+    const isSolo = state.keepa.soloId === s.id;
+    const isFav = state.favorites.has(s.id);
+    chip.className = `keepa-chip${on ? "" : " is-off"}${isSolo ? " is-solo" : ""}${s.archived ? " is-archived" : ""}`;
+    const priceTag = s.archived
+      ? `⛔ ${fmtTime(s.discontinuedAtIso)} · ${fmtEur(s.latestPrice)}`
+      : fmtEur(s.latestPrice);
+    chip.innerHTML = `
+      <span class="legend-dot" style="background:${s.color}"></span>
+      <span>${isFav ? "⭐ " : ""}${s.shortLabel}</span>
+      <span class="keepa-chip-price">${priceTag}</span>
+      <button class="keepa-solo-btn" type="button" title="Aislar: ver solo esta gráfica">🎯</button>
+    `;
 
-  if (!seriesEntries.length) {
-    svg.innerHTML = `<text x="280" y="128" text-anchor="middle" fill="#93a0b8" font-size="13">Aún no hay historial para este filtro</text>`;
+    chip.addEventListener("click", (ev) => {
+      if (ev.target.closest(".keepa-solo-btn")) return;
+      if (state.keepa.soloId) {
+        state.keepa.soloId = null;
+        state.keepa.selectPreset = "custom";
+        state.keepa.enabledIds = new Set([s.id]);
+      } else {
+        if (state.keepa.selectPreset !== "custom") {
+          const cur = new Set();
+          allSeries.forEach((x, i) => { if (isSeriesEnabled(x, i)) cur.add(x.id); });
+          state.keepa.enabledIds = cur;
+          state.keepa.selectPreset = "custom";
+        }
+        if (state.keepa.enabledIds.has(s.id)) {
+          state.keepa.enabledIds.delete(s.id);
+        } else {
+          state.keepa.enabledIds.add(s.id);
+        }
+      }
+      state.keepa.viewY = null;
+      renderKeepaLegend(allSeries);
+      drawKeepaCanvas();
+    });
+
+    chip.addEventListener("dblclick", () => {
+      state.keepa.soloId = state.keepa.soloId === s.id ? null : s.id;
+      state.keepa.viewY = null;
+      renderKeepaLegend(allSeries);
+      drawKeepaCanvas();
+    });
+
+    const soloBtn = chip.querySelector(".keepa-solo-btn");
+    if (soloBtn) {
+      soloBtn.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        state.keepa.soloId = state.keepa.soloId === s.id ? null : s.id;
+        state.keepa.viewY = null;
+        renderKeepaLegend(allSeries);
+        drawKeepaCanvas();
+      });
+    }
+
+    chip.addEventListener("mouseenter", () => {
+      state.keepa.hoverId = s.id;
+      drawKeepaCanvas();
+    });
+    chip.addEventListener("mouseleave", () => {
+      if (state.keepa.hoverId === s.id) {
+        state.keepa.hoverId = null;
+        drawKeepaCanvas();
+      }
+    });
+
+    legend.appendChild(chip);
+  });
+
+  if (els.keepaActiveBadge) {
+    els.keepaActiveBadge.textContent = state.keepa.soloId
+      ? `🎯 Aislada (1/${allSeries.length})`
+      : `${enabledCount}/${allSeries.length} visibles`;
+  }
+}
+
+function drawKeepaCanvas() {
+  const canvas = els.chartCanvas;
+  const wrap = els.chartWrap;
+  if (!canvas || !wrap || state.keepa.collapsed || state.category === "trust") return;
+
+  const rect = wrap.getBoundingClientRect();
+  const W = Math.max(300, Math.floor(rect.width));
+  const H = Math.max(220, Math.floor(rect.height));
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) {
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+  }
+  const ctx = canvas.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+
+  const allSeries = state.keepa.cachedSeries || [];
+  const enabledSeries = allSeries.filter((s, idx) => isSeriesEnabled(s, idx));
+
+  const pad = { top: 20, right: 20, bottom: 34, left: 66 };
+  const plotW = Math.max(60, W - pad.left - pad.right);
+  const plotH = Math.max(60, H - pad.top - pad.bottom);
+
+  if (!enabledSeries.length) {
+    ctx.fillStyle = "#93a0b8";
+    ctx.font = "600 13px Inter, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(
+      allSeries.length ? "Selecciona una o más ofertas abajo para ver su historial" : "Aún no hay historial registrado para este filtro",
+      W / 2,
+      H / 2
+    );
+    if (els.chartTooltip) els.chartTooltip.hidden = true;
     return;
   }
 
-  const allPts = seriesEntries.flatMap(([, pts]) => pts);
-  const allPrices = allPts.map((p) => p.price);
-  const minP = Math.floor(Math.min(...allPrices) - 10);
-  const maxP = Math.ceil(Math.max(...allPrices) + 10);
-  const spanP = Math.max(15, maxP - minP);
+  const [autoMinT, autoMaxT] = getRangeWindowMs(enabledSeries);
+  const minT = state.keepa.viewX ? state.keepa.viewX[0] : autoMinT;
+  const maxT = state.keepa.viewX ? state.keepa.viewX[1] : autoMaxT;
+  const spanT = Math.max(60000, maxT - minT);
 
-  const W = 560;
-  const H = 250;
-  const pad = { top: 18, right: 20, bottom: 28, left: 56 };
-  const plotW = W - pad.left - pad.right;
-  const plotH = H - pad.top - pad.bottom;
-
-  for (let i = 0; i <= 4; i++) {
-    const ratio = i / 4;
-    const y = pad.top + ratio * plotH;
-    const val = maxP - ratio * spanP;
-    const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
-    line.setAttribute("x1", pad.left);
-    line.setAttribute("x2", W - pad.right);
-    line.setAttribute("y1", y);
-    line.setAttribute("y2", y);
-    line.setAttribute("stroke", "rgba(255,255,255,0.08)");
-    svg.appendChild(line);
-
-    const lbl = document.createElementNS("http://www.w3.org/2000/svg", "text");
-    lbl.setAttribute("x", pad.left - 8);
-    lbl.setAttribute("y", y + 4);
-    lbl.setAttribute("text-anchor", "end");
-    lbl.setAttribute("fill", "#93a0b8");
-    lbl.setAttribute("font-size", "10");
-    lbl.textContent = `${Math.round(val)}€`;
-    svg.appendChild(lbl);
+  // Compute auto Y range from ONLY enabled series inside [minT, maxT]
+  let rawMinY = Infinity;
+  let rawMaxY = -Infinity;
+  for (const s of enabledSeries) {
+    const startVal = stepValueAtTime(s, minT);
+    if (startVal && startVal.price !== null) {
+      rawMinY = Math.min(rawMinY, startVal.price);
+      rawMaxY = Math.max(rawMaxY, startVal.price);
+    }
+    for (const p of s.pts) {
+      if (p.price === null) continue;
+      if (p.t >= minT && p.t <= maxT) {
+        rawMinY = Math.min(rawMinY, p.price);
+        rawMaxY = Math.max(rawMaxY, p.price);
+      }
+    }
+    if (!Number.isFinite(rawMinY) && s.latestPrice !== null) {
+      rawMinY = Math.min(rawMinY, s.latestPrice);
+      rawMaxY = Math.max(rawMaxY, s.latestPrice);
+    }
+  }
+  if (!Number.isFinite(rawMinY) || !Number.isFinite(rawMaxY)) {
+    rawMinY = 0;
+    rawMaxY = 1000;
   }
 
-  seriesEntries.forEach(([storeId, pts]) => {
-    const meta = offerMap[storeId];
-    if (!meta) return;
-    const color = meta.accent || "#38bdf8";
-
-    const coords = pts.map((pt, idx) => {
-      const x = pts.length === 1 ? pad.left + plotW / 2 : pad.left + (idx / (pts.length - 1)) * plotW;
-      const y = pad.top + ((maxP - pt.price) / spanP) * plotH;
-      return { x, y, pt };
+  const guides = getKeepaGuides();
+  if (state.keepa.guideMode === "fit") {
+    guides.forEach((g) => {
+      rawMinY = Math.min(rawMinY, g.price);
+      rawMaxY = Math.max(rawMaxY, g.price);
     });
+  }
 
-    if (coords.length > 1) {
-      const d = coords.map((c, idx) => `${idx === 0 ? "M" : "L"} ${c.x.toFixed(1)} ${c.y.toFixed(1)}`).join(" ");
-      const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
-      path.setAttribute("d", d);
-      path.setAttribute("fill", "none");
-      path.setAttribute("stroke", color);
-      path.setAttribute("stroke-width", "2.3");
-      path.setAttribute("stroke-linecap", "round");
-      svg.appendChild(path);
+  const yMargin = Math.max(8, (rawMaxY - rawMinY) * 0.08);
+  const autoMinY = Math.max(0, Math.floor(rawMinY - yMargin));
+  const autoMaxY = Math.ceil(rawMaxY + yMargin);
+
+  const minY = state.keepa.viewY ? state.keepa.viewY[0] : autoMinY;
+  const maxY = state.keepa.viewY ? state.keepa.viewY[1] : autoMaxY;
+  const spanY = Math.max(5, maxY - minY);
+
+  const xOf = (t) => pad.left + ((t - minT) / spanT) * plotW;
+  const yOf = (p) => pad.top + ((maxY - p) / spanY) * plotH;
+  const tOf = (x) => minT + ((x - pad.left) / plotW) * spanT;
+  const pOf = (y) => maxY - ((y - pad.top) / plotH) * spanY;
+
+  state.keepa.lastLayout = { W, H, pad, plotW, plotH, minT, maxT, minY, maxY, xOf, yOf, tOf, pOf, enabledSeries };
+  if (els.keepaResetBtn) els.keepaResetBtn.hidden = !(state.keepa.viewX || state.keepa.viewY);
+
+  // Subtle background bands & Y grid
+  const yTicks = 6;
+  ctx.font = "500 11px 'JetBrains Mono', monospace";
+  for (let i = 0; i <= yTicks; i++) {
+    const ratio = i / yTicks;
+    const y = pad.top + ratio * plotH;
+    const val = maxY - ratio * spanY;
+    ctx.strokeStyle = "rgba(255,255,255,0.065)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(pad.left, y);
+    ctx.lineTo(W - pad.right, y);
+    ctx.stroke();
+
+    ctx.fillStyle = "#93a0b8";
+    ctx.textAlign = "right";
+    ctx.fillText(`${Math.round(val)}€`, pad.left - 8, y + 4);
+  }
+
+  // X grid & real-time date labels
+  const xTicks = Math.max(4, Math.min(8, Math.floor(plotW / 115)));
+  for (let i = 0; i <= xTicks; i++) {
+    const ratio = i / xTicks;
+    const t = minT + ratio * spanT;
+    const x = pad.left + ratio * plotW;
+    ctx.strokeStyle = "rgba(255,255,255,0.045)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(x, pad.top);
+    ctx.lineTo(x, pad.top + plotH);
+    ctx.stroke();
+
+    ctx.fillStyle = "#93a0b8";
+    ctx.textAlign = i === 0 ? "left" : i === xTicks ? "right" : "center";
+    ctx.fillText(fmtAxisDate(t, spanT), x, pad.top + plotH + 18);
+  }
+
+  // Clip plot area for guide lines & series
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(pad.left, pad.top, plotW, plotH);
+  ctx.clip();
+
+  // Horizontal budget / alert guide lines
+  const offscreenGuidesBelow = [];
+  for (const g of guides) {
+    if (g.price < minY) {
+      offscreenGuidesBelow.push(g);
+      continue;
+    }
+    if (g.price > maxY) continue;
+    const gy = yOf(g.price);
+    ctx.save();
+    ctx.strokeStyle = g.color;
+    ctx.globalAlpha = 0.65;
+    ctx.lineWidth = 1.3;
+    ctx.setLineDash([6, 5]);
+    ctx.beginPath();
+    ctx.moveTo(pad.left, gy);
+    ctx.lineTo(pad.left + plotW, gy);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = g.color;
+    ctx.font = "600 10.5px Inter, sans-serif";
+    ctx.textAlign = "left";
+    ctx.fillText(g.label, pad.left + 8, gy - 5);
+    ctx.restore();
+  }
+
+  const nowMs = Date.now();
+  const hoverId = state.keepa.hoverId;
+
+  // Draw each enabled Keepa step-line
+  for (const s of enabledSeries) {
+    const isSpot = hoverId ? hoverId === s.id : false;
+    const alpha = hoverId ? (isSpot ? 1.0 : 0.16) : s.archived ? 0.62 : 0.92;
+    const lineW = isSpot || state.keepa.soloId === s.id ? 3.2 : 2.0;
+
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.strokeStyle = s.color;
+    ctx.lineWidth = lineW;
+    ctx.lineJoin = "round";
+    if (s.archived) ctx.setLineDash([5, 4]);
+
+    const pts = s.pts;
+    const changeMarkers = [];
+    let started = false;
+    let prevX = null;
+    let prevY = null;
+    let prevPrice = null;
+
+    // Seed line from left viewport edge if series started before minT
+    if (pts[0].t < minT) {
+      const startSt = stepValueAtTime(s, minT);
+      if (startSt && startSt.price !== null && !startSt.afterDiscontinued) {
+        prevX = xOf(minT);
+        prevY = yOf(startSt.price);
+        prevPrice = startSt.price;
+        ctx.beginPath();
+        ctx.moveTo(prevX, prevY);
+        started = true;
+      }
     }
 
-    coords.forEach(({ x, y, pt }) => {
-      const dot = document.createElementNS("http://www.w3.org/2000/svg", "circle");
-      dot.setAttribute("cx", x);
-      dot.setAttribute("cy", y);
-      dot.setAttribute("r", "4.2");
-      dot.setAttribute("fill", color);
-      dot.setAttribute("stroke", "#07090e");
-      dot.setAttribute("stroke-width", "1.5");
-      dot.style.cursor = "pointer";
-      dot.addEventListener("mouseenter", () => {
-        els.chartTooltip.hidden = false;
-        els.chartTooltip.innerHTML = `<strong>${meta.store}</strong> · ${meta.title.slice(0, 32)}<br/>${fmtEur(pt.price)} · ${fmtTime(pt.checked_at)}`;
-        els.chartTooltip.style.left = `${Math.min(68, (x / W) * 100)}%`;
-        els.chartTooltip.style.top = `${Math.max(6, (y / H) * 100 - 18)}%`;
-      });
-      dot.addEventListener("mouseleave", () => {
-        els.chartTooltip.hidden = true;
-      });
-      svg.appendChild(dot);
-    });
+    for (let i = 0; i < pts.length; i++) {
+      const pt = pts[i];
+      if (pt.t < minT) continue;
+      if (pt.t > maxT) break;
+      if (pt.price === null) continue;
+      const cx = xOf(pt.t);
+      const cy = yOf(pt.price);
 
-    const leg = document.createElement("span");
-    leg.className = "legend-item";
-    leg.innerHTML = `<span class="legend-dot" style="background:${color}"></span>${meta.store} · ${meta.title.slice(0, 22)}…`;
-    legend.appendChild(leg);
+      if (!started) {
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        started = true;
+        changeMarkers.push({ x: cx, y: cy });
+      } else {
+        // Keepa step-after: horizontal to new timestamp, then vertical jump
+        ctx.lineTo(cx, prevY);
+        if (prevPrice !== null && Math.abs(pt.price - prevPrice) >= 0.01) {
+          ctx.lineTo(cx, cy);
+          changeMarkers.push({ x: cx, y: cy });
+        }
+      }
+      prevX = cx;
+      prevY = cy;
+      prevPrice = pt.price;
+    }
+
+    // Extend active line horizontally to min(now, maxT); stop archived right at discontinuedAtMs
+    if (started && prevY !== null) {
+      const endT = s.archived && s.discontinuedAtMs ? Math.min(s.discontinuedAtMs, maxT) : Math.min(nowMs, maxT);
+      const endX = xOf(endT);
+      if (endX > prevX) {
+        ctx.lineTo(endX, prevY);
+        prevX = endX;
+      }
+      ctx.stroke();
+
+      // Subtle markers ONLY on real price changes + endpoint (zero 20-min bead clutter!)
+      ctx.setLineDash([]);
+      for (const m of changeMarkers) {
+        ctx.beginPath();
+        ctx.arc(m.x, m.y, isSpot ? 3.5 : 2.6, 0, Math.PI * 2);
+        ctx.fillStyle = s.color;
+        ctx.fill();
+      }
+
+      if (s.archived && s.discontinuedAtMs && s.discontinuedAtMs >= minT && s.discontinuedAtMs <= maxT) {
+        // Distinct red/amber stop cross marker at exact discontinuation date
+        const ex = xOf(s.discontinuedAtMs);
+        ctx.strokeStyle = "#ef4444";
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(ex - 4.5, prevY - 4.5);
+        ctx.lineTo(ex + 4.5, prevY + 4.5);
+        ctx.moveTo(ex + 4.5, prevY - 4.5);
+        ctx.lineTo(ex - 4.5, prevY + 4.5);
+        ctx.stroke();
+      } else if (prevX !== null) {
+        ctx.beginPath();
+        ctx.arc(prevX, prevY, isSpot ? 4.2 : 3.2, 0, Math.PI * 2);
+        ctx.fillStyle = s.color;
+        ctx.fill();
+        ctx.strokeStyle = "#070a11";
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+
+  // Subtle notice at bottom-left when guide lines (350€/400€) sit below the auto-fitted Y window
+  if (offscreenGuidesBelow.length && state.keepa.guideMode === "smart" && !state.keepa.viewY) {
+    const txt = `▼ ${offscreenGuidesBelow.map((g) => g.label.split(" ")[0] + " " + Math.round(g.price) + "€").join(" · ")} más abajo (pulsa 🎯 Guías para encuadrar)`;
+    ctx.save();
+    ctx.font = "600 10.5px Inter, sans-serif";
+    const tw = ctx.measureText(txt).width + 14;
+    ctx.fillStyle = "rgba(15, 23, 42, 0.86)";
+    ctx.strokeStyle = "rgba(34, 197, 94, 0.4)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.roundRect(pad.left + 8, pad.top + plotH - 24, tw, 19, 6);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#86efac";
+    ctx.textAlign = "left";
+    ctx.fillText(txt, pad.left + 15, pad.top + plotH - 11);
+    ctx.restore();
+  }
+
+  // Box-zoom selection overlay
+  if (state.keepa.drag?.mode === "box") {
+    const d = state.keepa.drag;
+    const rx = Math.min(d.x0, d.x1);
+    const ry = Math.min(d.y0, d.y1);
+    const rw = Math.abs(d.x1 - d.x0);
+    const rh = Math.abs(d.y1 - d.y0);
+    ctx.fillStyle = "rgba(56, 189, 248, 0.16)";
+    ctx.strokeStyle = "#38bdf8";
+    ctx.lineWidth = 1.4;
+    ctx.fillRect(rx, ry, rw, rh);
+    ctx.strokeRect(rx, ry, rw, rh);
+  }
+
+  ctx.restore(); // end plot clip
+
+  // Crosshair & Floating Keepa Multi-Series Inspector
+  const mouse = state.keepa.mouse;
+  if (
+    mouse &&
+    !state.keepa.drag &&
+    mouse.x >= pad.left &&
+    mouse.x <= pad.left + plotW &&
+    mouse.y >= pad.top &&
+    mouse.y <= pad.top + plotH
+  ) {
+    const curT = tOf(mouse.x);
+    const curP = pOf(mouse.y);
+
+    ctx.save();
+    ctx.strokeStyle = "rgba(148, 163, 184, 0.45)";
+    ctx.lineWidth = 1;
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath();
+    ctx.moveTo(mouse.x, pad.top);
+    ctx.lineTo(mouse.x, pad.top + plotH);
+    ctx.moveTo(pad.left, mouse.y);
+    ctx.lineTo(pad.left + plotW, mouse.y);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Y-axis euro badge
+    ctx.fillStyle = "#1e293b";
+    ctx.fillRect(2, mouse.y - 10, pad.left - 6, 20);
+    ctx.fillStyle = "#f8fafc";
+    ctx.font = "700 10.5px 'JetBrains Mono', monospace";
+    ctx.textAlign = "right";
+    ctx.fillText(`${Math.round(curP)}€`, pad.left - 8, mouse.y + 4);
+
+    // X-axis date badge
+    const xLbl = fmtDateFull(curT).slice(0, 16);
+    const xLw = ctx.measureText(xLbl).width + 12;
+    const xBx = Math.max(pad.left, Math.min(W - pad.right - xLw, mouse.x - xLw / 2));
+    ctx.fillStyle = "#1e293b";
+    ctx.fillRect(xBx, pad.top + plotH + 4, xLw, 20);
+    ctx.fillStyle = "#38bdf8";
+    ctx.textAlign = "center";
+    ctx.fillText(xLbl, xBx + xLw / 2, pad.top + plotH + 18);
+
+    // Evaluate all enabled series at curT & find nearest series to cursor Y
+    const rows = [];
+    for (const s of enabledSeries) {
+      const st = stepValueAtTime(s, curT);
+      if (!st || st.price === null) continue;
+      const sy = yOf(st.price);
+      rows.push({ s, st, sy, dist: Math.abs(sy - mouse.y) });
+    }
+    rows.sort((a, b) => a.dist - b.dist);
+
+    if (rows.length) {
+      const nearest = rows[0];
+      // Highlight dot on nearest series
+      ctx.beginPath();
+      ctx.arc(mouse.x, nearest.sy, 5.2, 0, Math.PI * 2);
+      ctx.fillStyle = nearest.s.color;
+      ctx.fill();
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      if (els.chartTooltip) {
+        const ns = nearest.s;
+        const nst = nearest.st;
+        const discBanner =
+          ns.archived && ns.discontinuedAtIso
+            ? `<div class="kt-disc-banner">⛔ Dejó de estar disponible: ${fmtDateFull(ns.discontinuedAtIso)}</div>`
+            : nst.avail === "out_of_stock"
+              ? `<div class="kt-disc-banner">⚠️ Sin stock en este punto</div>`
+              : "";
+        const statsParts = [];
+        if (ns.minPrice !== null) statsParts.push(`Mín ${fmtEur(ns.minPrice)}`);
+        if (ns.avgPrice30d !== null) statsParts.push(`Media ${fmtEur(ns.avgPrice30d)}`);
+        if (ns.maxPrice !== null) statsParts.push(`Máx ${fmtEur(ns.maxPrice)}`);
+
+        const othersHtml = rows
+          .slice(1, 6)
+          .sort((a, b) => a.st.price - b.st.price)
+          .map(
+            (r) => `
+            <div class="kt-row">
+              <span class="kt-row-left"><span class="legend-dot" style="background:${r.s.color}"></span>${r.s.shortLabel}</span>
+              <span class="kt-row-price">${r.st.afterDiscontinued ? "⛔ " : ""}${fmtEur(r.st.price)}</span>
+            </div>`
+          )
+          .join("");
+
+        els.chartTooltip.innerHTML = `
+          <div class="kt-time">🕒 ${fmtDateFull(curT)}</div>
+          <div class="kt-focus" style="border-left-color:${ns.color}">
+            <div class="kt-focus-head">
+              <span>${ns.store}</span>
+              <span>${fmtEur(nst.price)}</span>
+            </div>
+            <div class="kt-focus-title">${ns.title || ns.label}</div>
+            <div class="kt-focus-stats">${statsParts.join(" · ")}</div>
+            ${discBanner}
+          </div>
+          ${othersHtml ? `<div class="kt-others">${othersHtml}</div>` : ""}
+        `;
+        els.chartTooltip.hidden = false;
+        const tipW = els.chartTooltip.offsetWidth || 270;
+        const tipH = els.chartTooltip.offsetHeight || 130;
+        const leftPx = mouse.x + 16 + tipW > W ? Math.max(8, mouse.x - tipW - 16) : mouse.x + 16;
+        const topPx = Math.max(8, Math.min(H - tipH - 8, mouse.y - tipH / 2));
+        els.chartTooltip.style.left = `${leftPx}px`;
+        els.chartTooltip.style.top = `${topPx}px`;
+      }
+    } else if (els.chartTooltip) {
+      els.chartTooltip.hidden = true;
+    }
+    ctx.restore();
+  } else if (els.chartTooltip) {
+    els.chartTooltip.hidden = true;
+  }
+}
+
+function renderChart(data) {
+  if (!data || state.category === "trust") return;
+  const archivedFiltered = getFilteredArchivedOffers(data);
+  if (els.keepaArchivedCount) els.keepaArchivedCount.textContent = String(archivedFiltered.length);
+  if (els.keepaArchivedBtn) els.keepaArchivedBtn.classList.toggle("active", state.keepa.showArchived);
+
+  // Update guide button label cleanly
+  if (els.keepaGuidesBtn) {
+    const gm = state.keepa.guideMode;
+    els.keepaGuidesBtn.classList.toggle("active", gm !== "off");
+    els.keepaGuidesBtn.textContent = gm === "fit" ? "🎯 Guías (Escala)" : gm === "smart" ? "🎯 Guías" : "🎯 Guías (Off)";
+  }
+
+  // Hide 🇪🇸 vs 🌍 button when viewing PSUs (Spain-only)
+  const esEuBtn = els.keepaModeSeg?.querySelector('[data-kmode="es_eu"]');
+  if (esEuBtn) {
+    esEuBtn.hidden = state.category !== "gpu";
+    if (state.category !== "gpu" && state.keepa.mode === "es_eu") {
+      state.keepa.mode = "offers";
+      document.querySelectorAll(".kmode-btn").forEach((b) => b.classList.toggle("active", b.dataset.kmode === "offers"));
+    }
+  }
+
+  const allSeries = buildKeepaSeries(data);
+  state.keepa.cachedSeries = allSeries;
+
+  // Validate soloId still exists in current series
+  if (state.keepa.soloId && !allSeries.some((s) => s.id === state.keepa.soloId)) {
+    state.keepa.soloId = null;
+  }
+
+  if (els.keepaSubtitle) {
+    const priceLbl = state.region === "EU"
+      ? (state.includeShipping ? "Precio real puesto en Madrid (IVA 21% + envío)" : "Precio ajustado a IVA 21% sin envío")
+      : (state.includeShipping ? "Precio con envío a Madrid" : "Precio base en web");
+    els.keepaSubtitle.textContent = `${priceLbl} · Escalón real Keepa sin puntos innecesarios`;
+  }
+
+  renderKeepaLegend(allSeries);
+  drawKeepaCanvas();
+}
+
+function initKeepaInteractions() {
+  const canvas = els.chartCanvas;
+  const wrap = els.chartWrap;
+  if (!canvas || !wrap) return;
+
+  if (typeof ResizeObserver !== "undefined") {
+    new ResizeObserver(() => drawKeepaCanvas()).observe(wrap);
+  }
+
+  const getLocalPos = (ev) => {
+    const r = canvas.getBoundingClientRect();
+    return { x: ev.clientX - r.left, y: ev.clientY - r.top };
+  };
+
+  canvas.addEventListener("wheel", (ev) => {
+    const lay = state.keepa.lastLayout;
+    if (!lay) return;
+    ev.preventDefault();
+    const pos = getLocalPos(ev);
+    const factor = ev.deltaY < 0 ? 0.82 : 1.22;
+
+    const zoomYOnly = ev.shiftKey || pos.x < lay.pad.left;
+    const zoomXOnly = !zoomYOnly && pos.y > lay.pad.top + lay.plotH;
+
+    if (!zoomYOnly) {
+      const curT = lay.tOf(Math.max(lay.pad.left, Math.min(lay.pad.left + lay.plotW, pos.x)));
+      const newSpanT = Math.max(15 * 60 * 1000, Math.min(5 * 365 * 86400000, (lay.maxT - lay.minT) * factor));
+      const ratioX = Math.max(0, Math.min(1, (curT - lay.minT) / Math.max(1, lay.maxT - lay.minT)));
+      state.keepa.viewX = [curT - ratioX * newSpanT, curT + (1 - ratioX) * newSpanT];
+    }
+    if (!zoomXOnly) {
+      const curP = lay.pOf(Math.max(lay.pad.top, Math.min(lay.pad.top + lay.plotH, pos.y)));
+      const newSpanY = Math.max(8, Math.min(4000, (lay.maxY - lay.minY) * factor));
+      const ratioY = Math.max(0, Math.min(1, (lay.maxY - curP) / Math.max(1, lay.maxY - lay.minY)));
+      const nMax = curP + ratioY * newSpanY;
+      const nMin = Math.max(0, nMax - newSpanY);
+      state.keepa.viewY = [nMin, nMin + newSpanY];
+    }
+    drawKeepaCanvas();
+  }, { passive: false });
+
+  canvas.addEventListener("mousedown", (ev) => {
+    if (ev.button !== 0) return;
+    const lay = state.keepa.lastLayout;
+    if (!lay) return;
+    const pos = getLocalPos(ev);
+    if (state.keepa.boxZoomMode || ev.altKey) {
+      state.keepa.drag = { mode: "box", x0: pos.x, y0: pos.y, x1: pos.x, y1: pos.y };
+    } else {
+      state.keepa.drag = {
+        mode: "pan",
+        startX: pos.x,
+        startY: pos.y,
+        origX: [lay.minT, lay.maxT],
+        origY: [lay.minY, lay.maxY],
+      };
+    }
+    if (els.chartTooltip) els.chartTooltip.hidden = true;
+  });
+
+  window.addEventListener("mousemove", (ev) => {
+    const pos = getLocalPos(ev);
+    const drag = state.keepa.drag;
+    if (drag) {
+      const lay = state.keepa.lastLayout;
+      if (!lay) return;
+      if (drag.mode === "box") {
+        drag.x1 = pos.x;
+        drag.y1 = pos.y;
+      } else if (drag.mode === "pan") {
+        const dx = pos.x - drag.startX;
+        const dy = pos.y - drag.startY;
+        const spanT = drag.origX[1] - drag.origX[0];
+        const spanY = drag.origY[1] - drag.origY[0];
+        const dt = -(dx / lay.plotW) * spanT;
+        const dp = (dy / lay.plotH) * spanY;
+        state.keepa.viewX = [drag.origX[0] + dt, drag.origX[1] + dt];
+        const nMinY = Math.max(0, drag.origY[0] + dp);
+        state.keepa.viewY = [nMinY, nMinY + spanY];
+      }
+      drawKeepaCanvas();
+      return;
+    }
+    const r = canvas.getBoundingClientRect();
+    if (ev.clientX >= r.left && ev.clientX <= r.right && ev.clientY >= r.top && ev.clientY <= r.bottom) {
+      state.keepa.mouse = pos;
+      drawKeepaCanvas();
+    } else if (state.keepa.mouse) {
+      state.keepa.mouse = null;
+      drawKeepaCanvas();
+    }
+  });
+
+  window.addEventListener("mouseup", () => {
+    const drag = state.keepa.drag;
+    if (!drag) return;
+    if (drag.mode === "box" && state.keepa.lastLayout) {
+      const lay = state.keepa.lastLayout;
+      if (Math.abs(drag.x1 - drag.x0) > 12 && Math.abs(drag.y1 - drag.y0) > 12) {
+        const tA = lay.tOf(Math.min(drag.x0, drag.x1));
+        const tB = lay.tOf(Math.max(drag.x0, drag.x1));
+        const pHigh = lay.pOf(Math.min(drag.y0, drag.y1));
+        const pLow = Math.max(0, lay.pOf(Math.max(drag.y0, drag.y1)));
+        state.keepa.viewX = [tA, Math.max(tA + 60000, tB)];
+        state.keepa.viewY = [pLow, Math.max(pLow + 5, pHigh)];
+      }
+      state.keepa.boxZoomMode = false;
+      els.keepaBoxZoomBtn?.classList.remove("active");
+      els.chartWrap?.classList.remove("is-boxzoom");
+    }
+    state.keepa.drag = null;
+    drawKeepaCanvas();
+  });
+
+  canvas.addEventListener("dblclick", () => {
+    state.keepa.viewX = null;
+    state.keepa.viewY = null;
+    drawKeepaCanvas();
+  });
+
+  // Toolbar controls
+  document.querySelectorAll(".kmode-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".kmode-btn").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      state.keepa.mode = btn.dataset.kmode || "offers";
+      state.keepa.soloId = null;
+      state.keepa.selectPreset = "top8";
+      state.keepa.viewX = null;
+      state.keepa.viewY = null;
+      renderChart(state.data);
+    });
+  });
+
+  document.querySelectorAll(".krange-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".krange-btn").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      state.keepa.range = btn.dataset.krange || "all";
+      state.keepa.viewX = null;
+      state.keepa.viewY = null;
+      drawKeepaCanvas();
+    });
+  });
+
+  els.keepaBoxZoomBtn?.addEventListener("click", () => {
+    state.keepa.boxZoomMode = !state.keepa.boxZoomMode;
+    els.keepaBoxZoomBtn.classList.toggle("active", state.keepa.boxZoomMode);
+    els.chartWrap?.classList.toggle("is-boxzoom", state.keepa.boxZoomMode);
+    if (state.keepa.boxZoomMode) showToast("🔍 Arrastra un recuadro sobre la gráfica para ampliar esa franja");
+  });
+
+  els.keepaGuidesBtn?.addEventListener("click", () => {
+    const order = ["smart", "fit", "off"];
+    const next = order[(order.indexOf(state.keepa.guideMode) + 1) % order.length];
+    state.keepa.guideMode = next;
+    state.keepa.viewY = null;
+    renderChart(state.data);
+  });
+
+  els.keepaArchivedBtn?.addEventListener("click", () => {
+    state.keepa.showArchived = !state.keepa.showArchived;
+    state.keepa.viewY = null;
+    renderChart(state.data);
+  });
+
+  els.keepaResetBtn?.addEventListener("click", () => {
+    state.keepa.viewX = null;
+    state.keepa.viewY = null;
+    drawKeepaCanvas();
+  });
+
+  els.keepaExpandBtn?.addEventListener("click", () => {
+    state.keepa.expanded = !state.keepa.expanded;
+    els.keepaPanel?.classList.toggle("is-expanded", state.keepa.expanded);
+    els.keepaExpandBtn.textContent = state.keepa.expanded ? "✕ Contraer" : "⛶ Ampliar";
+    if (state.keepa.expanded && state.keepa.collapsed) {
+      state.keepa.collapsed = false;
+      if (els.keepaBody) els.keepaBody.hidden = false;
+    }
+    setTimeout(() => drawKeepaCanvas(), 30);
+  });
+
+  els.keepaCollapseBtn?.addEventListener("click", () => {
+    state.keepa.collapsed = !state.keepa.collapsed;
+    if (els.keepaBody) els.keepaBody.hidden = state.keepa.collapsed;
+    els.keepaCollapseBtn.textContent = state.keepa.collapsed ? "▶" : "▼";
+    if (!state.keepa.collapsed) setTimeout(() => drawKeepaCanvas(), 30);
+  });
+
+  window.addEventListener("keydown", (ev) => {
+    if (ev.key === "Escape" && state.keepa.expanded) {
+      state.keepa.expanded = false;
+      els.keepaPanel?.classList.remove("is-expanded");
+      if (els.keepaExpandBtn) els.keepaExpandBtn.textContent = "⛶ Ampliar";
+      setTimeout(() => drawKeepaCanvas(), 30);
+    }
+  });
+
+  els.keepaSeriesSearch?.addEventListener("input", (ev) => {
+    state.keepa.seriesQuery = ev.target.value || "";
+    renderKeepaLegend(state.keepa.cachedSeries || []);
+  });
+
+  els.keepaSelTop?.addEventListener("click", () => {
+    state.keepa.soloId = null;
+    state.keepa.selectPreset = "top8";
+    state.keepa.viewY = null;
+    renderKeepaLegend(state.keepa.cachedSeries || []);
+    drawKeepaCanvas();
+  });
+  els.keepaSelAll?.addEventListener("click", () => {
+    state.keepa.soloId = null;
+    state.keepa.selectPreset = "all";
+    state.keepa.viewY = null;
+    renderKeepaLegend(state.keepa.cachedSeries || []);
+    drawKeepaCanvas();
+  });
+  els.keepaSelNone?.addEventListener("click", () => {
+    state.keepa.soloId = null;
+    state.keepa.selectPreset = "none";
+    state.keepa.viewY = null;
+    renderKeepaLegend(state.keepa.cachedSeries || []);
+    drawKeepaCanvas();
+  });
+  els.keepaSelFavs?.addEventListener("click", () => {
+    state.keepa.soloId = null;
+    state.keepa.selectPreset = "favs";
+    state.keepa.viewY = null;
+    renderKeepaLegend(state.keepa.cachedSeries || []);
+    drawKeepaCanvas();
+  });
+
+  // Offer List Search / Store / Favorites / Archived controls
+  els.offersSearchInput?.addEventListener("input", (ev) => {
+    state.searchQuery = ev.target.value || "";
+    if (state.data) renderOffers(state.data);
+  });
+  els.offersStoreSelect?.addEventListener("change", (ev) => {
+    state.storeFilter = ev.target.value || "all";
+    if (state.data) renderOffers(state.data);
+  });
+  els.offersFavOnlyBtn?.addEventListener("click", () => {
+    state.favOnly = !state.favOnly;
+    if (state.data) renderOffers(state.data);
+  });
+  els.offersArchivedBtn?.addEventListener("click", () => {
+    state.showArchivedCards = !state.showArchivedCards;
+    if (state.data) renderOffers(state.data);
   });
 }
 
@@ -1420,6 +2669,9 @@ document.querySelectorAll(".cat-tab").forEach((tab) => {
     tab.classList.add("active");
     state.category = tab.dataset.category;
     state.groupFilter = "all";
+    state.keepa.viewX = null;
+    state.keepa.viewY = null;
+    state.keepa.soloId = null;
     renderAll(false);
   });
 });
@@ -1429,6 +2681,7 @@ document.querySelectorAll(".seg-btn").forEach((btn) => {
     document.querySelectorAll(".seg-btn").forEach((b) => b.classList.remove("active"));
     btn.classList.add("active");
     state.condFilter = btn.dataset.cond;
+    state.keepa.viewY = null;
     renderAll(false);
   });
 });
@@ -1448,6 +2701,10 @@ document.querySelectorAll(".market-btn").forEach((btn) => {
     btn.classList.add("active");
     state.region = btn.dataset.region || "ES";
     state.groupFilter = "all";
+    state.storeFilter = "all";
+    state.keepa.viewX = null;
+    state.keepa.viewY = null;
+    state.keepa.soloId = null;
     if (state.region === "EU" && state.category === "psu") {
       state.category = "gpu";
       document.querySelectorAll(".cat-tab").forEach((t) => t.classList.remove("active"));
@@ -1462,6 +2719,7 @@ document.querySelectorAll(".country-btn").forEach((btn) => {
     document.querySelectorAll(".country-btn").forEach((b) => b.classList.remove("active"));
     btn.classList.add("active");
     state.countryFilter = btn.dataset.country || "all";
+    state.keepa.viewY = null;
     renderAll(false);
   });
 });
@@ -1828,5 +3086,6 @@ setInterval(() => {
   updateCountdownLabel();
 }, 1000);
 
+initKeepaInteractions();
 updateCountdownLabel();
 fetchPrices(false);

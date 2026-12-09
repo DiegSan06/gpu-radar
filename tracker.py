@@ -32,9 +32,11 @@ CRON_LOCAL_PATH = BASE_DIR / "cron_local.json"
 DB_PATH = BASE_DIR / "prices.db"
 CLOUD_STATE_PATH = BASE_DIR / "data" / "cloud_state.json"
 STATIC_DIR = BASE_DIR / "static"
-APP_VERSION = "v4.1"
+APP_VERSION = "v5.0"
 SPAIN_VAT_RATE = 0.21
 EU_MIN_SAVINGS_ALERT_EUR = 35.0
+ARCHIVE_AFTER_OOS_HOURS = 72.0
+ARCHIVED_REPROBE_HOURS = 24.0
 GITHUB_REPO_SLUG = "DiegSan06/gpu-radar"
 GITHUB_WORKFLOW_FILE = "radar_24_7.yml"
 
@@ -461,6 +463,11 @@ class StoreOffer:
     landed_price: float | None = None
     requires_forwarder: bool = False
     vs_spain_diff: float | None = None
+    avg_price_30d: float | None = None
+    first_seen_at: str = ""
+    is_historical_low: bool = False
+    archived: bool = False
+    discontinued_at: str = ""
 
 
 def _apply_geo_and_landed_pricing(offer: StoreOffer, meta_hint: dict[str, Any] | None = None) -> None:
@@ -1525,6 +1532,11 @@ def fetch_store(store: dict[str, Any]) -> StoreOffer:
     try:
         raw = _open_html(store["url"], timeout=15)
     except urllib.error.HTTPError as exc:
+        if exc.code in (404, 410):
+            base_offer.status = "discontinued"
+            base_offer.availability = "out_of_stock"
+            base_offer.reason = f"Producto retirado por la tienda (HTTP {exc.code})"
+            return base_offer
         base_offer.status = "blocked" if exc.code in (403, 429, 503) else "error"
         base_offer.reason = (
             f"Protección anti-bot (HTTP {exc.code}) — explorar en 1 clic o fijar precio"
@@ -1574,9 +1586,24 @@ def fetch_store(store: dict[str, Any]) -> StoreOffer:
     base_offer.compat_reason = compat_reason
 
     if price is None:
+        if avail == "out_of_stock" and "descatalogado" in page_plain.lower()[:12000]:
+            base_offer.status = "discontinued"
+            base_offer.availability = "out_of_stock"
+            base_offer.reason = "Producto descatalogado"
+            return base_offer
         base_offer.status = "blocked"
         base_offer.shipping = shipping
         base_offer.reason = "Catálogo / listado general — abrir en navegador o fijar precio"
+        return base_offer
+
+    if avail == "out_of_stock" and "descatalogado" in page_plain.lower()[:12000]:
+        base_offer.status = "discontinued"
+        base_offer.price = price
+        base_offer.shipping = shipping
+        base_offer.availability = "out_of_stock"
+        base_offer.source = "live"
+        base_offer.reason = "Producto descatalogado"
+        _apply_geo_and_landed_pricing(base_offer, store)
         return base_offer
 
     base_offer.status = "ok"
@@ -1887,27 +1914,197 @@ def remove_tracker_entry(entry_id: str) -> bool:
     return removed
 
 
+def _parse_iso_utc(ts: str | None) -> datetime | None:
+    if not ts:
+        return None
+    try:
+        dt = datetime.fromisoformat(str(ts).strip().replace("Z", "+00:00"))
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        return dt.astimezone(timezone.utc)
+    except Exception:
+        return None
+
+
+def _age_hours(ts: str | None, now_utc: datetime | None = None) -> float:
+    dt = _parse_iso_utc(ts)
+    if dt is None:
+        return 999999.0
+    ref = now_utc or datetime.now(timezone.utc)
+    return max(0.0, (ref - dt).total_seconds() / 3600.0)
+
+
+def _compress_keepa_points(
+    raw_pts: list[dict[str, Any]],
+    category: str = "gpu",
+    max_points: int = 500,
+) -> list[dict[str, Any]]:
+    """Keepa-style lossless change-point compression + daily heartbeats for multi-year history."""
+    min_valid = 140.0 if category == "gpu" else 35.0
+    by_ts: dict[str, dict[str, Any]] = {}
+    for pt in raw_pts or []:
+        if not isinstance(pt, dict):
+            continue
+        ts = str(pt.get("checked_at") or "").strip()
+        if not ts:
+            continue
+        raw_p = pt.get("price")
+        price_val: float | None = None
+        if raw_p is not None:
+            try:
+                pf = round(float(raw_p), 2)
+            except (TypeError, ValueError):
+                continue
+            if pf >= PLACEHOLDER_PRICE_EUR or pf < min_valid:
+                continue
+            price_val = pf
+        raw_avail = pt.get("avail") or pt.get("availability")
+        avail_val = str(raw_avail).strip() if raw_avail else ""
+        if price_val is None and avail_val not in {"out_of_stock", "discontinued"}:
+            continue
+        by_ts[ts] = {
+            "price": price_val,
+            "avail": avail_val,
+            "source": str(pt.get("source") or "live"),
+            "checked_at": ts,
+        }
+
+    norm = sorted(by_ts.values(), key=lambda x: x["checked_at"])
+    # Fill legacy points missing 'avail' from their chronological predecessor (prevents fake OOS/in_stock flips)
+    last_known_avail = "in_stock"
+    for item in norm:
+        if item["avail"]:
+            last_known_avail = item["avail"]
+        else:
+            item["avail"] = last_known_avail
+    n = len(norm)
+    if n <= 2:
+        return norm
+
+    must_keep: set[int] = {0, n - 1}
+    for i in range(1, n):
+        p_cur, p_prev = norm[i]["price"], norm[i - 1]["price"]
+        a_cur, a_prev = norm[i]["avail"], norm[i - 1]["avail"]
+        price_changed = (p_cur is None) != (p_prev is None) or (
+            p_cur is not None and p_prev is not None and abs(p_cur - p_prev) >= 0.01
+        )
+        if price_changed or a_cur != a_prev:
+            must_keep.add(i - 1)
+            must_keep.add(i)
+
+    heartbeat_keep: set[int] = set()
+    seen_days: set[str] = {norm[idx]["checked_at"][:10] for idx in must_keep}
+    for i in range(1, n - 1):
+        if i in must_keep:
+            continue
+        day = norm[i]["checked_at"][:10]
+        if day not in seen_days:
+            seen_days.add(day)
+            heartbeat_keep.add(i)
+
+    combined = sorted(must_keep | heartbeat_keep)
+    if len(combined) > max_points:
+        # Drop oldest daily heartbeats first before ever touching change points
+        hb_oldest = sorted(heartbeat_keep)
+        drop_n = len(combined) - max_points
+        dropped = set(hb_oldest[:drop_n])
+        combined = [idx for idx in combined if idx not in dropped]
+    if len(combined) > max_points:
+        # Keep index 0 (first_seen) plus the newest (max_points - 1) points
+        combined = [combined[0]] + combined[-(max_points - 1) :]
+
+    return [norm[idx] for idx in combined]
+
+
+def _compute_history_stats(
+    pts: list[dict[str, Any]],
+    current_price: float | None,
+    current_avail: str,
+) -> dict[str, Any]:
+    valid_pairs: list[tuple[datetime | None, float]] = []
+    for p in pts or []:
+        if not isinstance(p, dict) or p.get("price") is None:
+            continue
+        try:
+            pv = round(float(p["price"]), 2)
+        except (TypeError, ValueError):
+            continue
+        valid_pairs.append((_parse_iso_utc(p.get("checked_at")), pv))
+
+    if not valid_pairs:
+        if current_price is not None:
+            cp = round(float(current_price), 2)
+            return {
+                "min_price": cp,
+                "max_price": cp,
+                "avg_price_30d": cp,
+                "first_seen_at": "",
+                "is_historical_low": False,
+            }
+        return {
+            "min_price": None,
+            "max_price": None,
+            "avg_price_30d": None,
+            "first_seen_at": "",
+            "is_historical_low": False,
+        }
+
+    prices = [v for _, v in valid_pairs]
+    min_p = round(min(prices), 2)
+    max_p = round(max(prices), 2)
+    first_seen = str(pts[0].get("checked_at") or "") if pts else ""
+
+    latest_dt = max((dt for dt, _ in valid_pairs if dt is not None), default=None)
+    if latest_dt is not None:
+        cutoff_sec = 30.0 * 86400.0
+        recent_vals = [v for dt, v in valid_pairs if dt is None or (latest_dt - dt).total_seconds() <= cutoff_sec]
+    else:
+        recent_vals = prices
+    avg_30d = round(sum(recent_vals) / len(recent_vals), 2) if recent_vals else None
+
+    is_low = bool(
+        current_price is not None
+        and current_avail != "out_of_stock"
+        and max_p >= min_p + 0.50
+        and float(current_price) <= min_p + 0.01
+    )
+    return {
+        "min_price": min_p,
+        "max_price": max_p,
+        "avg_price_30d": avg_30d,
+        "first_seen_at": first_seen,
+        "is_historical_low": is_low,
+    }
+
+
+def _apply_history_stats_to_offer(offer: StoreOffer, pts: list[dict[str, Any]]) -> None:
+    stats = _compute_history_stats(pts, offer.price, offer.availability)
+    offer.min_price = stats["min_price"]
+    offer.max_price = stats["max_price"]
+    offer.avg_price_30d = stats["avg_price_30d"]
+    offer.first_seen_at = stats["first_seen_at"]
+    offer.is_historical_low = stats["is_historical_low"]
+
+
 def _update_cloud_state_from_local(offers: list[StoreOffer]) -> dict[str, Any]:
     """Merge live local offers (including stores that block US datacenter IPs) into cloud_state.json."""
     CLOUD_STATE_PATH.parent.mkdir(parents=True, exist_ok=True)
-    state: dict[str, Any] = {"history": {}, "alerted": {}, "last_offers": {}}
-    if CLOUD_STATE_PATH.is_file():
-        try:
-            loaded = json.loads(CLOUD_STATE_PATH.read_text(encoding="utf-8"))
-            if isinstance(loaded, dict):
-                state["history"] = dict(loaded.get("history", {}))
-                state["alerted"] = dict(loaded.get("alerted", {}))
-                state["last_offers"] = dict(loaded.get("last_offers", {}))
-        except Exception:
-            pass
+    state = _load_state_dict(CLOUD_STATE_PATH)
 
     for o in offers:
         if o.status == "ok" and o.price is not None:
             state["last_offers"][o.id] = asdict(o)
             pts = list(state["history"].get(o.id, []))
             if not pts or pts[-1].get("checked_at") != o.checked_at:
-                pts.append({"price": o.price, "source": o.source, "checked_at": o.checked_at})
-                state["history"][o.id] = pts[-40:]
+                pts.append(
+                    {
+                        "price": o.price,
+                        "avail": o.availability,
+                        "source": o.source,
+                        "checked_at": o.checked_at,
+                    }
+                )
+                state["history"][o.id] = _compress_keepa_points(pts, category=o.category)
 
     CLOUD_STATE_PATH.write_text(json.dumps(state, indent=2, ensure_ascii=False), encoding="utf-8")
     return state
@@ -2149,6 +2346,7 @@ def get_dashboard_payload(
     cloud_mode: bool = False,
     history_override: dict[str, list[dict[str, Any]]] | None = None,
     rejected_incompatible: list[dict[str, str]] | None = None,
+    archived_override: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     if not cloud_mode:
         init_db()
@@ -2312,32 +2510,159 @@ def get_dashboard_payload(
 
     offers.sort(key=_sort_key)
 
+    archived_objs: list[StoreOffer] = []
+    active_ids = {o.id for o in offers}
+
     if history_override is not None:
         history_series = history_override
+        if archived_override:
+            for ad in archived_override:
+                if not isinstance(ad, dict):
+                    continue
+                aid = str(ad.get("id") or "")
+                if not aid or aid in active_ids:
+                    continue
+                valid_fields = {k: v for k, v in ad.items() if k in StoreOffer.__dataclass_fields__}
+                if not valid_fields.get("id") or not valid_fields.get("url"):
+                    continue
+                ao = StoreOffer(**valid_fields)
+                ao.archived = True
+                ao.availability = "out_of_stock"
+                if not ao.discontinued_at:
+                    ao.discontinued_at = ao.checked_at
+                _decorate_trust(ao)
+                _apply_geo_and_landed_pricing(ao, stores_by_id.get(ao.id))
+                _apply_history_stats_to_offer(ao, history_series.get(ao.id, []))
+                archived_objs.append(ao)
     else:
         history_series = {}
+        cloud_local_state = _load_state_dict(CLOUD_STATE_PATH)
+        archived_map: dict[str, dict[str, Any]] = {}
+        for aid, ad in cloud_local_state.get("archived_offers", {}).items():
+            if isinstance(ad, dict) and aid not in active_ids:
+                archived_map[aid] = dict(ad)
+
+        now_utc = datetime.now(timezone.utc)
         with _DB_LOCK, sqlite3.connect(DB_PATH) as conn:
             conn.row_factory = sqlite3.Row
             for o in offers:
                 hist_rows = conn.execute(
                     """
-                    SELECT price, source, checked_at
+                    SELECT price, availability, source, checked_at
                     FROM offers_history
-                    WHERE store_id = ? AND price IS NOT NULL
-                    ORDER BY id DESC
-                    LIMIT 30
+                    WHERE store_id = ? AND (price IS NOT NULL OR availability = 'out_of_stock')
+                    ORDER BY id ASC
                     """,
                     (o.id,),
                 ).fetchall()
-                if hist_rows:
-                    history_series[o.id] = [
+                raw_pts = [
+                    {
+                        "price": round(float(r["price"]), 2) if r["price"] is not None else None,
+                        "avail": r["availability"] or "in_stock",
+                        "source": r["source"] or "live",
+                        "checked_at": r["checked_at"],
+                    }
+                    for r in hist_rows
+                ]
+                compressed = _compress_keepa_points(raw_pts, category=o.category)
+                if compressed:
+                    history_series[o.id] = compressed
+
+            # Also reconstruct discontinued/archived dynamic offers (>72h unseen) from SQLite
+            old_dyn_rows = conn.execute(
+                """
+                SELECT store_id, group_id, category, store, title, condition, url, accent,
+                       status, price, shipping, availability, source, reason, checked_at
+                FROM offers_history
+                WHERE store_id LIKE 'dyn-%' AND price IS NOT NULL
+                  AND id IN (SELECT MAX(id) FROM offers_history WHERE store_id LIKE 'dyn-%' AND price IS NOT NULL GROUP BY store_id)
+                """
+            ).fetchall()
+            for dr in old_dyn_rows:
+                did = str(dr["store_id"])
+                if did in active_ids or did in archived_map:
+                    continue
+                if _age_hours(dr["checked_at"], now_utc) < ARCHIVE_AFTER_OOS_HOURS:
+                    continue
+                cat_d = str(dr["category"] or "gpu")
+                p_val = float(dr["price"])
+                if p_val >= PLACEHOLDER_PRICE_EUR or (cat_d == "gpu" and p_val < 140.0):
+                    continue
+                ok_t, _, _, _, _ = check_gpu_compatibility(str(dr["title"] or ""), cat_d)
+                if not ok_t:
+                    continue
+                archived_map[did] = {
+                    "id": did,
+                    "group_id": dr["group_id"],
+                    "category": cat_d,
+                    "store": dr["store"],
+                    "title": dr["title"],
+                    "condition": dr["condition"],
+                    "url": dr["url"],
+                    "accent": dr["accent"],
+                    "status": "discontinued",
+                    "price": round(p_val, 2),
+                    "shipping": dr["shipping"],
+                    "availability": "out_of_stock",
+                    "source": "archived",
+                    "reason": "Retirada o agotada (>3 días sin stock)",
+                    "checked_at": dr["checked_at"],
+                    "archived": True,
+                    "discontinued_at": dr["checked_at"],
+                }
+
+            for aid, ad in archived_map.items():
+                valid_fields = {k: v for k, v in ad.items() if k in StoreOffer.__dataclass_fields__}
+                if not valid_fields.get("id") or not valid_fields.get("url"):
+                    continue
+                ao = StoreOffer(**valid_fields)
+                ao.archived = True
+                ao.availability = "out_of_stock"
+                if not ao.discontinued_at:
+                    ao.discontinued_at = ao.checked_at
+                _decorate_trust(ao)
+                _apply_geo_and_landed_pricing(ao, stores_by_id.get(ao.id))
+
+                ah_rows = conn.execute(
+                    """
+                    SELECT price, availability, source, checked_at
+                    FROM offers_history
+                    WHERE store_id = ? AND (price IS NOT NULL OR availability = 'out_of_stock')
+                    ORDER BY id ASC
+                    """,
+                    (aid,),
+                ).fetchall()
+                raw_a = [
+                    {
+                        "price": round(float(r["price"]), 2) if r["price"] is not None else None,
+                        "avail": r["availability"] or "in_stock",
+                        "source": r["source"] or "live",
+                        "checked_at": r["checked_at"],
+                    }
+                    for r in ah_rows
+                ]
+                if not raw_a and aid in cloud_local_state.get("history", {}):
+                    raw_a = list(cloud_local_state["history"][aid])
+                if ao.discontinued_at and raw_a and raw_a[-1].get("avail") != "discontinued":
+                    raw_a.append(
                         {
-                            "price": round(float(r["price"]), 2),
-                            "source": r["source"],
-                            "checked_at": r["checked_at"],
+                            "price": ao.price,
+                            "avail": "discontinued",
+                            "source": "archived",
+                            "checked_at": ao.discontinued_at,
                         }
-                        for r in reversed(hist_rows)
-                    ]
+                    )
+                comp_a = _compress_keepa_points(raw_a, category=ao.category)
+                if comp_a:
+                    history_series[aid] = comp_a
+                _apply_history_stats_to_offer(ao, comp_a)
+                archived_objs.append(ao)
+
+    for o in offers:
+        if o.id in history_series:
+            _apply_history_stats_to_offer(o, history_series[o.id])
+
+    archived_objs.sort(key=lambda x: str(x.discontinued_at or x.checked_at), reverse=True)
 
     latest_ts = max((o.checked_at for o in offers if o.checked_at), default="")
     in_stock_gpus = [o for o in offers if o.region == "ES" and o.category == "gpu" and o.price is not None and o.availability != "out_of_stock"]
@@ -2401,12 +2726,19 @@ def get_dashboard_payload(
         "cron_external": get_cron_public_status(cloud_mode=cloud_mode),
         "summary": summary,
         "offers": [asdict(o) for o in offers],
+        "archived_offers": [asdict(a) for a in archived_objs],
         "history": history_series,
     }
 
 
 def _load_state_dict(path: Path | None) -> dict[str, Any]:
-    empty: dict[str, Any] = {"history": {}, "alerted": {}, "last_offers": {}}
+    empty: dict[str, Any] = {
+        "history": {},
+        "alerted": {},
+        "last_offers": {},
+        "oos_since": {},
+        "archived_offers": {},
+    }
     if path is None or not path.is_file():
         return empty
     try:
@@ -2416,6 +2748,8 @@ def _load_state_dict(path: Path | None) -> dict[str, Any]:
                 "history": dict(loaded.get("history", {})),
                 "alerted": dict(loaded.get("alerted", {})),
                 "last_offers": dict(loaded.get("last_offers", {})),
+                "oos_since": dict(loaded.get("oos_since", {})),
+                "archived_offers": dict(loaded.get("archived_offers", {})),
             }
     except Exception:
         pass
@@ -2423,20 +2757,6 @@ def _load_state_dict(path: Path | None) -> dict[str, Any]:
 
 
 def _merge_cloud_states(base_state: dict[str, Any], extra_state: dict[str, Any]) -> dict[str, Any]:
-    merged_history: dict[str, list[dict[str, Any]]] = {}
-    all_hist_ids = set(base_state.get("history", {}).keys()) | set(extra_state.get("history", {}).keys())
-    for oid in all_hist_ids:
-        by_ts: dict[str, dict[str, Any]] = {}
-        for src in (base_state.get("history", {}).get(oid, []), extra_state.get("history", {}).get(oid, [])):
-            if not isinstance(src, list):
-                continue
-            for pt in src:
-                if isinstance(pt, dict) and pt.get("checked_at"):
-                    by_ts[str(pt["checked_at"])] = pt
-        merged_pts = sorted(by_ts.values(), key=lambda x: str(x.get("checked_at", "")))
-        if merged_pts:
-            merged_history[oid] = merged_pts[-40:]
-
     merged_last: dict[str, dict[str, Any]] = {}
     all_offer_ids = set(base_state.get("last_offers", {}).keys()) | set(extra_state.get("last_offers", {}).keys())
     for oid in all_offer_ids:
@@ -2451,17 +2771,56 @@ def _merge_cloud_states(base_state: dict[str, Any], extra_state: dict[str, Any])
         elif isinstance(a, dict):
             merged_last[oid] = a
 
+    merged_archived: dict[str, dict[str, Any]] = {}
+    all_arch_ids = set(base_state.get("archived_offers", {}).keys()) | set(extra_state.get("archived_offers", {}).keys())
+    for oid in all_arch_ids:
+        a = base_state.get("archived_offers", {}).get(oid)
+        b = extra_state.get("archived_offers", {}).get(oid)
+        picked = None
+        if isinstance(a, dict) and isinstance(b, dict):
+            picked = b if str(b.get("discontinued_at", b.get("checked_at", ""))) >= str(a.get("discontinued_at", a.get("checked_at", ""))) else a
+        elif isinstance(b, dict):
+            picked = b
+        elif isinstance(a, dict):
+            picked = a
+        if picked is not None:
+            last_live = merged_last.get(oid)
+            if (
+                isinstance(last_live, dict)
+                and last_live.get("availability") == "in_stock"
+                and str(last_live.get("checked_at", "")) > str(picked.get("discontinued_at", picked.get("checked_at", "")))
+            ):
+                continue
+            merged_archived[oid] = dict(picked)
+
+    merged_history: dict[str, list[dict[str, Any]]] = {}
+    all_hist_ids = set(base_state.get("history", {}).keys()) | set(extra_state.get("history", {}).keys())
+    for oid in all_hist_ids:
+        raw_combined: list[dict[str, Any]] = []
+        for src in (base_state.get("history", {}).get(oid, []), extra_state.get("history", {}).get(oid, [])):
+            if isinstance(src, list):
+                raw_combined.extend(pt for pt in src if isinstance(pt, dict))
+        meta = merged_last.get(oid) or merged_archived.get(oid) or {}
+        cat_hint = str(meta.get("category") or ("psu" if "psu" in oid else "gpu"))
+        compressed = _compress_keepa_points(raw_combined, category=cat_hint)
+        if compressed:
+            merged_history[oid] = compressed
+
     has_branch_state = bool(extra_state.get("history") or extra_state.get("last_offers") or extra_state.get("alerted"))
     merged_alerted: dict[str, Any] = (
         dict(extra_state.get("alerted", {}))
         if has_branch_state
         else dict(base_state.get("alerted", {}))
     )
+    merged_oos: dict[str, str] = dict(base_state.get("oos_since", {}))
+    merged_oos.update({str(k): str(v) for k, v in extra_state.get("oos_since", {}).items() if v})
 
     return {
         "history": merged_history,
         "alerted": merged_alerted,
         "last_offers": merged_last,
+        "oos_since": merged_oos,
+        "archived_offers": merged_archived,
     }
 
 
@@ -2476,17 +2835,94 @@ def run_cloud_cycle(docs_dir: Path, state_file: Path | None = None) -> dict[str,
     groups = catalog.get("groups", [])
     feeds = catalog.get("refurb_feeds", [])
     alerts = load_alerts()
+    now_utc = datetime.now(timezone.utc)
+    now_iso = now_utc.isoformat(timespec="seconds")
+
+    history: dict[str, list[dict[str, Any]]] = dict(state.get("history", {}))
+    oos_since: dict[str, str] = dict(state.get("oos_since", {}))
+    archived_offers: dict[str, dict[str, Any]] = dict(state.get("archived_offers", {}))
     last_offers_cache: dict[str, dict[str, Any]] = {
         k: v
         for k, v in state.get("last_offers", {}).items()
         if isinstance(v, dict) and (v.get("price") is None or float(v["price"]) < PLACEHOLDER_PRICE_EUR)
     }
 
-    with concurrent.futures.ThreadPoolExecutor(max_workers=min(12, max(4, len(stores)))) as pool:
-        raw_offers = list(pool.map(fetch_store, stores))
+    # Skip polling archived static stores for 24h (stop wasting 20-min requests on dead/discontinued URLs)
+    stores_to_fetch: list[dict[str, Any]] = []
+    reprobed_ids: set[str] = set()
+    for s in stores:
+        sid = s["id"]
+        arch = archived_offers.get(sid)
+        if arch:
+            last_probe = str(arch.get("last_probe_at") or arch.get("checked_at") or "")
+            if _age_hours(last_probe, now_utc) < ARCHIVED_REPROBE_HOURS:
+                continue
+            reprobed_ids.add(sid)
+        stores_to_fetch.append(s)
 
-    # Preserve last verified local/live snapshot for stores that block US datacenter IPs (HTTP 403)
-    for idx, offer in enumerate(raw_offers):
+    fetched_static: list[StoreOffer] = []
+    if stores_to_fetch:
+        with concurrent.futures.ThreadPoolExecutor(max_workers=min(12, max(4, len(stores_to_fetch)))) as pool:
+            fetched_static = list(pool.map(fetch_store, stores_to_fetch))
+
+    def _archive_offer_record(oid: str, base_dict: dict[str, Any], disc_at: str, reason_txt: str) -> None:
+        rec = dict(base_dict)
+        rec["id"] = oid
+        rec["archived"] = True
+        rec["status"] = "discontinued"
+        rec["availability"] = "out_of_stock"
+        rec["discontinued_at"] = disc_at
+        rec["last_probe_at"] = now_iso
+        rec["reason"] = reason_txt
+        archived_offers[oid] = rec
+        pts_a = list(history.get(oid, []))
+        last_p = rec.get("price")
+        if last_p is None and pts_a:
+            last_p = next((p.get("price") for p in reversed(pts_a) if p.get("price") is not None), None)
+            if last_p is not None:
+                rec["price"] = last_p
+        if not pts_a or pts_a[-1].get("avail") != "discontinued":
+            pts_a.append(
+                {
+                    "price": last_p,
+                    "avail": "discontinued",
+                    "source": "archived",
+                    "checked_at": disc_at,
+                }
+            )
+            history[oid] = _compress_keepa_points(pts_a, category=str(rec.get("category") or "gpu"))
+
+    raw_offers: list[StoreOffer] = []
+    for offer in fetched_static:
+        if offer.id in reprobed_ids:
+            if offer.status == "ok" and offer.price is not None and offer.availability != "out_of_stock":
+                # Auto-reactivated!
+                archived_offers.pop(offer.id, None)
+                oos_since.pop(offer.id, None)
+                raw_offers.append(offer)
+            else:
+                archived_offers[offer.id]["last_probe_at"] = now_iso
+            continue
+
+        if offer.status == "discontinued":
+            disc_at = oos_since.get(offer.id) or offer.checked_at or now_iso
+            base_meta = dict(last_offers_cache.get(offer.id) or asdict(offer))
+            _archive_offer_record(offer.id, base_meta, disc_at, offer.reason or "Producto retirado (404/Descatalogado)")
+            continue
+
+        if offer.status == "ok" and offer.availability == "out_of_stock":
+            first_oos = oos_since.setdefault(offer.id, offer.checked_at or now_iso)
+            if _age_hours(first_oos, now_utc) >= ARCHIVE_AFTER_OOS_HOURS:
+                base_meta = dict(last_offers_cache.get(offer.id) or asdict(offer))
+                if offer.price is not None:
+                    base_meta["price"] = offer.price
+                _archive_offer_record(offer.id, base_meta, first_oos, "Agotada durante >3 días (archivada)")
+                continue
+        elif offer.status == "ok" and offer.price is not None and offer.availability != "out_of_stock":
+            oos_since.pop(offer.id, None)
+            archived_offers.pop(offer.id, None)
+
+        # Preserve last verified local/live snapshot for stores that block US datacenter IPs (HTTP 403)
         if offer.status != "ok" and offer.id in last_offers_cache:
             cached = last_offers_cache[offer.id]
             if cached.get("price") is not None:
@@ -2499,37 +2935,46 @@ def run_cloud_cycle(docs_dir: Path, state_file: Path | None = None) -> dict[str,
                 offer.gpu_psu_w = cached.get("gpu_psu_w")
                 offer.source = "cached_local"
                 offer.reason = "Último dato local (tienda bloquea IP de nube)"
-                raw_offers[idx] = offer
+        raw_offers.append(offer)
 
     existing_urls = {s["url"] for s in stores}
     dyn_found: list[StoreOffer] = []
     for feed in feeds:
         dyn_found.extend(scan_refurb_or_search_feed(feed, groups, existing_urls))
+    for dyn_o in dyn_found:
+        if dyn_o.availability != "out_of_stock":
+            oos_since.pop(dyn_o.id, None)
+            archived_offers.pop(dyn_o.id, None)
+        else:
+            oos_since.setdefault(dyn_o.id, dyn_o.checked_at or now_iso)
     raw_offers.extend(dyn_found)
 
-    # Also keep recently synced local refurbished items (e.g. Coolmod/PcComp Replay) if cloud IP couldn't fetch them
+    # Dynamic feed offers missing from today's scan: keep up to 72h, then archive permanently with discontinued_at
     present_ids = {o.id for o in raw_offers}
-    now_utc = datetime.now(timezone.utc)
     for cid, cached in list(last_offers_cache.items()):
-        if not cid.startswith("dyn-") or cid in present_ids:
+        if not cid.startswith("dyn-") or cid in present_ids or cid in archived_offers:
             continue
-        ts_str = str(cached.get("checked_at", ""))
-        try:
-            age_hours = (now_utc - datetime.fromisoformat(ts_str.replace("Z", "+00:00"))).total_seconds() / 3600.0
-        except Exception:
-            age_hours = 999.0
-        if age_hours <= 72.0 and cached.get("price") is not None:
+        if cached.get("price") is None:
+            continue
+        first_oos = oos_since.setdefault(cid, str(cached.get("checked_at") or now_iso))
+        age_h = _age_hours(first_oos, now_utc)
+        if age_h < ARCHIVE_AFTER_OOS_HOURS:
             valid_fields = {k: v for k, v in cached.items() if k in StoreOffer.__dataclass_fields__}
             restored = StoreOffer(**valid_fields)
             restored.source = "cached_local"
-            restored.reason = "Último dato local (reacondicionado bloqueado desde IP nube)"
+            restored.reason = "Último dato verificado (sin stock o bloqueado desde IP nube)"
             _decorate_trust(restored)
             raw_offers.append(restored)
+        else:
+            cat_c = str(cached.get("category") or "gpu")
+            p_c = float(cached["price"])
+            ok_c, _, _, _, _ = check_gpu_compatibility(str(cached.get("title") or ""), cat_c)
+            if ok_c and p_c < PLACEHOLDER_PRICE_EUR and (cat_c != "gpu" or p_c >= 140.0):
+                _archive_offer_record(cid, cached, first_oos, "Dejó de aparecer en tienda (>3 días)")
 
     offers, rejected = _partition_compatible(raw_offers)
     stores_by_id = {s["id"]: s for s in stores}
 
-    history: dict[str, list[dict[str, Any]]] = dict(state.get("history", {}))
     fresh_live_offers: list[StoreOffer] = []
     for offer in offers:
         _decorate_trust(offer)
@@ -2539,22 +2984,21 @@ def run_cloud_cycle(docs_dir: Path, state_file: Path | None = None) -> dict[str,
             if offer.source != "cached_local":
                 last_offers_cache[offer.id] = asdict(offer)
                 fresh_live_offers.append(offer)
-                prev_price = pts[-1]["price"] if pts else None
+                prev_price = next((p["price"] for p in reversed(pts) if p.get("price") is not None), None)
                 pts.append(
                     {
                         "price": offer.price,
+                        "avail": offer.availability,
                         "source": offer.source,
                         "checked_at": offer.checked_at,
                     }
                 )
-                pts = pts[-40:]
+                pts = _compress_keepa_points(pts, category=offer.category)
                 history[offer.id] = pts
                 if prev_price is not None:
                     offer.previous_price = round(float(prev_price), 2)
                     offer.delta = round(offer.price - offer.previous_price, 2)
-            all_vals = [float(p["price"]) for p in pts] if pts else [offer.price]
-            offer.min_price = round(min(all_vals), 2)
-            offer.max_price = round(max(all_vals), 2)
+            _apply_history_stats_to_offer(offer, pts)
         offer.alert_level = compute_alert_level(offer, alerts)
 
     best_es_cloud = _annotate_vs_spain(offers)
@@ -2567,7 +3011,13 @@ def run_cloud_cycle(docs_dir: Path, state_file: Path | None = None) -> dict[str,
     )
 
     state_json = json.dumps(
-        {"history": history, "alerted": updated_alerted, "last_offers": last_offers_cache},
+        {
+            "history": history,
+            "alerted": updated_alerted,
+            "last_offers": last_offers_cache,
+            "oos_since": oos_since,
+            "archived_offers": archived_offers,
+        },
         indent=2,
         ensure_ascii=False,
     )
@@ -2581,6 +3031,7 @@ def run_cloud_cycle(docs_dir: Path, state_file: Path | None = None) -> dict[str,
         cloud_mode=True,
         history_override=history,
         rejected_incompatible=rejected,
+        archived_override=list(archived_offers.values()),
     )
     payload["telegram"] = {
         "enabled": payload["telegram"]["enabled"],

@@ -22,7 +22,7 @@
             <span id="runtime-mode-label">RADAR EN TIEMPO REAL</span>
           </div>
           <button class="badge badge-version" id="version-badge-btn" type="button" title="Haz clic para ver el registro de cambios">
-            🏷️ v4.1 · Registro de cambios
+            🏷️ v5.0 · Registro de cambios
           </button>
           <span class="badge badge-neutral" id="tg-top-pill">Telegram: comprobando…</span>
           <span class="badge badge-tray" id="pc-compat-pill" title="Filtro físico y eléctrico automático activo para tu PC">🛡️ Filtro PC: máx. 355×145mm · ≤750W</span>
@@ -201,14 +201,83 @@
         </div>
       </section>
 
+      <!-- FULL-WIDTH KEEPA-STYLE INTERACTIVE PRICE HISTORY PANEL (v5.0) -->
+      <section class="panel keepa-panel" id="keepa-panel" aria-label="Evolución interactiva de precios estilo Keepa">
+        <div class="keepa-header">
+          <div class="keepa-title-block">
+            <div class="keepa-title-row">
+              <h2>📈 Evolución Interactiva Keepa</h2>
+              <span class="pill-count" id="keepa-active-badge">0 series</span>
+            </div>
+            <p class="panel-sub" id="keepa-subtitle">Rueda para zoom · Shift+Rueda (o eje €) para zoom de precios · Arrastra para moverte</p>
+          </div>
+
+          <div class="keepa-controls-wrap">
+            <div class="segmented keepa-seg" id="keepa-mode-seg" role="group" aria-label="Modo de gráfica">
+              <button class="kmode-btn active" data-kmode="offers" type="button" title="Cada tienda/modelo por separado">📦 Ofertas</button>
+              <button class="kmode-btn" data-kmode="groups" type="button" title="1 línea con el mejor precio histórico de cada gama">📊 Por Gama</button>
+              <button class="kmode-btn" data-kmode="es_eu" type="button" title="Comparar mejor precio España vs Europa puesto en Madrid">🇪🇸 vs 🌍</button>
+            </div>
+
+            <div class="segmented keepa-seg" id="keepa-range-seg" role="group" aria-label="Franja de tiempo">
+              <button class="krange-btn" data-krange="24h" type="button">24h</button>
+              <button class="krange-btn" data-krange="3d" type="button">3d</button>
+              <button class="krange-btn" data-krange="7d" type="button">7d</button>
+              <button class="krange-btn" data-krange="1M" type="button">1M</button>
+              <button class="krange-btn" data-krange="3M" type="button">3M</button>
+              <button class="krange-btn" data-krange="6M" type="button">6M</button>
+              <button class="krange-btn" data-krange="1A" type="button">1A</button>
+              <button class="krange-btn active" data-krange="all" type="button">Todo</button>
+            </div>
+
+            <div class="keepa-actions">
+              <button class="chip-btn keepa-act-btn" id="keepa-boxzoom-btn" type="button" title="Activa el recuadro para encuadrar y ampliar una zona exacta de precios y fechas">🔍 Encuadrar</button>
+              <button class="chip-btn keepa-act-btn active" id="keepa-guides-btn" type="button" title="Alternar líneas guía de presupuesto (🎯 350€ / ⚡ 400€ / 🚨 Chollo): Auto → Encuadrar cota → Ocultas">🎯 Guías</button>
+              <button class="chip-btn keepa-act-btn" id="keepa-archived-btn" type="button" title="Superponer gráficas retiradas/agotadas con su fecha exacta de fin">👻 Retiradas (<span id="keepa-archived-count">0</span>)</button>
+              <button class="chip-btn keepa-act-btn keepa-reset-pill" id="keepa-reset-btn" type="button" hidden title="Restaurar zoom y encuadre automático">↺ Reset Zoom</button>
+              <button class="chip-btn keepa-act-btn" id="keepa-expand-btn" type="button" title="Ampliar a modo cine (Esc para salir)">⛶ Ampliar</button>
+              <button class="chip-btn keepa-act-btn" id="keepa-collapse-btn" type="button" title="Plegar o desplegar gráfica">▼</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="keepa-body">
+          <div class="keepa-canvas-wrap" id="chart-wrap">
+            <canvas id="history-chart-canvas"></canvas>
+            <div class="keepa-tooltip" id="chart-tooltip" hidden></div>
+            <div class="keepa-hint-bar" id="keepa-hint-bar">Rueda: zoom · Shift+Rueda o eje €: zoom vertical · Arrastrar: mover X/Y · Doble clic: auto-ajustar</div>
+          </div>
+
+          <div class="keepa-legend-toolbar" id="keepa-legend-toolbar">
+            <input id="keepa-series-search" type="search" placeholder="🔎 Filtrar gráfica en la leyenda…" autocomplete="off" />
+            <div class="keepa-batch-btns">
+              <button class="chip-btn mini" id="keepa-sel-top" type="button">Top 8</button>
+              <button class="chip-btn mini" id="keepa-sel-all" type="button">Todas</button>
+              <button class="chip-btn mini" id="keepa-sel-none" type="button">Ninguna</button>
+              <button class="chip-btn mini" id="keepa-sel-favs" type="button">⭐ Favoritas</button>
+            </div>
+            <span class="keepa-solo-hint" id="keepa-solo-hint">Clic: activar/ocultar · 🎯 o doble clic: aislar «Solo esta»</span>
+          </div>
+          <div class="keepa-legend" id="chart-legend"></div>
+        </div>
+      </section>
+
       <main class="main-grid">
         <section class="panel offers-panel">
           <div class="panel-header">
             <div>
               <h2 id="offers-heading">Ofertas Verificadas en Tiempo Real</h2>
-              <p class="panel-sub">Cada tarjeta muestra si la tienda es 🟢 Venta Directa o 🟡 Tiene Marketplace</p>
+              <p class="panel-sub">Cada tarjeta muestra estadísticas Keepa, 🟢 Venta Directa / 🟡 Marketplace, ⭐ Favoritas y 📈 aislar en gráfica</p>
             </div>
             <span class="pill-count" id="offers-count">0 ofertas</span>
+          </div>
+          <div class="offers-filter-bar">
+            <input id="offers-search-input" type="search" placeholder="🔎 Buscar modelo, ensamblador o VRAM (ej. Pulse, Hellhound, 9070 XT)…" autocomplete="off" />
+            <select id="offers-store-select" aria-label="Filtrar por tienda">
+              <option value="all">🏪 Todas las tiendas</option>
+            </select>
+            <button class="chip-btn" id="offers-fav-only-btn" type="button">⭐ Solo Favoritas</button>
+            <button class="chip-btn" id="offers-archived-btn" type="button">👻 Retiradas (<span id="offers-archived-count">0</span>)</button>
           </div>
           <div class="offers-list" id="offers-list"></div>
         </section>
@@ -240,20 +309,6 @@
                 ☁️ Vista en la nube (GitHub Pages): GitHub Actions revisa estos umbrales cada 20 min con tu portátil apagado. Para añadir enlaces o editar umbrales con un clic, abre <code>start_dashboard.bat</code> en tu PC y pulsa <strong>☁️ Sincronizar GitHub</strong>.
               </p>
             </form>
-          </section>
-
-          <section class="panel chart-panel">
-            <div class="panel-header">
-              <div>
-                <h2>Evolución de Precios</h2>
-                <p class="panel-sub">Historial registrado de las ofertas visibles</p>
-              </div>
-            </div>
-            <div class="chart-wrap" id="chart-wrap">
-              <svg id="history-chart" viewBox="0 0 560 250" preserveAspectRatio="none"></svg>
-              <div class="chart-tooltip" id="chart-tooltip" hidden></div>
-            </div>
-            <div class="chart-legend" id="chart-legend"></div>
           </section>
 
           <section class="panel manual-panel" id="manual-panel" hidden>
@@ -483,7 +538,19 @@
       <div class="changelog-list">
         <article class="changelog-item current">
           <div class="changelog-head">
-            <span class="badge badge-best">v4.1 · Actual</span>
+            <span class="badge badge-best">v5.0 · Actual</span>
+            <span class="changelog-date">09/12/2026</span>
+          </div>
+          <ul>
+            <li><strong>Gráfica Interactiva tipo Keepa (ancho completo + modo cine):</strong> franjas reales <code>24h / 3d / 7d / 1M / 3M / 6M / 1A / Todo</code>, líneas limpias en escalón sin puntos aparatosos, compresión histórica multi-año rescatando tus datos desde el 30/11, zoom 2D con rueda/recuadro y arrastre libre en X/Y.</li>
+            <li><strong>Control total de series y 3 modos:</strong> activa/desactiva o aísla (🎯 <em>Solo esta</em>) cualquier oferta sin el límite antiguo de 8 líneas, cambia a <strong>📊 Por Gama</strong> o <strong>🇪🇸 vs 🌍 España vs Europa</strong>, y activa líneas guía <strong>🎯 350€ / ⚡ 400€</strong>.</li>
+            <li><strong>Archivo automático de retiradas (3 días / 404):</strong> deja de rastrear gráficas descatalogadas o agotadas &gt;3 días pero conserva su historial completo marcando la fecha exacta en que dejaron de venderse (<strong>👻 Retiradas</strong>).</li>
+            <li><strong>Buscador rápido, filtro por tienda, ⭐ Favoritas fijadas arriba y estadísticas Keepa</strong> (<em>Mínimo histórico</em>, <em>Media 30d</em> y botón <strong>📈</strong> en cada tarjeta).</li>
+          </ul>
+        </article>
+        <article class="changelog-item">
+          <div class="changelog-head">
+            <span class="badge badge-tray">v4.1</span>
             <span class="changelog-date">08/12/2026</span>
           </div>
           <ul>
