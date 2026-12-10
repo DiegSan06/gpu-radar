@@ -1,4 +1,4 @@
-const UI_VERSION = "v5.1";
+const UI_VERSION = "v5.2";
 
 const KEEPA_PALETTE = [
   "#38bdf8", "#22c55e", "#f59e0b", "#a855f7", "#fb7185",
@@ -70,6 +70,14 @@ const els = {
   runtimeModeLabel: document.getElementById("runtime-mode-label"),
   versionBadgeBtn: document.getElementById("version-badge-btn"),
   tgTopPill: document.getElementById("tg-top-pill"),
+  rewardsTopPill: document.getElementById("rewards-top-pill"),
+  rewardsPanel: document.getElementById("rewards-panel"),
+  rewardsStatusBadge: document.getElementById("rewards-status-badge"),
+  rewardsSummaryLine: document.getElementById("rewards-summary-line"),
+  rewardsMetaLine: document.getElementById("rewards-meta-line"),
+  rewardsOpenLink: document.getElementById("rewards-open-link"),
+  rewardsToggleWrap: document.getElementById("rewards-toggle-wrap"),
+  rewardsWatchToggle: document.getElementById("rewards-watch-toggle"),
   pcCompatPill: document.getElementById("pc-compat-pill"),
   restorePsuPill: document.getElementById("restore-psu-pill"),
   // Insights Row (v5.1)
@@ -2815,6 +2823,23 @@ function initKeepaInteractions() {
 
   els.hidePsuBtn?.addEventListener("click", () => setHidePsu(true));
   els.restorePsuPill?.addEventListener("click", () => setHidePsu(false));
+  els.rewardsWatchToggle?.addEventListener("change", async (ev) => {
+    if (state.isCloudStatic) return;
+    try {
+      const res = await fetch("/api/settings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ watch_lol_rp: Boolean(ev.target.checked) }),
+      });
+      if (res.ok) {
+        state.data = await res.json();
+        renderRewardsWatch(state.data);
+        showToast(ev.target.checked ? "🎮 Avisos de LoL RP activados" : "🎮 Avisos de LoL RP en pausa");
+      }
+    } catch {
+      showToast("Error guardando ajuste de Microsoft Rewards");
+    }
+  });
 }
 
 function populateAddModal(data) {
@@ -2981,6 +3006,58 @@ function evaluateAlarms(triggerSound = false) {
   }
 }
 
+function renderRewardsWatch(data) {
+  const rw = data?.rewards_watch;
+  if (!rw) return;
+  const inStock = Boolean(rw.in_stock);
+  const enabled = rw.enabled !== false;
+  const ptsTxt = rw.points ? `${Number(rw.points).toLocaleString("es-ES")} ptos.` : "6.500 ptos.";
+  const denom = rw.denomination || "575 RP";
+  const url = rw.url || "https://rewards.bing.com/redeem/sku/000413000067";
+
+  if (els.rewardsTopPill) {
+    els.rewardsTopPill.href = url;
+    if (inStock) {
+      els.rewardsTopPill.textContent = `🎮 LoL ${denom}: 🟢 ¡EN STOCK! ↗`;
+      els.rewardsTopPill.className = "badge badge-best";
+    } else if (!enabled) {
+      els.rewardsTopPill.textContent = `🎮 LoL ${denom}: Pausado`;
+      els.rewardsTopPill.className = "badge badge-neutral";
+    } else {
+      els.rewardsTopPill.textContent = `🎮 LoL ${denom}: 🔴 Agotada (${ptsTxt})`;
+      els.rewardsTopPill.className = "badge badge-neutral";
+    }
+  }
+
+  if (els.rewardsPanel) {
+    els.rewardsPanel.classList.toggle("is-instock", inStock);
+  }
+  if (els.rewardsStatusBadge) {
+    if (inStock) {
+      els.rewardsStatusBadge.textContent = "🟢 ¡EN STOCK!";
+      els.rewardsStatusBadge.className = "badge badge-best";
+    } else if (rw.status === "error") {
+      els.rewardsStatusBadge.textContent = "⚠️ Error red";
+      els.rewardsStatusBadge.className = "badge badge-neutral";
+    } else {
+      els.rewardsStatusBadge.textContent = "🔴 Agotada";
+      els.rewardsStatusBadge.className = "badge badge-archived";
+    }
+  }
+  if (els.rewardsSummaryLine) {
+    els.rewardsSummaryLine.textContent = `${rw.title || "Tarjeta regalo de League of Legends: 575 RP"} · ${ptsTxt}`;
+  }
+  if (els.rewardsMetaLine) {
+    const revTxt = rw.checked_at ? `Rev. ${fmtTime(rw.checked_at)}` : "Pendiente";
+    els.rewardsMetaLine.textContent = inStock
+      ? `${revTxt} · ¡Repuesta en España! Entra ya a canjear antes de que vuele.`
+      : `${revTxt} · Vigilando stock en España 24/7 por el mismo bot de Telegram (sin login).`;
+  }
+  if (els.rewardsOpenLink) els.rewardsOpenLink.href = url;
+  if (els.rewardsToggleWrap) els.rewardsToggleWrap.hidden = state.isCloudStatic;
+  if (els.rewardsWatchToggle) els.rewardsWatchToggle.checked = enabled;
+}
+
 function renderTelegramStatus(data) {
   const tg = data.telegram || {};
   if (state.isCloudStatic) {
@@ -3100,6 +3177,7 @@ function renderAll(triggerAlarm = false) {
   const triggerSuffix = state.isCloudStatic ? (triggerMap[state.data.summary?.trigger] || "") : "";
   els.lastUpdated.textContent = `${fmtTime(state.data.summary.last_updated)}${triggerSuffix}`;
   renderTelegramStatus(state.data);
+  renderRewardsWatch(state.data);
   renderCronStatus(state.data);
   renderTrustView(state.data);
   renderModelChips(state.data);

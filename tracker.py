@@ -32,11 +32,14 @@ CRON_LOCAL_PATH = BASE_DIR / "cron_local.json"
 DB_PATH = BASE_DIR / "prices.db"
 CLOUD_STATE_PATH = BASE_DIR / "data" / "cloud_state.json"
 STATIC_DIR = BASE_DIR / "static"
-APP_VERSION = "v5.1"
+APP_VERSION = "v5.2"
 SPAIN_VAT_RATE = 0.21
 EU_MIN_SAVINGS_ALERT_EUR = 35.0
 ARCHIVE_AFTER_OOS_HOURS = 72.0
 ARCHIVED_REPROBE_HOURS = 24.0
+MS_REWARDS_LOL_SKU = "000413000067"
+MS_REWARDS_LOL_URL = "https://rewards.bing.com/redeem/sku/000413000067"
+REWARDS_ALERT_KEY = "__rewards_lol_rp__"
 GITHUB_REPO_SLUG = "DiegSan06/gpu-radar"
 GITHUB_WORKFLOW_FILE = "radar_24_7.yml"
 
@@ -628,13 +631,17 @@ def load_alerts() -> dict[str, dict[str, float]]:
 
 
 def load_radar_settings() -> dict[str, Any]:
-    defaults: dict[str, Any] = {"hide_psu": False}
+    defaults: dict[str, Any] = {"hide_psu": False, "watch_lol_rp": True}
     if not ALERTS_PATH.is_file():
         return defaults
     try:
         saved = json.loads(ALERTS_PATH.read_text(encoding="utf-8"))
         if isinstance(saved, dict) and isinstance(saved.get("_settings"), dict):
-            return {**defaults, "hide_psu": bool(saved["_settings"].get("hide_psu", False))}
+            s = saved["_settings"]
+            return {
+                "hide_psu": bool(s.get("hide_psu", False)),
+                "watch_lol_rp": bool(s.get("watch_lol_rp", True)),
+            }
     except (ValueError, TypeError, json.JSONDecodeError):
         pass
     return defaults
@@ -644,6 +651,8 @@ def save_radar_settings(updates: dict[str, Any]) -> dict[str, Any]:
     settings = load_radar_settings()
     if "hide_psu" in updates:
         settings["hide_psu"] = bool(updates["hide_psu"])
+    if "watch_lol_rp" in updates:
+        settings["watch_lol_rp"] = bool(updates["watch_lol_rp"])
     raw_doc: dict[str, Any] = dict(load_alerts())
     raw_doc["_settings"] = settings
     ALERTS_PATH.write_text(json.dumps(raw_doc, indent=2), encoding="utf-8")
@@ -1038,10 +1047,167 @@ def _fetch_remote_cloud_alerted() -> dict[str, Any]:
     return {}
 
 
+def _fetch_ms_rewards_sku_page(sku_id: str) -> tuple[str, list[dict[str, Any]]]:
+    url = f"https://rewards.bing.com/redeem/sku/{sku_id}?mkt=es-ES&cc=ES"
+    req = urllib.request.Request(
+        url,
+        headers={
+            **HEADERS,
+            "Accept-Language": "es-ES,es;q=0.9",
+            "Cookie": "_EDGE_S=mkt=es-es&ui=es-es",
+        },
+    )
+    with _get_host_semaphore(url):
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            raw = resp.read().decode("utf-8", errors="replace")
+    unesc = raw.replace('\\"', '"')
+    m_country = re.search(r'"userCountry":"([^"]+)"', unesc)
+    country = (m_country.group(1) if m_country else "ES").upper()
+    m_items = re.search(r'"items":(\[\{.*?\}\]),"coupons"', unesc)
+    if not m_items:
+        return country, []
+    try:
+        items_raw = json.loads(m_items.group(1))
+    except json.JSONDecodeError:
+        return country, []
+    return country, items_raw if isinstance(items_raw, list) else []
+
+
+def check_ms_rewards_lol_rp() -> dict[str, Any]:
+    """Check public Microsoft Rewards Spain SSR page for League of Legends RP restock (no login needed)."""
+    checked_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    sku_used = MS_REWARDS_LOL_SKU
+    try:
+        country, items_raw = _fetch_ms_rewards_sku_page(sku_used)
+        # Fallback: if Microsoft ever rotates the Spain LoL SKU ID, discover it from /redeem?mkt=es-ES&cc=ES
+        if not items_raw:
+            cat_url = "https://rewards.bing.com/redeem?mkt=es-ES&cc=ES"
+            req_cat = urllib.request.Request(
+                cat_url,
+                headers={**HEADERS, "Accept-Language": "es-ES,es;q=0.9", "Cookie": "_EDGE_S=mkt=es-es&ui=es-es"},
+            )
+            with _get_host_semaphore(cat_url):
+                with urllib.request.urlopen(req_cat, timeout=15) as resp_cat:
+                    cat_txt = resp_cat.read().decode("utf-8", errors="replace").replace('\\"', '"')
+            for m in re.finditer(r"/redeem/sku/([0-9]{10,14})", cat_txt):
+                window = cat_txt[max(0, m.start() - 120) : min(len(cat_txt), m.end() + 500)].lower()
+                if "league of legends" in window or "riot" in window:
+                    sku_used = m.group(1)
+                    country, items_raw = _fetch_ms_rewards_sku_page(sku_used)
+                    if items_raw:
+                        break
+    except Exception as exc:
+        return {
+            "id": "ms-rewards-lol-rp",
+            "sku": sku_used,
+            "url": f"https://rewards.bing.com/redeem/sku/{sku_used}",
+            "status": "error",
+            "country": "ES",
+            "in_stock": False,
+            "title": "Tarjeta regalo de League of Legends: 575 RP",
+            "denomination": "575 RP",
+            "points": 6500,
+            "denominations": [],
+            "reason": f"{type(exc).__name__}: {exc}",
+            "checked_at": checked_at,
+        }
+
+    if not items_raw:
+        return {
+            "id": "ms-rewards-lol-rp",
+            "sku": sku_used,
+            "url": f"https://rewards.bing.com/redeem/sku/{sku_used}",
+            "status": "error",
+            "country": country or "ES",
+            "in_stock": False,
+            "title": "Tarjeta regalo de League of Legends: 575 RP",
+            "denomination": "575 RP",
+            "points": 6500,
+            "denominations": [],
+            "reason": "Ficha no encontrada en el catálogo público de Microsoft Rewards ES",
+            "checked_at": checked_at,
+        }
+
+    denoms: list[dict[str, Any]] = []
+    for it in items_raw:
+        if not isinstance(it, dict):
+            continue
+        dis = it.get("isDisabled")
+        in_stock = not (dis is True or str(dis).lower() == "true")
+        denoms.append(
+            {
+                "id": str(it.get("id") or sku_used),
+                "title": str(it.get("fullTitle") or it.get("title") or "Tarjeta regalo de League of Legends"),
+                "denomination": str(it.get("denominationTitle") or ""),
+                "points": int(it["price"]) if isinstance(it.get("price"), (int, float)) else None,
+                "in_stock": in_stock,
+            }
+        )
+
+    primary = denoms[0]
+    return {
+        "id": "ms-rewards-lol-rp",
+        "sku": sku_used,
+        "url": f"https://rewards.bing.com/redeem/sku/{sku_used}",
+        "status": "ok",
+        "country": country or "ES",
+        "in_stock": any(d["in_stock"] for d in denoms),
+        "title": primary["title"],
+        "denomination": primary["denomination"] or "575 RP",
+        "points": primary["points"],
+        "denominations": denoms,
+        "checked_at": checked_at,
+    }
+
+
+def _evaluate_rewards_telegram_alert(
+    rewards_data: dict[str, Any] | None,
+    alerted: dict[str, Any],
+) -> tuple[str | None, bool]:
+    """Return (telegram_message_or_None, alerted_changed) for Microsoft Rewards LoL RP restocks."""
+    if not rewards_data or not load_radar_settings().get("watch_lol_rp", True):
+        return None, False
+    if rewards_data.get("status") != "ok":
+        # Never wipe memory on transient network errors
+        return None, False
+
+    if not rewards_data.get("in_stock"):
+        if REWARDS_ALERT_KEY in alerted:
+            del alerted[REWARDS_ALERT_KEY]
+            return None, True
+        return None, False
+
+    avail_denoms = [d for d in rewards_data.get("denominations", []) if d.get("in_stock")]
+    avail_ids = sorted(str(d.get("id") or rewards_data.get("sku")) for d in avail_denoms) or [
+        str(rewards_data.get("sku") or MS_REWARDS_LOL_SKU)
+    ]
+    prev = alerted.get(REWARDS_ALERT_KEY)
+    prev_ids = prev.get("skus", []) if isinstance(prev, dict) else []
+    if prev and all(sid in prev_ids for sid in avail_ids):
+        return None, False
+
+    lines = [
+        f"• 🇪🇸 {d.get('title') or 'Tarjeta regalo de League of Legends RP'} — {d.get('points') or '?'} ptos. (¡DISPONIBLE PARA CANJEAR!)"
+        for d in (avail_denoms or [rewards_data])
+    ]
+    msg = (
+        "🎮🚨 ¡STOCK REPUESTO EN MICROSOFT REWARDS! 🚨🎮\n\n"
+        + "\n".join(lines)
+        + f"\n  🔗 {rewards_data.get('url') or MS_REWARDS_LOL_URL}"
+    )
+    alerted[REWARDS_ALERT_KEY] = {
+        "in_stock": True,
+        "skus": sorted(set(prev_ids) | set(avail_ids)),
+        "checked_at": rewards_data.get("checked_at", ""),
+    }
+    return msg, True
+
+
 def _notify_telegram_if_triggered(
     offers: list[StoreOffer],
     external_alerted: dict[str, Any] | None = None,
     best_es_override: dict[str, float] | None = None,
+    rewards_data: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     cfg = _load_telegram_raw()
     alerted: dict[str, Any] = (
@@ -1058,6 +1224,13 @@ def _notify_telegram_if_triggered(
 
     if external_alerted is None and os.environ.get("RADAR_SKIP_REMOTE_ALERTED") != "1":
         remote_alerted = _fetch_remote_cloud_alerted()
+        if (
+            REWARDS_ALERT_KEY in remote_alerted
+            and isinstance(remote_alerted[REWARDS_ALERT_KEY], dict)
+            and REWARDS_ALERT_KEY not in alerted
+        ):
+            alerted[REWARDS_ALERT_KEY] = dict(remote_alerted[REWARDS_ALERT_KEY])
+            changed = True
         for oid, rval in remote_alerted.items():
             r_lvl, r_price = _extract_alerted_entry(rval)
             if r_price is None:
@@ -1166,12 +1339,18 @@ def _notify_telegram_if_triggered(
             alerted[offer.id] = {"level": lvl, "price": eval_price}
             changed = True
 
+    rewards_msg, rw_changed = _evaluate_rewards_telegram_alert(rewards_data, alerted)
+    if rw_changed:
+        changed = True
+
     if changed and external_alerted is None:
         cfg["alerted"] = alerted
         _save_telegram_raw(cfg)
 
-    if cfg["enabled"] and cfg["bot_token"] and cfg["chat_id"] and (steal_lines or good_lines):
+    if cfg["enabled"] and cfg["bot_token"] and cfg["chat_id"] and (steal_lines or good_lines or rewards_msg):
         blocks: list[str] = []
+        if rewards_msg:
+            blocks.append(rewards_msg)
         if steal_lines:
             blocks.append(
                 "🚨🚨 CHOLLO HISTÓRICO · COMPRA INSTANTÁNEA 🚨🚨\n\n" + "\n\n".join(steal_lines)
@@ -2365,8 +2544,20 @@ def refresh_all_prices() -> dict[str, Any]:
 
     offers, rejected = _partition_compatible(raw_offers)
     _save_snapshot(offers)
-    _notify_telegram_if_triggered(offers)
-    return get_dashboard_payload(preloaded_offers=offers, rejected_incompatible=rejected)
+    rewards_data = check_ms_rewards_lol_rp()
+    if rewards_data.get("status") == "ok":
+        try:
+            st_loc = _load_state_dict(CLOUD_STATE_PATH)
+            st_loc["rewards_watch"] = rewards_data
+            CLOUD_STATE_PATH.write_text(json.dumps(st_loc, separators=(",", ":"), ensure_ascii=False), encoding="utf-8")
+        except Exception:
+            pass
+    _notify_telegram_if_triggered(offers, rewards_data=rewards_data)
+    return get_dashboard_payload(
+        preloaded_offers=offers,
+        rejected_incompatible=rejected,
+        rewards_override=rewards_data,
+    )
 
 
 def get_dashboard_payload(
@@ -2375,6 +2566,7 @@ def get_dashboard_payload(
     history_override: dict[str, list[dict[str, Any]]] | None = None,
     rejected_incompatible: list[dict[str, str]] | None = None,
     archived_override: list[dict[str, Any]] | None = None,
+    rewards_override: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     if not cloud_mode:
         init_db()
@@ -2741,6 +2933,28 @@ def get_dashboard_payload(
         "git_remote_ready": has_git_remote,
     }
 
+    radar_settings = load_radar_settings()
+    rw_data = (
+        dict(rewards_override)
+        if isinstance(rewards_override, dict) and rewards_override
+        else dict(_load_state_dict(CLOUD_STATE_PATH).get("rewards_watch", {}))
+    )
+    if not rw_data:
+        rw_data = {
+            "id": "ms-rewards-lol-rp",
+            "sku": MS_REWARDS_LOL_SKU,
+            "url": MS_REWARDS_LOL_URL,
+            "status": "pending",
+            "country": "ES",
+            "in_stock": False,
+            "title": "Tarjeta regalo de League of Legends: 575 RP",
+            "denomination": "575 RP",
+            "points": 6500,
+            "denominations": [],
+            "checked_at": "",
+        }
+    rw_data["enabled"] = bool(radar_settings.get("watch_lol_rp", True))
+
     return {
         "version": APP_VERSION,
         "git_commit": git_sha,
@@ -2750,7 +2964,8 @@ def get_dashboard_payload(
         "feeds": feeds,
         "trusted_stores": TRUSTED_STORES_DB,
         "alerts": alerts,
-        "settings": load_radar_settings(),
+        "settings": radar_settings,
+        "rewards_watch": rw_data,
         "telegram": get_telegram_public_status(),
         "cron_external": get_cron_public_status(cloud_mode=cloud_mode),
         "summary": summary,
@@ -2767,6 +2982,7 @@ def _load_state_dict(path: Path | None) -> dict[str, Any]:
         "last_offers": {},
         "oos_since": {},
         "archived_offers": {},
+        "rewards_watch": {},
     }
     if path is None or not path.is_file():
         return empty
@@ -2779,6 +2995,7 @@ def _load_state_dict(path: Path | None) -> dict[str, Any]:
                 "last_offers": dict(loaded.get("last_offers", {})),
                 "oos_since": dict(loaded.get("oos_since", {})),
                 "archived_offers": dict(loaded.get("archived_offers", {})),
+                "rewards_watch": dict(loaded.get("rewards_watch", {})) if isinstance(loaded.get("rewards_watch"), dict) else {},
             }
     except Exception:
         pass
@@ -2844,12 +3061,17 @@ def _merge_cloud_states(base_state: dict[str, Any], extra_state: dict[str, Any])
     merged_oos: dict[str, str] = dict(base_state.get("oos_since", {}))
     merged_oos.update({str(k): str(v) for k, v in extra_state.get("oos_since", {}).items() if v})
 
+    rw_a = base_state.get("rewards_watch") if isinstance(base_state.get("rewards_watch"), dict) else {}
+    rw_b = extra_state.get("rewards_watch") if isinstance(extra_state.get("rewards_watch"), dict) else {}
+    merged_rw = rw_b if str(rw_b.get("checked_at", "")) >= str(rw_a.get("checked_at", "")) else rw_a
+
     return {
         "history": merged_history,
         "alerted": merged_alerted,
         "last_offers": merged_last,
         "oos_since": merged_oos,
         "archived_offers": merged_archived,
+        "rewards_watch": dict(merged_rw),
     }
 
 
@@ -3032,11 +3254,19 @@ def run_cloud_cycle(docs_dir: Path, state_file: Path | None = None) -> dict[str,
 
     best_es_cloud = _annotate_vs_spain(offers)
 
+    rewards_data = check_ms_rewards_lol_rp()
+    if rewards_data.get("status") != "ok" and isinstance(state.get("rewards_watch"), dict) and state["rewards_watch"].get("status") == "ok":
+        # Preserve previous known metadata on transient error while passing live error to notifier so memory is not wiped
+        rewards_for_ui = dict(state["rewards_watch"])
+    else:
+        rewards_for_ui = rewards_data
+
     # Only send Telegram alerts on freshly verified live offers (never duplicate-alert stale cached snapshots)
     updated_alerted = _notify_telegram_if_triggered(
         fresh_live_offers,
         external_alerted=state.get("alerted", {}),
         best_es_override=best_es_cloud,
+        rewards_data=rewards_data,
     )
 
     state_json = json.dumps(
@@ -3046,8 +3276,9 @@ def run_cloud_cycle(docs_dir: Path, state_file: Path | None = None) -> dict[str,
             "last_offers": last_offers_cache,
             "oos_since": oos_since,
             "archived_offers": archived_offers,
+            "rewards_watch": rewards_for_ui,
         },
-        indent=2,
+        separators=(",", ":"),
         ensure_ascii=False,
     )
     CLOUD_STATE_PATH.write_text(state_json, encoding="utf-8")
@@ -3061,6 +3292,7 @@ def run_cloud_cycle(docs_dir: Path, state_file: Path | None = None) -> dict[str,
         history_override=history,
         rejected_incompatible=rejected,
         archived_override=list(archived_offers.values()),
+        rewards_override=rewards_for_ui,
     )
     payload["telegram"] = {
         "enabled": payload["telegram"]["enabled"],

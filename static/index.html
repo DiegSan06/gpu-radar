@@ -22,9 +22,10 @@
             <span id="runtime-mode-label">RADAR EN TIEMPO REAL</span>
           </div>
           <button class="badge badge-version" id="version-badge-btn" type="button" title="Haz clic para ver el registro de cambios">
-            🏷️ v5.1 · Registro de cambios
+            🏷️ v5.2 · Registro de cambios
           </button>
           <span class="badge badge-neutral" id="tg-top-pill">Telegram: comprobando…</span>
+          <a class="badge badge-neutral" id="rewards-top-pill" href="https://rewards.bing.com/redeem/sku/000413000067" target="_blank" rel="noopener noreferrer" style="text-decoration:none" title="Estado en tiempo real de la tarjeta de 575 RP de League of Legends en Microsoft Rewards España">🎮 LoL 575 RP: comprobando…</a>
           <span class="badge badge-tray" id="pc-compat-pill" title="Filtro físico y eléctrico automático activo para tu PC">🛡️ Filtro PC: máx. 355×145mm · ≤750W</span>
           <button class="badge badge-fav" id="restore-psu-pill" type="button" hidden style="cursor:pointer" title="Volver a mostrar la pestaña de Fuentes 750W de Reyes">👑 Fuentes ocultas (Mostrar)</button>
         </div>
@@ -366,6 +367,25 @@
             <div class="manual-list" id="manual-list"></div>
           </section>
 
+          <section class="panel rewards-panel" id="rewards-panel" aria-label="Monitor de reposición Microsoft Rewards LoL RP">
+            <div class="panel-header">
+              <div>
+                <h2>🎮 Extra · LoL RP (Microsoft Rewards)</h2>
+                <p class="panel-sub" id="rewards-summary-line">Tarjeta regalo de League of Legends: 575 RP · 6.500 ptos.</p>
+              </div>
+              <span class="badge badge-neutral" id="rewards-status-badge">Comprobando…</span>
+            </div>
+            <p class="panel-sub" id="rewards-meta-line" style="margin-bottom:10px">Vigilando stock en España cada 20 min · Aviso al mismo bot de Telegram 24/7 sin iniciar sesión.</p>
+            <div class="tg-actions">
+              <a class="btn-store" id="rewards-open-link" href="https://rewards.bing.com/redeem/sku/000413000067" target="_blank" rel="noopener noreferrer">Abrir Rewards ↗</a>
+              <label class="toggle-wrap compact" id="rewards-toggle-wrap">
+                <input type="checkbox" id="rewards-watch-toggle" checked />
+                <span class="toggle-slider"></span>
+                <span class="toggle-text">Avisar por Telegram</span>
+              </label>
+            </div>
+          </section>
+
           <section class="panel telegram-panel" id="telegram-panel" aria-label="Configuración de Telegram">
             <div class="panel-header">
               <div>
@@ -583,7 +603,17 @@
       <div class="changelog-list">
         <article class="changelog-item current">
           <div class="changelog-head">
-            <span class="badge badge-best">v5.1 · Actual</span>
+            <span class="badge badge-best">v5.2 · Actual</span>
+            <span class="changelog-date">10/12/2026</span>
+          </div>
+          <ul>
+            <li><strong>🎮 Monitor 24/7 de Tarjeta LoL RP en Microsoft Rewards España (<code>000413000067</code>):</strong> reutiliza tu mismo bot de Telegram y el reloj 24/7 cada 20 min para avisarte al instante en cuanto repongan la tarjeta de <strong>575 RP (6.500 ptos.)</strong>, sin iniciar sesión ni mezclar nada con tus gráficas.</li>
+            <li><strong>Píldora superior + tarjeta lateral:</strong> muestra el estado en vivo (<code>🔴 Agotada</code> / <code>🟢 ¡EN STOCK!</code>) con acceso en 1 clic a Microsoft Rewards y filtro anti-spam (1 aviso por reposición).</li>
+          </ul>
+        </article>
+        <article class="changelog-item">
+          <div class="changelog-head">
+            <span class="badge badge-tray">v5.1</span>
             <span class="changelog-date">10/12/2026</span>
           </div>
           <ul>

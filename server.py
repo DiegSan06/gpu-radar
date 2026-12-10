@@ -228,7 +228,12 @@ class DashboardHandler(BaseHTTPRequestHandler):
         if parsed.path == "/api/settings":
             try:
                 data = self._read_json()
-                save_radar_settings({"hide_psu": bool(data.get("hide_psu", False))})
+                updates: dict = {}
+                if "hide_psu" in data:
+                    updates["hide_psu"] = bool(data["hide_psu"])
+                if "watch_lol_rp" in data:
+                    updates["watch_lol_rp"] = bool(data["watch_lol_rp"])
+                save_radar_settings(updates)
             except Exception as exc:
                 self._send_json({"error": str(exc)}, status=HTTPStatus.BAD_REQUEST)
                 return
