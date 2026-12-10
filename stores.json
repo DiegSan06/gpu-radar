@@ -183,6 +183,20 @@
       "steal_below": 75.0,
       "match_all": ["cooler master", "gold", "750"],
       "match_exclude": ["sfx", "pc ", "ordenador"]
+    },
+    {
+      "id": "psu-corsair-cx750",
+      "category": "psu",
+      "name": "Corsair CX750 (2026) 750W Cybenetics Gold ATX 3.1",
+      "short_name": "Corsair CX750 Gold ATX 3.1",
+      "specs": "750W · Cybenetics Gold (~89%) · ATX 3.1 · 12V-2x6 600W nativo · Compacta 125mm · 5 años garantía",
+      "perf_gain": "ATX 3.1 · Top C/P ~70€",
+      "msrp_ref": 69.99,
+      "tier": "Reyes #1 Calidad/Precio Económica",
+      "good_below": 67.0,
+      "steal_below": 59.0,
+      "match_all": ["cx750", "3.1"],
+      "match_exclude": ["bronze", "pc ", "ordenador"]
     }
   ],
   "stores": [
@@ -719,6 +733,50 @@
       "url": "https://www.globaldata.pt/grafica-sapphire-radeon-rx-9060-xt-pulse-16gb-gddr6/11350-03-20G.html",
       "shipping_default": 9.90,
       "accent": "#10b981"
+    },
+    {
+      "id": "neo-psu-cx750",
+      "group_id": "psu-corsair-cx750",
+      "category": "psu",
+      "store": "Neobyte",
+      "title": "Corsair CX750 750W Cybenetics Gold ATX 3.1 PCIe 5.1",
+      "condition": "Nueva",
+      "url": "https://www.neobyte.es/corsair-cx750-atx-3-1-pcie-5-1-fuente-de-alimentacion-750w-45075.html",
+      "shipping_default": 5.90,
+      "accent": "#facc15"
+    },
+    {
+      "id": "cool-psu-cx750",
+      "group_id": "psu-corsair-cx750",
+      "category": "psu",
+      "store": "Coolmod",
+      "title": "Corsair CX750 750W Cybenetics Gold ATX 3.1 Negro",
+      "condition": "Nueva",
+      "url": "https://www.coolmod.com/corsair-cx750-cybenetics-gold-750w-atx-3-1-no-modular-negro/",
+      "shipping_default": 3.94,
+      "accent": "#facc15"
+    },
+    {
+      "id": "pccomp-psu-cx750",
+      "group_id": "psu-corsair-cx750",
+      "category": "psu",
+      "store": "PcComponentes",
+      "title": "Corsair CX750 750W Cybenetics Gold ATX 3.1 12V-2x6",
+      "condition": "Nueva",
+      "url": "https://www.pccomponentes.com/fuente-alimentacion-fuente-de-alimentacion-corsair-cx750-750-w-cybenetics-gold-atx-3-1-12v-2x6",
+      "shipping_default": 0.0,
+      "accent": "#ff6000"
+    },
+    {
+      "id": "amz-psu-cx750",
+      "group_id": "psu-corsair-cx750",
+      "category": "psu",
+      "store": "Amazon España",
+      "title": "Corsair CX750 (2026) ATX 3.1 con 12V-2x6 Negro",
+      "condition": "Nueva",
+      "url": "https://www.amazon.es/dp/B0HKNMR8RT",
+      "shipping_default": 0.0,
+      "accent": "#f59e0b"
     }
   ],
   "refurb_feeds": [

@@ -1831,12 +1831,16 @@ h1 {
   background: #070a11;
   border: 1px solid rgba(255, 255, 255, 0.08);
   overflow: hidden;
-  cursor: grab;
+  cursor: crosshair;
   user-select: none;
+}
+
+.keepa-canvas-wrap.is-freenav {
+  cursor: grab;
   touch-action: none;
 }
 
-.keepa-canvas-wrap:active {
+.keepa-canvas-wrap.is-freenav:active {
   cursor: grabbing;
 }
 
@@ -2170,5 +2174,344 @@ h1 {
   .keepa-panel.is-expanded {
     inset: 6px;
     padding: 12px;
+  }
+}
+
+
+/* === v5.1 Insights Grid (Market Thermometer + Recent Movers), FPS Comparator & Table View === */
+.insights-grid {
+  display: grid;
+  grid-template-columns: 1.05fr 1fr;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.thermo-panel,
+.movers-panel {
+  padding: 16px 18px;
+}
+
+.thermo-head,
+.movers-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.thermo-head h2,
+.movers-head h2 {
+  font-family: "Space Grotesk", "Inter", sans-serif;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.thermo-budget-line {
+  font-size: 0.84rem;
+  color: #dce4f2;
+  margin-bottom: 10px;
+  font-weight: 500;
+}
+
+.thermo-bar-track {
+  position: relative;
+  height: 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--border);
+  overflow: visible;
+  margin-bottom: 14px;
+}
+
+.thermo-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--red), var(--amber), var(--green));
+  transition: width 0.35s ease;
+}
+
+.thermo-marker {
+  position: absolute;
+  top: 15px;
+  transform: translateX(-50%);
+  font-family: "JetBrains Mono", monospace;
+  font-size: 0.68rem;
+  color: #fde68a;
+  white-space: nowrap;
+}
+
+.thermo-marker.ideal {
+  transform: translateX(-100%);
+  color: #86efac;
+}
+
+.thermo-psu-note {
+  font-size: 0.84rem;
+  color: #cbd5e1;
+  margin-bottom: 10px;
+}
+
+.mover-fbtn,
+.vmode-btn {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  padding: 5px 10px;
+  border-radius: 8px;
+  font-size: 0.77rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.mover-fbtn.active,
+.vmode-btn.active {
+  background: rgba(56, 189, 248, 0.2);
+  color: #e0f2fe;
+}
+
+.movers-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 128px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.mover-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border);
+  cursor: pointer;
+  font-size: 0.78rem;
+  transition: border-color 0.14s ease, background 0.14s ease;
+}
+
+.mover-row:hover {
+  border-color: rgba(56, 189, 248, 0.5);
+  background: rgba(56, 189, 248, 0.09);
+}
+
+.mover-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.mover-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #e2e8f0;
+}
+
+.mover-delta {
+  font-family: "JetBrains Mono", monospace;
+  font-weight: 700;
+  font-size: 0.74rem;
+  padding: 2px 7px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.mover-delta.down {
+  background: rgba(34, 197, 94, 0.2);
+  color: #86efac;
+  border: 1px solid rgba(34, 197, 94, 0.45);
+}
+
+.mover-delta.up {
+  background: rgba(245, 158, 11, 0.18);
+  color: #fde68a;
+  border: 1px solid rgba(245, 158, 11, 0.4);
+}
+
+.mover-right {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* Visual PC FPS Comparator Drawer inside GPU cards */
+.fps-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  margin-left: 6px;
+  background: rgba(56, 189, 248, 0.14);
+  color: #bae6fd;
+  border: 1px solid rgba(56, 189, 248, 0.38);
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.fps-pill-btn:hover,
+.fps-pill-btn.active {
+  background: rgba(56, 189, 248, 0.28);
+  border-color: var(--cyan);
+  color: #fff;
+}
+
+.fps-drawer {
+  margin-top: 10px;
+  padding: 11px 13px;
+  border-radius: 11px;
+  background: rgba(7, 10, 17, 0.85);
+  border: 1px solid rgba(56, 189, 248, 0.25);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 0.77rem;
+}
+
+.fps-drawer-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  color: #bae6fd;
+  font-weight: 600;
+}
+
+.fps-bar-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.fps-metric-box {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.fps-metric-lbl {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.73rem;
+  color: var(--text-muted);
+}
+
+.fps-metric-lbl strong {
+  color: #86efac;
+  font-family: "JetBrains Mono", monospace;
+}
+
+.fps-track {
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.fps-fill-old {
+  height: 100%;
+  background: #64748b;
+  border-radius: 999px;
+}
+
+.fps-fill-new {
+  height: 100%;
+  background: linear-gradient(90deg, var(--cyan), var(--green));
+  border-radius: 999px;
+}
+
+.fps-psu-foot {
+  font-size: 0.74rem;
+  color: #cbd5e1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+/* Compact Table View */
+.offers-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface-strong);
+}
+
+.offers-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.79rem;
+}
+
+.offers-table th {
+  text-align: left;
+  padding: 9px 10px;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  background: rgba(255, 255, 255, 0.04);
+  border-bottom: 1px solid var(--border-strong);
+  white-space: nowrap;
+}
+
+.offers-table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+
+.offers-table tr:hover td {
+  background: rgba(56, 189, 248, 0.06);
+}
+
+.offers-table tr.is-fav td:first-child {
+  box-shadow: inset 3px 0 0 #facc15;
+}
+
+.offers-table tr.is-archived {
+  opacity: 0.65;
+}
+
+.tbl-model {
+  max-width: 240px;
+  font-weight: 600;
+  color: #e2e8f0;
+}
+
+.tbl-mono {
+  font-family: "JetBrains Mono", monospace;
+  white-space: nowrap;
+}
+
+.tbl-price {
+  font-family: "Space Grotesk", "Inter", sans-serif;
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+@media (max-width: 960px) {
+  .insights-grid {
+    grid-template-columns: 1fr;
+  }
+  .fps-bar-grid {
+    grid-template-columns: 1fr;
   }
 }

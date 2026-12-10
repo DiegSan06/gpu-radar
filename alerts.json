@@ -38,5 +38,12 @@
   "psu-cm-750-gold": {
     "good_below": 89.0,
     "steal_below": 75.0
+  },
+  "psu-corsair-cx750": {
+    "good_below": 67.0,
+    "steal_below": 59.0
+  },
+  "_settings": {
+    "hide_psu": false
   }
 }

@@ -1,4 +1,4 @@
-const UI_VERSION = "v5.0";
+const UI_VERSION = "v5.1";
 
 const KEEPA_PALETTE = [
   "#38bdf8", "#22c55e", "#f59e0b", "#a855f7", "#fb7185",
@@ -32,6 +32,10 @@ const state = {
   storeFilter: "all",
   favOnly: false,
   showArchivedCards: false,
+  viewMode: localStorage.getItem("radar_view_mode") === "table" ? "table" : "cards",
+  hidePsu: localStorage.getItem("radar_hide_psu") === "true",
+  moversOnlyDrops: false,
+  expandedFpsIds: new Set(),
   favorites: loadSavedFavorites(),
   intervalSec: 900,
   remainingSec: 900,
@@ -43,11 +47,12 @@ const state = {
     mode: "offers", // "offers" | "groups" | "es_eu"
     range: "all", // "24h" | "3d" | "7d" | "1M" | "3M" | "6M" | "1A" | "all"
     guideMode: "smart", // "smart" | "fit" | "off"
+    freeNav: false, // Fixed Keepa by default; toggleable clamped pan/zoom
     showArchived: false,
     boxZoomMode: false,
     expanded: false,
     collapsed: false,
-    selectPreset: "top8", // "top8" | "all" | "none" | "favs" | "custom"
+    selectPreset: "top5", // "top5" | "all" | "none" | "favs" | "custom"
     enabledIds: new Set(),
     soloId: null,
     hoverId: null,
@@ -66,6 +71,20 @@ const els = {
   versionBadgeBtn: document.getElementById("version-badge-btn"),
   tgTopPill: document.getElementById("tg-top-pill"),
   pcCompatPill: document.getElementById("pc-compat-pill"),
+  restorePsuPill: document.getElementById("restore-psu-pill"),
+  // Insights Row (v5.1)
+  insightsGrid: document.getElementById("insights-grid"),
+  thermoTitle: document.getElementById("thermo-title"),
+  thermoMsrpText: document.getElementById("thermo-msrp-text"),
+  thermoBadge: document.getElementById("thermo-badge"),
+  thermoGpuBody: document.getElementById("thermo-gpu-body"),
+  thermoBudgetText: document.getElementById("thermo-budget-text"),
+  thermoBarFill: document.getElementById("thermo-bar-fill"),
+  thermoPsuBody: document.getElementById("thermo-psu-body"),
+  thermoPsuNote: document.getElementById("thermo-psu-note"),
+  hidePsuBtn: document.getElementById("hide-psu-btn"),
+  moversSub: document.getElementById("movers-sub"),
+  moversList: document.getElementById("movers-list"),
   heroTitle: document.getElementById("hero-title"),
   heroSubtitle: document.getElementById("hero-subtitle"),
   lastUpdated: document.getElementById("last-updated"),
@@ -107,6 +126,8 @@ const els = {
   keepaActiveBadge: document.getElementById("keepa-active-badge"),
   keepaModeSeg: document.getElementById("keepa-mode-seg"),
   keepaRangeSeg: document.getElementById("keepa-range-seg"),
+  keepaFreeNavBtn: document.getElementById("keepa-freenav-btn"),
+  keepaHintBar: document.getElementById("keepa-hint-bar"),
   keepaBoxZoomBtn: document.getElementById("keepa-boxzoom-btn"),
   keepaGuidesBtn: document.getElementById("keepa-guides-btn"),
   keepaArchivedBtn: document.getElementById("keepa-archived-btn"),
@@ -429,10 +450,16 @@ function showToast(msg) {
 
 function renderHeader() {
   const isEu = state.region === "EU";
-  if (els.tabPsuBtn) els.tabPsuBtn.hidden = isEu;
+  const hidePsuTab = isEu || state.hidePsu;
+  if (state.hidePsu && state.category === "psu") {
+    state.category = "gpu";
+    document.querySelectorAll(".cat-tab").forEach((t) => t.classList.toggle("active", t.dataset.category === "gpu"));
+  }
+  if (els.tabPsuBtn) els.tabPsuBtn.hidden = hidePsuTab;
+  if (els.restorePsuPill) els.restorePsuPill.hidden = !state.hidePsu;
   if (els.categoryTabsNav) {
-    els.categoryTabsNav.classList.toggle("two-tabs", isEu);
-    els.categoryTabsNav.classList.toggle("three-tabs", !isEu);
+    els.categoryTabsNav.classList.toggle("two-tabs", hidePsuTab);
+    els.categoryTabsNav.classList.toggle("three-tabs", !hidePsuTab);
   }
   if (els.tabGpuTitle) {
     els.tabGpuTitle.textContent = isEu
@@ -843,6 +870,298 @@ function trustBadgeHtml(offer) {
   return `<span class="trust-pill unknown" title="Dominio personalizado no registrado en lista blanca">⚪ Verificar tienda</span>`;
 }
 
+function estimatePcFpsSpecs(offer) {
+  const gainPct = perfGainFor(offer);
+  if (gainPct === null) return null;
+  const titleLow = String(offer.title || "").toLowerCase();
+  const base1080 = 50; // MSI GTX 1660 Super 6GB avg AAA 1080p Ultra
+  const base1440 = 31; // MSI GTX 1660 Super 6GB avg AAA 1440p High
+  const mult = 1 + gainPct / 100;
+  const fps1080 = Math.round(base1080 * (1 + (mult - 1) * 0.88));
+  const fps1440 = Math.round(base1440 * mult);
+
+  let vram = 12;
+  if (/7900\s*xt/.test(titleLow)) vram = 20;
+  else if (/16\s*gb|16384|16g\b|7800\s*xt|9060\s*xt|5060\s*ti/.test(titleLow) || (offer.group_id === "rx-9070-16g" && !/gre/.test(titleLow))) vram = 16;
+
+  let gpuW = 200;
+  if (/b580/.test(titleLow) || offer.group_id === "arc-b580-12g") gpuW = 190;
+  else if (/9060\s*xt/.test(titleLow) || offer.group_id === "rx-9060-xt-16g") gpuW = 182;
+  else if (/5060\s*ti/.test(titleLow) || offer.group_id === "rtx-5060-ti-16g") gpuW = 180;
+  else if (/9070\s*xt/.test(titleLow)) gpuW = 304;
+  else if (/7900\s*xt/.test(titleLow)) gpuW = 300;
+  else if (/7800\s*xt/.test(titleLow)) gpuW = 263;
+  else if (/9070/.test(titleLow)) gpuW = 220;
+  else if (/5070/.test(titleLow)) gpuW = 250;
+  else if (/4070\s*super/.test(titleLow)) gpuW = 220;
+  else if (/4070/.test(titleLow)) gpuW = 200;
+
+  const pcW = gpuW + 145; // Ryzen 7 5700X (~75W) + placa/RAM/NVMe/ventiladores (~70W)
+  const loadPct = Math.round((pcW / 750) * 100);
+  return { gainPct, base1080, base1440, fps1080, fps1440, vram, gpuW, pcW, loadPct };
+}
+
+function fmtRelativeTime(iso) {
+  const t = Date.parse(iso || "");
+  if (Number.isNaN(t)) return "";
+  const diffMin = Math.max(0, Math.round((Date.now() - t) / 60000));
+  if (diffMin < 60) return `hace ${diffMin}m`;
+  const diffH = Math.round(diffMin / 60);
+  if (diffH < 24) return `hace ${diffH}h`;
+  const diffD = Math.round(diffH / 24);
+  if (diffD === 1) return "ayer";
+  if (diffD < 7) return `hace ${diffD}d`;
+  return fmtTime(iso).slice(0, 5);
+}
+
+function renderInsights(data) {
+  if (!data || !els.insightsGrid || state.category === "trust") return;
+  const isGpu = state.category === "gpu";
+  const inStock = getFilteredOffers(data).filter((o) => o.price !== null && o.availability !== "out_of_stock");
+
+  if (els.thermoGpuBody) els.thermoGpuBody.hidden = !isGpu;
+  if (els.thermoPsuBody) els.thermoPsuBody.hidden = isGpu;
+
+  if (isGpu) {
+    if (els.thermoTitle) {
+      els.thermoTitle.textContent =
+        state.region === "EU"
+          ? "🎯 Termómetro Europa (En Madrid) y Presupuesto"
+          : "🎯 Termómetro España y Distancia a tu Presupuesto";
+    }
+    // Average inflation over official MSRP across available tiers
+    const ratios = [];
+    const groups = (data.groups || []).filter((g) => g.category === "gpu" && g.msrp_ref > 0);
+    for (const g of groups) {
+      const grpItems = inStock.filter((o) => o.group_id === g.id);
+      if (!grpItems.length) continue;
+      const cheapest = Math.min(...grpItems.map((o) => effectivePrice(o)));
+      ratios.push(((cheapest - g.msrp_ref) / g.msrp_ref) * 100);
+    }
+    const avgOverPct = ratios.length ? Math.round(ratios.reduce((a, b) => a + b, 0) / ratios.length) : null;
+
+    const cheapestOverall = inStock.length ? inStock.reduce((best, o) => (effectivePrice(o) < effectivePrice(best) ? o : best), inStock[0]) : null;
+    const minPrice = cheapestOverall ? effectivePrice(cheapestOverall) : null;
+    const ideal = data.pc_profile?.ideal_budget_eur || 350;
+    const maxB = data.pc_profile?.max_budget_eur || 400;
+
+    if (els.thermoBadge && els.thermoMsrpText) {
+      if (minPrice !== null && minPrice <= maxB) {
+        els.thermoBadge.textContent = "🟢 ZONA DE COMPRA";
+        els.thermoBadge.className = "badge badge-best";
+        els.thermoMsrpText.textContent = `¡Hay stock dentro de tu presupuesto ≤ ${maxB} €!`;
+      } else if (avgOverPct !== null && avgOverPct <= 25) {
+        els.thermoBadge.textContent = `🟡 +${avgOverPct}% vs PVP`;
+        els.thermoBadge.className = "badge badge-fav";
+        els.thermoMsrpText.textContent = `Mercado templado (+${avgOverPct}% sobre PVP de referencia) · Vigilar bajadas`;
+      } else if (avgOverPct !== null) {
+        els.thermoBadge.textContent = `🔴 INFLADO (+${avgOverPct}% vs PVP)`;
+        els.thermoBadge.className = "badge badge-archived";
+        els.thermoMsrpText.textContent = `Sobreprecio medio de +${avgOverPct}% frente al PVP normal · Recomendación: ESPERAR`;
+      } else {
+        els.thermoBadge.textContent = "Sin stock";
+        els.thermoBadge.className = "badge badge-neutral";
+        els.thermoMsrpText.textContent = "No hay GPUs con stock en este filtro";
+      }
+    }
+
+    if (els.thermoBudgetText && els.thermoBarFill) {
+      if (minPrice === null) {
+        els.thermoBudgetText.textContent = "Sin ofertas con stock para calcular distancia al presupuesto.";
+        els.thermoBarFill.style.width = "0%";
+      } else if (minPrice <= ideal) {
+        els.thermoBudgetText.innerHTML = `🎯 <strong>¡Objetivo ideal alcanzado!</strong> ${cheapestOverall.store} a <strong>${fmtEur(minPrice)}</strong> (≤ ${ideal} €).`;
+        els.thermoBarFill.style.width = "100%";
+      } else if (minPrice <= maxB) {
+        const toIdeal = Math.round(minPrice - ideal);
+        const pct = Math.min(99, Math.round(87.5 + ((maxB - minPrice) / Math.max(1, maxB - ideal)) * 12.5));
+        els.thermoBudgetText.innerHTML = `⚡ <strong>¡Dentro de tu techo de ${maxB} €!</strong> Mejor hoy: <strong>${fmtEur(minPrice)}</strong> (${cheapestOverall.store}) — a solo ${toIdeal} € de los ${ideal} € ideales.`;
+        els.thermoBarFill.style.width = `${pct}%`;
+      } else {
+        const toMax = Math.round(minPrice - maxB);
+        const toIdeal = Math.round(minPrice - ideal);
+        const pct = Math.max(12, Math.min(86, Math.round((maxB / minPrice) * 87.5)));
+        els.thermoBudgetText.innerHTML = `⏳ Mejor hoy: <strong>${fmtEur(minPrice)}</strong> (${cheapestOverall.store}) · Faltan <strong>-${toMax} €</strong> para tu techo de ${maxB} € (<strong>-${toIdeal} €</strong> para ${ideal} €).`;
+        els.thermoBarFill.style.width = `${pct}%`;
+      }
+    }
+  } else {
+    if (els.thermoTitle) els.thermoTitle.textContent = "👑 Especial Reyes Magos · Fuentes 750W ATX 3.1";
+    const bestPsu = inStock.length ? inStock.reduce((b, o) => (effectivePrice(o) < effectivePrice(b) ? o : b), inStock[0]) : null;
+    if (els.thermoBadge) {
+      els.thermoBadge.textContent = bestPsu ? `Desde ${fmtEur(effectivePrice(bestPsu))}` : "Reyes";
+      els.thermoBadge.className = "badge badge-best";
+    }
+    if (els.thermoMsrpText) {
+      els.thermoMsrpText.textContent = bestPsu
+        ? `Mejor opción hoy: ${bestPsu.store} — ${bestPsu.title}`
+        : "Vigilando 5 gamas 750W Gold ATX 3.1";
+    }
+    if (els.thermoPsuNote) {
+      els.thermoPsuNote.textContent =
+        "Incluye la nueva Corsair CX750 ATX 3.1 Cybenetics Gold (~69,90 €). Cuando ya tengáis comprada la fuente de Reyes, ocúltala en 1 clic:";
+    }
+  }
+
+  renderMovers(data);
+}
+
+function renderMovers(data) {
+  if (!els.moversList || !data) return;
+  const histMap = data.history || {};
+  const pool = [...getFilteredOffers(data), ...getFilteredArchivedOffers(data)];
+  const moves = [];
+
+  for (const o of pool) {
+    const pts = parsePointsForOffer(o, histMap[o.id]);
+    if (pts.length < 2) continue;
+    let prevP = null;
+    for (const pt of pts) {
+      if (pt.price === null) continue;
+      if (prevP !== null && Math.abs(pt.price - prevP) >= 0.5) {
+        moves.push({
+          offer: o,
+          t: pt.t,
+          iso: pt.checked_at,
+          from: prevP,
+          to: pt.price,
+          diff: Math.round((pt.price - prevP) * 100) / 100,
+        });
+      }
+      prevP = pt.price;
+    }
+  }
+
+  moves.sort((a, b) => b.t - a.t);
+  const filteredMoves = state.moversOnlyDrops ? moves.filter((m) => m.diff < 0) : moves;
+  const topMoves = filteredMoves.slice(0, 12);
+
+  els.moversList.innerHTML = "";
+  if (!topMoves.length) {
+    els.moversList.innerHTML = `<p class="panel-sub">${state.moversOnlyDrops ? "Sin bajadas ≥ 0,50 € registradas aún en este filtro." : "Sin cambios de precio ≥ 0,50 € en este filtro todavía — precios estables."}</p>`;
+    return;
+  }
+
+  topMoves.forEach((m) => {
+    const isDrop = m.diff < 0;
+    const row = document.createElement("div");
+    row.className = "mover-row";
+    const flag = offerRegion(m.offer) === "EU" ? (m.offer.country === "DE" ? "🇩🇪 " : "🇵🇹 ") : "";
+    row.innerHTML = `
+      <div class="mover-left">
+        <span class="mover-delta ${isDrop ? "down" : "up"}">${isDrop ? "📉 " : "📈 + "}${fmtEur(m.diff)}</span>
+        <span class="mover-title">${flag}<strong>${m.offer.store}</strong> · ${m.offer.title}</span>
+      </div>
+      <span class="mover-right">${fmtEur(m.from)} → ${fmtEur(m.to)} · ${fmtRelativeTime(m.iso)}</span>
+    `;
+    row.addEventListener("click", () => focusOfferInKeepa(m.offer));
+    els.moversList.appendChild(row);
+  });
+}
+
+async function setHidePsu(flag) {
+  state.hidePsu = Boolean(flag);
+  try {
+    localStorage.setItem("radar_hide_psu", String(state.hidePsu));
+  } catch {
+    // ignore storage errors
+  }
+  if (!state.isCloudStatic) {
+    try {
+      const res = await fetch("/api/settings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ hide_psu: state.hidePsu }),
+      });
+      if (res.ok) {
+        state.data = await res.json();
+      }
+    } catch {
+      // keep localStorage toggle even if local request fails
+    }
+  }
+  renderAll(false);
+  showToast(
+    state.hidePsu
+      ? "👑 Fuentes 750W ocultadas y silenciadas (puedes volver a mostrarlas arriba cuando quieras)"
+      : "👑 Pestaña de Fuentes 750W reactivada"
+  );
+}
+
+function renderOffersTable(allCardsToRender, rankMap, isGpu) {
+  const isEu = state.region === "EU";
+  const wrap = document.createElement("div");
+  wrap.className = "offers-table-wrap";
+  const tbl = document.createElement("table");
+  tbl.className = "offers-table";
+  tbl.innerHTML = `
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>Tienda</th>
+        <th>Modelo</th>
+        <th>${isGpu ? "🎮 Tu PC (1080p / 1440p)" : "Gama"}</th>
+        ${isGpu ? "<th>💎 C/P</th>" : ""}
+        <th>📊 Mín. Keepa</th>
+        ${isEu && isGpu ? "<th>🔥 vs ES</th>" : ""}
+        <th>💶 Precio</th>
+        <th>Acciones</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  `;
+  const tbody = tbl.querySelector("tbody");
+  allCardsToRender.forEach((offer) => {
+    const isArchived = Boolean(offer.archived);
+    const isFav = state.favorites.has(offer.id);
+    const trueRank = rankMap.get(offer.id);
+    const total = effectivePrice(offer);
+    const grp = groupById(offer.group_id);
+    const fps = isGpu ? estimatePcFpsSpecs(offer) : null;
+    const minAdj = offer.min_price !== null && offer.min_price !== undefined ? chartPointPrice(offer, offer.min_price) : null;
+    const cpf = isGpu ? costPerFrame(offer) : Infinity;
+
+    let vsEsCell = "";
+    if (isEu && isGpu) {
+      const esRef = bestSpainPriceForGroup(offer.group_id);
+      if (esRef !== null && total !== null && !isArchived) {
+        const saved = Math.round((esRef - total) * 100) / 100;
+        vsEsCell = saved > 0
+          ? `<td class="tbl-mono" style="color:${saved >= 35 ? "#86efac" : "#fde68a"}">-${fmtEur(saved)}</td>`
+          : `<td class="tbl-mono" style="color:#94a3b8">+${fmtEur(Math.abs(saved))}</td>`;
+      } else {
+        vsEsCell = `<td class="tbl-mono">—</td>`;
+      }
+    }
+
+    const flag = offerRegion(offer) === "EU" ? (offer.country === "DE" ? "🇩🇪 " : "🇵🇹 ") : "";
+    const tr = document.createElement("tr");
+    tr.className = `${isFav ? "is-fav" : ""}${isArchived ? " is-archived" : ""}`;
+    tr.innerHTML = `
+      <td class="tbl-mono">${isFav ? "⭐" : ""}${trueRank ? `#${trueRank}` : "⛔"}</td>
+      <td><strong>${flag}${offer.store}</strong>${offer.condition === "Reacondicionada" ? " <span class='badge badge-reacond'>REAC</span>" : ""}</td>
+      <td class="tbl-model">${offer.title}${offer.is_historical_low && !isArchived ? " <span class='hist-low-pill'>📉 Mín</span>" : ""}${isArchived ? ` <span class='badge badge-archived'>⛔ ${fmtTime(offer.discontinued_at || offer.checked_at)}</span>` : ""}</td>
+      <td class="tbl-mono">${fps ? `~${fps.fps1080} / ~${fps.fps1440} FPS` : (grp?.short_name || "—")}</td>
+      ${isGpu ? `<td class="tbl-mono">${Number.isFinite(cpf) ? `${cpf.toFixed(2).replace(".", ",")} €/%` : "—"}</td>` : ""}
+      <td class="tbl-mono">${minAdj !== null ? fmtEur(minAdj) : "—"}</td>
+      ${vsEsCell}
+      <td class="tbl-price">${fmtEur(total)}</td>
+      <td>
+        <div class="card-action-btns">
+          <button class="btn-icon-action${isFav ? " is-fav-active" : ""}" data-fav-id="${offer.id}" type="button" title="Favorita">⭐</button>
+          <button class="btn-icon-action" data-chart-id="${offer.id}" type="button" title="Aislar en Keepa">📈</button>
+          <a class="btn-store" style="padding:5px 9px;font-size:0.76rem" href="${offer.url}" target="_blank" rel="noopener noreferrer">↗</a>
+        </div>
+      </td>
+    `;
+    tr.querySelector("[data-fav-id]")?.addEventListener("click", () => toggleFavorite(offer.id));
+    tr.querySelector("[data-chart-id]")?.addEventListener("click", () => focusOfferInKeepa(offer));
+    tbody.appendChild(tr);
+  });
+  wrap.appendChild(tbl);
+  els.offersList.appendChild(wrap);
+}
+
 function renderOffers(data) {
   if (state.category === "trust") return;
   const baseFiltered = getFilteredOffers(data);
@@ -918,8 +1237,9 @@ function renderOffers(data) {
 
   if (!allCardsToRender.length) {
     els.offersList.innerHTML = `<p class="panel-sub">No hay ofertas que coincidan con este filtro ahora mismo.</p>`;
-  }
-
+  } else if (state.viewMode === "table") {
+    renderOffersTable(allCardsToRender, rankMap, isGpu);
+  } else {
   allCardsToRender.forEach((offer) => {
     const isArchived = Boolean(offer.archived);
     const isOos = isArchived || offer.availability === "out_of_stock";
@@ -1094,6 +1414,38 @@ function renderOffers(data) {
 
     const rankText = trueRank ? `#${trueRank}` : "⛔";
 
+    const fpsSpecs = isGpu ? estimatePcFpsSpecs(offer) : null;
+    const isFpsOpen = state.expandedFpsIds.has(offer.id);
+    const fpsPillHtml = fpsSpecs
+      ? `<button class="fps-pill-btn${isFpsOpen ? " active" : ""}" data-fps-id="${offer.id}" type="button" title="Ver comparativa visual de FPS estimados en tu Ryzen 7 5700X frente a tu GTX 1660 Super 6GB">🎮 ~${fpsSpecs.fps1080} FPS 1080p · ~${fpsSpecs.fps1440} FPS 1440p ${isFpsOpen ? "▴" : "▾"}</button>`
+      : "";
+    const fpsDrawerHtml =
+      fpsSpecs && isFpsOpen
+        ? `
+        <div class="fps-drawer">
+          <div class="fps-drawer-head">
+            <span>🎮 Salto estimado en tu PC (Ryzen 7 5700X · AAA promedio)</span>
+            <span>VRAM: 6 GB → <strong>${fpsSpecs.vram} GB</strong></span>
+          </div>
+          <div class="fps-bar-grid">
+            <div class="fps-metric-box">
+              <div class="fps-metric-lbl"><span>1080p Ultra (GTX 1660S: ~${fpsSpecs.base1080} FPS)</span><strong>~${fpsSpecs.fps1080} FPS</strong></div>
+              <div class="fps-track"><div class="fps-fill-old" style="width:${Math.min(100, Math.round((fpsSpecs.base1080 / 160) * 100))}%"></div></div>
+              <div class="fps-track"><div class="fps-fill-new" style="width:${Math.min(100, Math.round((fpsSpecs.fps1080 / 160) * 100))}%"></div></div>
+            </div>
+            <div class="fps-metric-box">
+              <div class="fps-metric-lbl"><span>1440p Alto (GTX 1660S: ~${fpsSpecs.base1440} FPS)</span><strong>~${fpsSpecs.fps1440} FPS</strong></div>
+              <div class="fps-track"><div class="fps-fill-old" style="width:${Math.min(100, Math.round((fpsSpecs.base1440 / 120) * 100))}%"></div></div>
+              <div class="fps-track"><div class="fps-fill-new" style="width:${Math.min(100, Math.round((fpsSpecs.fps1440 / 120) * 100))}%"></div></div>
+            </div>
+          </div>
+          <div class="fps-psu-foot">
+            <span>⚡ GPU típica: ~${fpsSpecs.gpuW} W</span>
+            <span>🔌 Consumo PC completo: ~${fpsSpecs.pcW} W (<strong>${fpsSpecs.loadPct}%</strong> de una fuente 750W ATX 3.1 — margen sobrado)</span>
+          </div>
+        </div>`
+        : "";
+
     card.innerHTML = `
       <div>
         <div class="offer-title-row">
@@ -1109,7 +1461,7 @@ function renderOffers(data) {
           ${winnerBadge}
           ${alertBadge}
         </div>
-        <div class="offer-product-name">${offer.title} ${perfBadge} ${valueHtml} ${histLowBadge} ${savingsHtml}</div>
+        <div class="offer-product-name">${offer.title} ${perfBadge} ${fpsPillHtml} ${valueHtml} ${histLowBadge} ${savingsHtml}</div>
         <div class="offer-meta">
           <span>${shipText}</span>
           ${keepaStatsHtml}
@@ -1119,6 +1471,7 @@ function renderOffers(data) {
           ${deltaHtml}
           <span>${isArchived ? `Dejó de venderse: ${fmtDateFull(offer.discontinued_at || offer.checked_at)}` : `Rev. ${fmtTime(offer.checked_at)}`}</span>
         </div>
+        ${fpsDrawerHtml}
       </div>
       <div class="offer-right">
         <div class="price-stack">
@@ -1134,6 +1487,14 @@ function renderOffers(data) {
       </div>
     `;
 
+    const fpsBtn = card.querySelector("[data-fps-id]");
+    if (fpsBtn) {
+      fpsBtn.addEventListener("click", () => {
+        if (state.expandedFpsIds.has(offer.id)) state.expandedFpsIds.delete(offer.id);
+        else state.expandedFpsIds.add(offer.id);
+        renderOffers(data);
+      });
+    }
     const favBtn = card.querySelector("[data-fav-id]");
     if (favBtn) {
       favBtn.addEventListener("click", () => toggleFavorite(offer.id));
@@ -1149,6 +1510,7 @@ function renderOffers(data) {
 
     els.offersList.appendChild(card);
   });
+  }
 
   els.manualList.innerHTML = "";
   els.manualPanel.hidden = blockedOrPortals.length === 0;
@@ -1397,10 +1759,10 @@ function isSeriesEnabled(s, idx) {
   if (k.selectPreset === "none") return false;
   if (k.selectPreset === "favs") return state.favorites.has(s.id);
   if (k.selectPreset === "custom") return k.enabledIds.has(s.id);
-  // Default "top8": top 8 active + ALL favorites + archived if user explicitly toggled 👻 Retiradas
+  // Default "top5": top 5 active + ALL favorites + archived if user explicitly toggled 👻 Retiradas
   if (state.favorites.has(s.id)) return true;
   if (s.archived && k.showArchived) return true;
-  return !s.archived && idx < 8;
+  return !s.archived && idx < 5;
 }
 
 function stepValueAtTime(series, tMs) {
@@ -1639,6 +2001,13 @@ function drawKeepaCanvas() {
   }
 
   const [autoMinT, autoMaxT] = getRangeWindowMs(enabledSeries);
+  // Compute full data time bounds for anti-GeoGebra walls
+  const nowBound = Date.now();
+  let earliestDataT = autoMinT;
+  for (const s of enabledSeries) {
+    if (s.pts.length && s.pts[0].t < earliestDataT) earliestDataT = s.pts[0].t;
+  }
+
   const minT = state.keepa.viewX ? state.keepa.viewX[0] : autoMinT;
   const maxT = state.keepa.viewX ? state.keepa.viewX[1] : autoMaxT;
   const spanT = Math.max(60000, maxT - minT);
@@ -1646,6 +2015,8 @@ function drawKeepaCanvas() {
   // Compute auto Y range from ONLY enabled series inside [minT, maxT]
   let rawMinY = Infinity;
   let rawMaxY = -Infinity;
+  let globalMinY = Infinity;
+  let globalMaxY = -Infinity;
   for (const s of enabledSeries) {
     const startVal = stepValueAtTime(s, minT);
     if (startVal && startVal.price !== null) {
@@ -1654,6 +2025,8 @@ function drawKeepaCanvas() {
     }
     for (const p of s.pts) {
       if (p.price === null) continue;
+      globalMinY = Math.min(globalMinY, p.price);
+      globalMaxY = Math.max(globalMaxY, p.price);
       if (p.t >= minT && p.t <= maxT) {
         rawMinY = Math.min(rawMinY, p.price);
         rawMaxY = Math.max(rawMaxY, p.price);
@@ -1663,11 +2036,17 @@ function drawKeepaCanvas() {
       rawMinY = Math.min(rawMinY, s.latestPrice);
       rawMaxY = Math.max(rawMaxY, s.latestPrice);
     }
+    if (!Number.isFinite(globalMinY) && s.latestPrice !== null) {
+      globalMinY = Math.min(globalMinY, s.latestPrice);
+      globalMaxY = Math.max(globalMaxY, s.latestPrice);
+    }
   }
   if (!Number.isFinite(rawMinY) || !Number.isFinite(rawMaxY)) {
-    rawMinY = 0;
-    rawMaxY = 1000;
+    rawMinY = Number.isFinite(globalMinY) ? globalMinY : 0;
+    rawMaxY = Number.isFinite(globalMaxY) ? globalMaxY : 1000;
   }
+  if (!Number.isFinite(globalMinY)) globalMinY = rawMinY;
+  if (!Number.isFinite(globalMaxY)) globalMaxY = rawMaxY;
 
   const guides = getKeepaGuides();
   if (state.keepa.guideMode === "fit") {
@@ -1690,7 +2069,10 @@ function drawKeepaCanvas() {
   const tOf = (x) => minT + ((x - pad.left) / plotW) * spanT;
   const pOf = (y) => maxY - ((y - pad.top) / plotH) * spanY;
 
-  state.keepa.lastLayout = { W, H, pad, plotW, plotH, minT, maxT, minY, maxY, xOf, yOf, tOf, pOf, enabledSeries };
+  state.keepa.lastLayout = {
+    W, H, pad, plotW, plotH, minT, maxT, minY, maxY, xOf, yOf, tOf, pOf, enabledSeries,
+    bounds: { earliestT: Math.min(earliestDataT, autoMinT), nowT: Math.max(nowBound, autoMaxT), globalMinY, globalMaxY, autoMinY, autoMaxY },
+  };
   if (els.keepaResetBtn) els.keepaResetBtn.hidden = !(state.keepa.viewX || state.keepa.viewY);
 
   // Subtle background bands & Y grid
@@ -2064,10 +2446,80 @@ function renderChart(data) {
   drawKeepaCanvas();
 }
 
+function clampKeepaView(candX, candY, lay) {
+  const b = lay?.bounds;
+  if (!b) return { x: candX, y: candY };
+
+  let outX = candX;
+  if (candX) {
+    const dataSpan = Math.max(3600000, b.nowT - b.earliestT);
+    const wallMinT = b.earliestT - dataSpan * 0.05;
+    const wallMaxT = b.nowT + Math.max(900000, dataSpan * 0.03);
+    const maxAllowedSpan = Math.max(3600000, wallMaxT - wallMinT);
+    const span = Math.max(15 * 60 * 1000, Math.min(maxAllowedSpan, candX[1] - candX[0]));
+    let x0 = candX[0];
+    let x1 = x0 + span;
+    if (x0 < wallMinT) {
+      x0 = wallMinT;
+      x1 = wallMinT + span;
+    }
+    if (x1 > wallMaxT) {
+      x1 = wallMaxT;
+      x0 = Math.max(wallMinT, wallMaxT - span);
+    }
+    outX = [x0, x1];
+  }
+
+  let outY = candY;
+  if (candY) {
+    const floorY = Math.max(0, Math.floor(Math.min(b.globalMinY, b.autoMinY) * 0.55));
+    const ceilY = Math.ceil(Math.max(b.globalMaxY * 1.22, b.autoMaxY + 35));
+    const maxSpanY = Math.max(20, ceilY - floorY);
+    const spanY = Math.max(10, Math.min(maxSpanY, candY[1] - candY[0]));
+    let y0 = candY[0];
+    let y1 = y0 + spanY;
+    // Guarantee at least one real price band stays inside viewport (never drift into blank space!)
+    if (y1 < b.globalMinY + 6) {
+      y1 = b.globalMinY + 6;
+      y0 = y1 - spanY;
+    }
+    if (y0 > b.globalMaxY - 6) {
+      y0 = b.globalMaxY - 6;
+      y1 = y0 + spanY;
+    }
+    if (y0 < floorY) {
+      y0 = floorY;
+      y1 = floorY + spanY;
+    }
+    if (y1 > ceilY) {
+      y1 = ceilY;
+      y0 = Math.max(floorY, ceilY - spanY);
+    }
+    outY = [y0, y1];
+  }
+
+  return { x: outX, y: outY };
+}
+
+function updateFreeNavUi() {
+  const on = state.keepa.freeNav;
+  els.keepaFreeNavBtn?.classList.toggle("active", on);
+  if (els.keepaFreeNavBtn) els.keepaFreeNavBtn.textContent = on ? "🖐️ Mover / Zoom: ON" : "🖐️ Mover / Zoom";
+  els.chartWrap?.classList.toggle("is-freenav", on);
+  if (els.keepaHintBar) {
+    els.keepaHintBar.textContent = on
+      ? "🖐️ Modo libre con topes: rueda zoom · Shift+Rueda (o eje €) zoom precios · arrastrar mover · doble clic auto-ajustar"
+      : "🔒 Modo fijo Keepa (scroll normal de página) · Pulsa «🖐️ Mover / Zoom» para explorar con topes";
+  }
+}
+
 function initKeepaInteractions() {
   const canvas = els.chartCanvas;
   const wrap = els.chartWrap;
   if (!canvas || !wrap) return;
+
+  updateFreeNavUi();
+  document.querySelectorAll(".vmode-btn").forEach((b) => b.classList.toggle("active", b.dataset.vmode === state.viewMode));
 
   if (typeof ResizeObserver !== "undefined") {
     new ResizeObserver(() => drawKeepaCanvas()).observe(wrap);
@@ -2079,6 +2531,8 @@ function initKeepaInteractions() {
   };
 
   canvas.addEventListener("wheel", (ev) => {
+    // Fixed Keepa mode by default: NEVER hijack normal page scroll unless 🖐️ Mover / Zoom is active!
+    if (!state.keepa.freeNav) return;
     const lay = state.keepa.lastLayout;
     if (!lay) return;
     ev.preventDefault();
@@ -2088,20 +2542,25 @@ function initKeepaInteractions() {
     const zoomYOnly = ev.shiftKey || pos.x < lay.pad.left;
     const zoomXOnly = !zoomYOnly && pos.y > lay.pad.top + lay.plotH;
 
+    let nextX = state.keepa.viewX;
+    let nextY = state.keepa.viewY;
+
     if (!zoomYOnly) {
       const curT = lay.tOf(Math.max(lay.pad.left, Math.min(lay.pad.left + lay.plotW, pos.x)));
-      const newSpanT = Math.max(15 * 60 * 1000, Math.min(5 * 365 * 86400000, (lay.maxT - lay.minT) * factor));
+      const newSpanT = Math.max(15 * 60 * 1000, (lay.maxT - lay.minT) * factor);
       const ratioX = Math.max(0, Math.min(1, (curT - lay.minT) / Math.max(1, lay.maxT - lay.minT)));
-      state.keepa.viewX = [curT - ratioX * newSpanT, curT + (1 - ratioX) * newSpanT];
+      nextX = [curT - ratioX * newSpanT, curT + (1 - ratioX) * newSpanT];
     }
     if (!zoomXOnly) {
       const curP = lay.pOf(Math.max(lay.pad.top, Math.min(lay.pad.top + lay.plotH, pos.y)));
-      const newSpanY = Math.max(8, Math.min(4000, (lay.maxY - lay.minY) * factor));
+      const newSpanY = Math.max(10, (lay.maxY - lay.minY) * factor);
       const ratioY = Math.max(0, Math.min(1, (lay.maxY - curP) / Math.max(1, lay.maxY - lay.minY)));
       const nMax = curP + ratioY * newSpanY;
-      const nMin = Math.max(0, nMax - newSpanY);
-      state.keepa.viewY = [nMin, nMin + newSpanY];
+      nextY = [Math.max(0, nMax - newSpanY), nMax];
     }
+    const clamped = clampKeepaView(nextX, nextY, lay);
+    state.keepa.viewX = clamped.x;
+    state.keepa.viewY = clamped.y;
     drawKeepaCanvas();
   }, { passive: false });
 
@@ -2110,9 +2569,10 @@ function initKeepaInteractions() {
     const lay = state.keepa.lastLayout;
     if (!lay) return;
     const pos = getLocalPos(ev);
-    if (state.keepa.boxZoomMode || ev.altKey) {
+    if (state.keepa.boxZoomMode || (state.keepa.freeNav && ev.altKey)) {
       state.keepa.drag = { mode: "box", x0: pos.x, y0: pos.y, x1: pos.x, y1: pos.y };
-    } else {
+      if (els.chartTooltip) els.chartTooltip.hidden = true;
+    } else if (state.keepa.freeNav) {
       state.keepa.drag = {
         mode: "pan",
         startX: pos.x,
@@ -2120,8 +2580,8 @@ function initKeepaInteractions() {
         origX: [lay.minT, lay.maxT],
         origY: [lay.minY, lay.maxY],
       };
+      if (els.chartTooltip) els.chartTooltip.hidden = true;
     }
-    if (els.chartTooltip) els.chartTooltip.hidden = true;
   });
 
   window.addEventListener("mousemove", (ev) => {
@@ -2140,9 +2600,13 @@ function initKeepaInteractions() {
         const spanY = drag.origY[1] - drag.origY[0];
         const dt = -(dx / lay.plotW) * spanT;
         const dp = (dy / lay.plotH) * spanY;
-        state.keepa.viewX = [drag.origX[0] + dt, drag.origX[1] + dt];
-        const nMinY = Math.max(0, drag.origY[0] + dp);
-        state.keepa.viewY = [nMinY, nMinY + spanY];
+        const clamped = clampKeepaView(
+          [drag.origX[0] + dt, drag.origX[1] + dt],
+          [drag.origY[0] + dp, drag.origY[1] + dp],
+          lay
+        );
+        state.keepa.viewX = clamped.x;
+        state.keepa.viewY = clamped.y;
       }
       drawKeepaCanvas();
       return;
@@ -2167,8 +2631,9 @@ function initKeepaInteractions() {
         const tB = lay.tOf(Math.max(drag.x0, drag.x1));
         const pHigh = lay.pOf(Math.min(drag.y0, drag.y1));
         const pLow = Math.max(0, lay.pOf(Math.max(drag.y0, drag.y1)));
-        state.keepa.viewX = [tA, Math.max(tA + 60000, tB)];
-        state.keepa.viewY = [pLow, Math.max(pLow + 5, pHigh)];
+        const clamped = clampKeepaView([tA, Math.max(tA + 60000, tB)], [pLow, Math.max(pLow + 10, pHigh)], lay);
+        state.keepa.viewX = clamped.x;
+        state.keepa.viewY = clamped.y;
       }
       state.keepa.boxZoomMode = false;
       els.keepaBoxZoomBtn?.classList.remove("active");
@@ -2184,6 +2649,19 @@ function initKeepaInteractions() {
     drawKeepaCanvas();
   });
 
+  els.keepaFreeNavBtn?.addEventListener("click", () => {
+    state.keepa.freeNav = !state.keepa.freeNav;
+    if (!state.keepa.freeNav) {
+      state.keepa.viewX = null;
+      state.keepa.viewY = null;
+      state.keepa.boxZoomMode = false;
+      els.keepaBoxZoomBtn?.classList.remove("active");
+      els.chartWrap?.classList.remove("is-boxzoom");
+    }
+    updateFreeNavUi();
+    drawKeepaCanvas();
+  });
+
   // Toolbar controls
   document.querySelectorAll(".kmode-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -2191,7 +2669,7 @@ function initKeepaInteractions() {
       btn.classList.add("active");
       state.keepa.mode = btn.dataset.kmode || "offers";
       state.keepa.soloId = null;
-      state.keepa.selectPreset = "top8";
+      state.keepa.selectPreset = "top5";
       state.keepa.viewX = null;
       state.keepa.viewY = null;
       renderChart(state.data);
@@ -2270,7 +2748,7 @@ function initKeepaInteractions() {
 
   els.keepaSelTop?.addEventListener("click", () => {
     state.keepa.soloId = null;
-    state.keepa.selectPreset = "top8";
+    state.keepa.selectPreset = "top5";
     state.keepa.viewY = null;
     renderKeepaLegend(state.keepa.cachedSeries || []);
     drawKeepaCanvas();
@@ -2314,6 +2792,29 @@ function initKeepaInteractions() {
     state.showArchivedCards = !state.showArchivedCards;
     if (state.data) renderOffers(state.data);
   });
+
+  // View mode toggle (Tarjetas vs Tabla), Movers filter & Hide-PSU buttons (v5.1)
+  document.querySelectorAll(".vmode-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".vmode-btn").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      state.viewMode = btn.dataset.vmode === "table" ? "table" : "cards";
+      try { localStorage.setItem("radar_view_mode", state.viewMode); } catch {}
+      if (state.data) renderOffers(state.data);
+    });
+  });
+
+  document.querySelectorAll(".mover-fbtn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".mover-fbtn").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      state.moversOnlyDrops = btn.dataset.mfilter === "drops";
+      if (state.data) renderMovers(state.data);
+    });
+  });
+
+  els.hidePsuBtn?.addEventListener("click", () => setHidePsu(true));
+  els.restorePsuPill?.addEventListener("click", () => setHidePsu(false));
 }
 
 function populateAddModal(data) {
@@ -2436,7 +2937,7 @@ function sendDesktopNotification(title, body, url) {
 function evaluateAlarms(triggerSound = false) {
   if (!state.data) return;
   const hits = state.data.offers
-    .filter((o) => getOfferAlertLevel(o) !== "none")
+    .filter((o) => !(state.hidePsu && o.category === "psu") && getOfferAlertLevel(o) !== "none")
     .sort((a, b) => {
       const rankA = getOfferAlertLevel(a) === "steal" ? 0 : 1;
       const rankB = getOfferAlertLevel(b) === "steal" ? 0 : 1;
@@ -2603,6 +3104,7 @@ function renderAll(triggerAlarm = false) {
   renderTrustView(state.data);
   renderModelChips(state.data);
   renderKpis(state.data);
+  renderInsights(state.data);
   renderTargetsEditor(state.data);
   renderOffers(state.data);
   renderChart(state.data);

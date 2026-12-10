@@ -32,7 +32,7 @@ CRON_LOCAL_PATH = BASE_DIR / "cron_local.json"
 DB_PATH = BASE_DIR / "prices.db"
 CLOUD_STATE_PATH = BASE_DIR / "data" / "cloud_state.json"
 STATIC_DIR = BASE_DIR / "static"
-APP_VERSION = "v5.0"
+APP_VERSION = "v5.1"
 SPAIN_VAT_RATE = 0.21
 EU_MIN_SAVINGS_ALERT_EUR = 35.0
 ARCHIVE_AFTER_OOS_HOURS = 72.0
@@ -627,8 +627,32 @@ def load_alerts() -> dict[str, dict[str, float]]:
         return defaults
 
 
+def load_radar_settings() -> dict[str, Any]:
+    defaults: dict[str, Any] = {"hide_psu": False}
+    if not ALERTS_PATH.is_file():
+        return defaults
+    try:
+        saved = json.loads(ALERTS_PATH.read_text(encoding="utf-8"))
+        if isinstance(saved, dict) and isinstance(saved.get("_settings"), dict):
+            return {**defaults, "hide_psu": bool(saved["_settings"].get("hide_psu", False))}
+    except (ValueError, TypeError, json.JSONDecodeError):
+        pass
+    return defaults
+
+
+def save_radar_settings(updates: dict[str, Any]) -> dict[str, Any]:
+    settings = load_radar_settings()
+    if "hide_psu" in updates:
+        settings["hide_psu"] = bool(updates["hide_psu"])
+    raw_doc: dict[str, Any] = dict(load_alerts())
+    raw_doc["_settings"] = settings
+    ALERTS_PATH.write_text(json.dumps(raw_doc, indent=2), encoding="utf-8")
+    return settings
+
+
 def save_alerts(updates: dict[str, dict[str, float]]) -> dict[str, dict[str, float]]:
     current = load_alerts()
+    settings = load_radar_settings()
     for gid, vals in updates.items():
         if gid not in current or not isinstance(vals, dict):
             continue
@@ -637,7 +661,9 @@ def save_alerts(updates: dict[str, dict[str, float]]) -> dict[str, dict[str, flo
         if steal > good:
             steal = good
         current[gid] = {"good_below": good, "steal_below": steal}
-    ALERTS_PATH.write_text(json.dumps(current, indent=2), encoding="utf-8")
+    out_doc: dict[str, Any] = dict(current)
+    out_doc["_settings"] = settings
+    ALERTS_PATH.write_text(json.dumps(out_doc, indent=2), encoding="utf-8")
     return current
 
 
@@ -963,6 +989,8 @@ def configure_external_cron(
 
 def compute_alert_level(offer: StoreOffer, alerts: dict[str, dict[str, float]]) -> str:
     if offer.price is None or offer.availability == "out_of_stock":
+        return "none"
+    if offer.category == "psu" and load_radar_settings().get("hide_psu", False):
         return "none"
     grp = alerts.get(offer.group_id)
     if not grp:
@@ -2722,6 +2750,7 @@ def get_dashboard_payload(
         "feeds": feeds,
         "trusted_stores": TRUSTED_STORES_DB,
         "alerts": alerts,
+        "settings": load_radar_settings(),
         "telegram": get_telegram_public_status(),
         "cron_external": get_cron_public_status(cloud_mode=cloud_mode),
         "summary": summary,

@@ -24,6 +24,7 @@ from tracker import (
     remove_tracker_entry,
     save_alerts,
     save_manual_price,
+    save_radar_settings,
     send_telegram_message,
     sync_changes_to_github,
     trigger_cloud_workflow_now,
@@ -219,6 +220,18 @@ class DashboardHandler(BaseHTTPRequestHandler):
                 return
 
             save_alerts(updates)
+            payload = get_dashboard_payload()
+            export_static_site(DOCS_DIR, payload)
+            self._send_json(payload)
+            return
+
+        if parsed.path == "/api/settings":
+            try:
+                data = self._read_json()
+                save_radar_settings({"hide_psu": bool(data.get("hide_psu", False))})
+            except Exception as exc:
+                self._send_json({"error": str(exc)}, status=HTTPStatus.BAD_REQUEST)
+                return
             payload = get_dashboard_payload()
             export_static_site(DOCS_DIR, payload)
             self._send_json(payload)

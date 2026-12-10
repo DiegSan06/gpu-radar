@@ -22,10 +22,11 @@
             <span id="runtime-mode-label">RADAR EN TIEMPO REAL</span>
           </div>
           <button class="badge badge-version" id="version-badge-btn" type="button" title="Haz clic para ver el registro de cambios">
-            🏷️ v5.0 · Registro de cambios
+            🏷️ v5.1 · Registro de cambios
           </button>
           <span class="badge badge-neutral" id="tg-top-pill">Telegram: comprobando…</span>
           <span class="badge badge-tray" id="pc-compat-pill" title="Filtro físico y eléctrico automático activo para tu PC">🛡️ Filtro PC: máx. 355×145mm · ≤750W</span>
+          <button class="badge badge-fav" id="restore-psu-pill" type="button" hidden style="cursor:pointer" title="Volver a mostrar la pestaña de Fuentes 750W de Reyes">👑 Fuentes ocultas (Mostrar)</button>
         </div>
         <h1 id="hero-title">Radar Sniper · Tarjetas Gráficas (Nuevas &amp; Reacond.)</h1>
         <p class="specs" id="hero-subtitle">Objetivo ≤ 350 € (estirón máx. 400 € si hay salto basto) · Alertas doble nivel por modelo</p>
@@ -95,7 +96,7 @@
         <span class="cat-icon">👑</span>
         <div>
           <strong>Fuentes 750W Gold ATX 3.1</strong>
-          <small>Especial Reyes Magos · 4 gamas</small>
+          <small>Especial Reyes Magos · 5 gamas (incl. CX750)</small>
         </div>
       </button>
       <button class="cat-tab" data-category="trust" type="button">
@@ -201,7 +202,46 @@
         </div>
       </section>
 
-      <!-- FULL-WIDTH KEEPA-STYLE INTERACTIVE PRICE HISTORY PANEL (v5.0) -->
+      <!-- INSIGHTS ROW (v5.1): Market Thermometer + Budget Bar & Recent Price Movers -->
+      <section class="insights-grid" id="insights-grid" aria-label="Termómetro de mercado y últimos movimientos">
+        <article class="panel thermo-panel" id="market-thermo-panel">
+          <div class="thermo-head">
+            <div>
+              <h2 id="thermo-title">🎯 Termómetro de Mercado y Presupuesto</h2>
+              <p class="panel-sub" id="thermo-msrp-text">Calculando sobreprecio frente al PVP oficial…</p>
+            </div>
+            <span class="badge badge-neutral" id="thermo-badge">Analizando</span>
+          </div>
+          <div id="thermo-gpu-body">
+            <div class="thermo-budget-line" id="thermo-budget-text">Comprobando distancia a tu techo de 400 €…</div>
+            <div class="thermo-bar-track" aria-label="Progreso hacia tu presupuesto">
+              <div class="thermo-bar-fill" id="thermo-bar-fill" style="width:0%"></div>
+              <span class="thermo-marker" style="left:87.5%" title="Techo máximo 400 €">400€</span>
+              <span class="thermo-marker ideal" style="left:100%" title="Objetivo ideal 350 €">350€</span>
+            </div>
+          </div>
+          <div id="thermo-psu-body" hidden>
+            <p class="thermo-psu-note" id="thermo-psu-note">Rastreando 5 gamas 750W Gold ATX 3.1 (incl. Corsair CX750 ~69,90 €) para Reyes Magos.</p>
+            <button class="btn-secondary" id="hide-psu-btn" type="button" title="Oculta la pestaña de Fuentes 750W y silencia sus alertas cuando ya la hayáis comprado">✅ Ya compré la fuente (Ocultar Fuentes)</button>
+          </div>
+        </article>
+
+        <article class="panel movers-panel" id="movers-panel">
+          <div class="movers-head">
+            <div>
+              <h2>📉 Últimas Bajadas y Subidas</h2>
+              <p class="panel-sub" id="movers-sub">Cambios reales ≥ 0,50 € · Clic para aislar en la gráfica</p>
+            </div>
+            <div class="segmented keepa-seg" id="movers-filter-seg">
+              <button class="mover-fbtn active" data-mfilter="all" type="button">Todas</button>
+              <button class="mover-fbtn" data-mfilter="drops" type="button">📉 Bajadas</button>
+            </div>
+          </div>
+          <div class="movers-list" id="movers-list"></div>
+        </article>
+      </section>
+
+      <!-- FULL-WIDTH KEEPA-STYLE INTERACTIVE PRICE HISTORY PANEL (v5.1) -->
       <section class="panel keepa-panel" id="keepa-panel" aria-label="Evolución interactiva de precios estilo Keepa">
         <div class="keepa-header">
           <div class="keepa-title-block">
@@ -231,11 +271,12 @@
             </div>
 
             <div class="keepa-actions">
-              <button class="chip-btn keepa-act-btn" id="keepa-boxzoom-btn" type="button" title="Activa el recuadro para encuadrar y ampliar una zona exacta de precios y fechas">🔍 Encuadrar</button>
+              <button class="chip-btn keepa-act-btn" id="keepa-freenav-btn" type="button" title="Por defecto la gráfica está fija como en Keepa (el scroll baja la página normal). Activa este botón para hacer zoom con la rueda y arrastrar con topes para no perder las líneas">🖐️ Mover / Zoom</button>
+              <button class="chip-btn keepa-act-btn" id="keepa-boxzoom-btn" type="button" title="Dibuja un recuadro para ampliar una franja exacta de precios y fechas">🔍 Encuadrar</button>
               <button class="chip-btn keepa-act-btn active" id="keepa-guides-btn" type="button" title="Alternar líneas guía de presupuesto (🎯 350€ / ⚡ 400€ / 🚨 Chollo): Auto → Encuadrar cota → Ocultas">🎯 Guías</button>
               <button class="chip-btn keepa-act-btn" id="keepa-archived-btn" type="button" title="Superponer gráficas retiradas/agotadas con su fecha exacta de fin">👻 Retiradas (<span id="keepa-archived-count">0</span>)</button>
-              <button class="chip-btn keepa-act-btn keepa-reset-pill" id="keepa-reset-btn" type="button" hidden title="Restaurar zoom y encuadre automático">↺ Reset Zoom</button>
-              <button class="chip-btn keepa-act-btn" id="keepa-expand-btn" type="button" title="Ampliar a modo cine (Esc para salir)">⛶ Ampliar</button>
+              <button class="chip-btn keepa-act-btn keepa-reset-pill" id="keepa-reset-btn" type="button" hidden title="Restaurar encuadre automático Keepa">↺ Reset Zoom</button>
+              <button class="chip-btn keepa-act-btn" id="keepa-expand-btn" type="button" title="Ampliar gráfica a modo cine (Esc para salir)">⛶ Ampliar</button>
               <button class="chip-btn keepa-act-btn" id="keepa-collapse-btn" type="button" title="Plegar o desplegar gráfica">▼</button>
             </div>
           </div>
@@ -245,13 +286,13 @@
           <div class="keepa-canvas-wrap" id="chart-wrap">
             <canvas id="history-chart-canvas"></canvas>
             <div class="keepa-tooltip" id="chart-tooltip" hidden></div>
-            <div class="keepa-hint-bar" id="keepa-hint-bar">Rueda: zoom · Shift+Rueda o eje €: zoom vertical · Arrastrar: mover X/Y · Doble clic: auto-ajustar</div>
+            <div class="keepa-hint-bar" id="keepa-hint-bar">🔒 Modo fijo Keepa (scroll normal de página) · Pulsa «🖐️ Mover / Zoom» para explorar con topes</div>
           </div>
 
           <div class="keepa-legend-toolbar" id="keepa-legend-toolbar">
             <input id="keepa-series-search" type="search" placeholder="🔎 Filtrar gráfica en la leyenda…" autocomplete="off" />
             <div class="keepa-batch-btns">
-              <button class="chip-btn mini" id="keepa-sel-top" type="button">Top 8</button>
+              <button class="chip-btn mini" id="keepa-sel-top" type="button">Top 5</button>
               <button class="chip-btn mini" id="keepa-sel-all" type="button">Todas</button>
               <button class="chip-btn mini" id="keepa-sel-none" type="button">Ninguna</button>
               <button class="chip-btn mini" id="keepa-sel-favs" type="button">⭐ Favoritas</button>
@@ -276,6 +317,10 @@
             <select id="offers-store-select" aria-label="Filtrar por tienda">
               <option value="all">🏪 Todas las tiendas</option>
             </select>
+            <div class="segmented keepa-seg" id="view-mode-seg" role="group" aria-label="Modo de vista">
+              <button class="vmode-btn active" data-vmode="cards" type="button" title="Vista de tarjetas detalladas">🗂️ Tarjetas</button>
+              <button class="vmode-btn" data-vmode="table" type="button" title="Vista compacta en tabla para ver 20 gráficas de golpe">📋 Tabla</button>
+            </div>
             <button class="chip-btn" id="offers-fav-only-btn" type="button">⭐ Solo Favoritas</button>
             <button class="chip-btn" id="offers-archived-btn" type="button">👻 Retiradas (<span id="offers-archived-count">0</span>)</button>
           </div>
@@ -538,7 +583,19 @@
       <div class="changelog-list">
         <article class="changelog-item current">
           <div class="changelog-head">
-            <span class="badge badge-best">v5.0 · Actual</span>
+            <span class="badge badge-best">v5.1 · Actual</span>
+            <span class="changelog-date">10/12/2026</span>
+          </div>
+          <ul>
+            <li><strong>Gráfica fija por defecto estilo Keepa + botón «🖐️ Mover / Zoom» con topes:</strong> el scroll vuelve a bajar la página con normalidad y, si activas <em>Mover / Zoom</em>, unos topes inteligentes impiden perder jamás las líneas en el vacío. Además arranca más limpia con <strong>Top 5 + ⭐ Favoritas</strong>.</li>
+            <li><strong>🎯 Termómetro de Mercado y 📉 Radar de Últimas Bajadas/Subidas:</strong> indicador de sobreprecio frente al PVP oficial, barra visual de distancia a tus <code>400 € / 350 €</code> y feed de variaciones reales en 1 clic.</li>
+            <li><strong>🎮 Comparador de FPS en tu PC y 📋 Vista Compacta (Tabla):</strong> despliega el salto estimado en <code>1080p Ultra / 1440p Alto</code>, VRAM y carga sobre 750W frente a tu GTX 1660 Super 6GB, o cambia a tabla rápida para ver 20 ofertas de golpe.</li>
+            <li><strong>👑 Corsair CX750 ATX 3.1 Gold (69,90 €) añadida + botón «Ya compré la fuente»:</strong> oculta la pestaña de Fuentes de Reyes y silencia sus alertas en 1 clic cuando ya la tengáis.</li>
+          </ul>
+        </article>
+        <article class="changelog-item">
+          <div class="changelog-head">
+            <span class="badge badge-tray">v5.0</span>
             <span class="changelog-date">09/12/2026</span>
           </div>
           <ul>
