@@ -1381,7 +1381,7 @@ def _parse_float(value: Any) -> float | None:
             return round(float(f"{euros}.{cents}"), 2)
         except ValueError:
             pass
-    m_num = re.search(r"\d{1,3}(?:[.\s\xa0]\d{3})*(?:,\d{1,2})|\d+(?:\.\d{1,2})", text)
+    m_num = re.search(r"\d{1,3}(?:[.\s\xa0]\d{3})+(?:,\d{1,2})|\d+(?:[.,]\d{1,2})", text)
     cleaned = m_num.group(0) if m_num else re.sub(r"[^\d.,]", "", text)
     cleaned = re.sub(r"[\s\xa0]", "", cleaned)
     if not cleaned:
